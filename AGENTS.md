@@ -18,14 +18,15 @@
 
 ## 仕様・判断と記録先
 
-主担当は開始・再開時に [記録の索引](ai-notes/README.md)、[現在の作業](ai-notes/current-work.md)、必要な仕様・判断を読み、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
+主担当は開始・再開時にチャット・GitHub Projectと [記録の索引](ai-notes/README.md) から今回に関係する仕様・判断・引継ぎを確認し、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
 
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
 | 判断理由・不採用案 | [docs/development-context.md](docs/development-context.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
-| 現在の工程・停止位置・検証結果・次の着手点 | [ai-notes/current-work.md](ai-notes/current-work.md) を置き換え更新 |
+| 通常の進捗・レビュー待ち・次の作業 | チャット。作業項目の状態はGitHub Project |
+| 再利用できる調査結果・他から追えない引継ぎ情報 | [調査・引継ぎ記録](ai-notes/current-work.md) |
 
 ## 指示の更新
 
