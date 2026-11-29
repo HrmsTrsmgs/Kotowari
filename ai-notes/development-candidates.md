@@ -7,6 +7,31 @@
 
 2026-11-05にJSON比較方針に合わせた[履歴監査](../docs/development-context.md#方針に照らした履歴監査2026-11-05)を行った。R04～R06などのJSON一般の改善提案は、参照元由来の仕様か移植差かを先に確認する。上流にもある制約を、独立したJSONライブラリの不具合修正として片側だけ補う予定とは扱わない。R08/R11等の検証の検出力と、参照元の機能不足は別の論点である。
 
+## DRY監査（2026-11-26）
+
+**優先5件は対応済み。** [PR #14](https://github.com/HrmsTrsmgs/Kotowari/pull/14)（`2b894a7`）で取り込み。以下は監査時点の記録で、表以外の候補は未採用。検証結果は[再開記録](current-work.md#dry整理の取り込みと検証2026-11-28)を参照。
+
+対象は `ae027d9` の作業ツリー。Git管理のC# 124ファイルのうち上流原本10は独立した比較基準として分離し、自作・移植・テスト・ベンチ・計測プローブの114ファイル、7プロジェクト、PowerShell 8本、計測ワークフローと関連設定を対象にした。計測設定は未コミット差分も含む。Roslynでコメント・空白を除くブロック形式のメソッド本体を照合し、20トークン以上の完全一致は9組。これだけでは式形式の手展開や別の書き方で同じ規則が現れる箇所を拾えないため、呼び出し先・テスト・判断記録とも突き合わせた。以下は**静的に確認した重複と修正候補**であり、挙動不良・性能差の実測や、一括変更の合意ではない。
+
+| 優先して見る箇所 | 同じ判断を持つ場所と、集約する境界 |
+| --- | --- |
+| 前置・後置の空白 | [前置](../Kotowari/WithWhiteSpaceParser.cs)は[既存の読み飛ばし](../Kotowari/WhiteSpaceSkipper.cs)と同じ反復・失敗カーソルの破棄・無消費成功時の例外を再実装している。前置は子の前、[後置](../Kotowari/ParserOfT.cs)は子の成功後に同じ `Skip` を呼べばよい。一般反復の失敗カーソルまで統合しない。 |
+| Sequenceの空白継承 | [2要素](../Kotowari/Core/SequenceParser2.cs)～[10要素](../Kotowari/Core/SequenceParser10.cs)で「末尾以外に親の設定を継承」を9回定義し、`InheritWhiteSpace` を計45か所手書きしている。解析本体の短絡・巻き戻しは既に2要素版に集約済み。構築時に先頭と内部で組んだ残り列を型付きで扱えば、適用方針と要素数別のタプル射影を分離できる。末尾の実子は開かず、明示設定・共有子・公開派生型のoverride・空白を呼ぶ回数を維持する。 |
+| Sequenceの失敗テスト | [4要素](../Kotowari.Tests/Core/要素を4つ持つSequenceParserのテスト.cs)～[10要素](../Kotowari.Tests/Core/要素を10持つSequenceParserのテスト.cs)は失敗位置別の入力を7ファイル49行で定義する。[R07](#r07一部テストが名前に書かれた失敗成功経路を通っていない)では狙いと別の子で失敗する入力を実際に横断修正した。失敗位置・末尾途中切れから入力を生成し、各位置のケース、型付きの生成・成功値・順序の期待は残す。期待値を製品コードから作らない。 |
+| JSONサンプルの文字列 | [Json.cs](../JsonParser/Json.cs)の `ControlChar` は、受理するエスケープと復号先を別々に列挙する。片方だけ増やすと、追加文字が変換されずそのまま返り得る。対応を一度定義し、上流と同じ7種類と受理順を維持する。また `JString` と `JKey` の引用符・文字列化・後置空白は共通だが、空文字は値で許可しキーで拒否する。ここの差は名前のある文法として残す。 |
+| クラウド計時の有効条件 | [実行](../scripts/benchmarks/Compare-GiantJson.ps1)の4組×2起動・5反復を、[結果の検査と集計](../scripts/benchmarks/GiantJsonResults.ps1)でも8起動・反復番号の文字列・4組・自由度3・区間の表示文として手書きする。検査を緩めず、事前に決めた計画から件数・番号・表示を導く。tの臨界値は自由度と対にし、対応していない組数では拒否する。実際に得た件数をそのまま期待値にしない。移行モードのside→期待runtimeの対応も両スクリプトで重複している。 |
+
+ほかに確認したもの：
+
+* **本体：** [ParsedValueBuffer](../Kotowari/Core/ParsedValueBuffer.cs)の拡張と破棄で「借用配列があれば、参照を含む型だけクリアして返す」を二重管理している。[DelimitedSequenceParser](../Kotowari/Core/DelimitedSequenceParser.cs)は要素失敗・区切り失敗で同じカーソル・独立配列を返す。どちらも各型の中で一か所にできる。
+* **本体のホットパス：** [ZeroOrMore](../Kotowari/Core/ZeroOrMoreParser.cs)・区切り列・空白は無進捗時の停止判断が共通。位置を比較するタイミングは、単一の子と「要素＋区切り」一巡で異なる。[CharParser](../Kotowari/Core/CharParser.cs)と[ConditionalCharParser](../Kotowari/Core/ConditionalCharParser.cs)も、判定後に成功なら入力側の文字と1文字移動した位置、失敗なら元位置を返す処理が同じ。子の仮想呼び出しを共通入口に移さず、判定済みの結果処理だけを候補にする。どちらも速度への影響は未測定。
+* **テスト：** [CallbackCharParser](../Kotowari.Tests/Core/CallbackCharParser.cs)を使う5か所で「一度だけ無消費成功し、二度目は別の例外で止める」という安全装置を再定義している（前置・後置空白、0回以上・1回以上の反復、区切り列）。安全装置だけを共有し呼出し回数は各試験で独立させる。[WordParser](../Kotowari.Tests/Core/WordParserのテスト.cs)の明示的な `ignoreCase: true` のプロパティ検証はTheoryとFactで完全に重複する。引数省略時のFactは別契約。[OneOrMore](../Kotowari.Tests/Core/OneOrMoreParserのテスト.cs)と[ZeroOrMore](../Kotowari.Tests/Core/ZeroOrMoreParserのテスト.cs)の同じ成功例も共有できるが、先頭失敗の契約は分ける。
+* **比較コード：** [Pidgin](../Kotowari.Benchmarks/PidginJsonParser.cs)・[Sprache](../Kotowari.Benchmarks/SpracheJsonParser.cs)・[Superpower](../Kotowari.Benchmarks/SuperpowerJsonParser.cs)は「通常の文字列文字」「数値を構成できる文字」の述語が同じ。コンビネーターや生成コストは各ライブラリのまま、述語だけを共有できる。[計時外のノード数](../Kotowari.Benchmarks/JsonBenchmarkValidation.cs)では、4種類の木に対する「1＋子孫の合計」が重複する。子の列挙を型別に残せば、再帰は型付きで共有可能。内容比較・未知ノードの拒否・版をまたぐ指紋の生成は別責務。
+* **JSONの整形：** [JsonSerializer](../JsonParser/JsonSerializer.cs)の配列／オブジェクトと、[JsonArray](../JsonParser/JsonArray.cs)・[JsonObject](../JsonParser/JsonObject.cs)の計4か所に、末尾のカンマ＋CRLFを3文字落として字下げし括弧で囲む規則がある。各要素の取得方法は別のまま、整形だけを共有できる。空コンテナの例外・改行・列挙順を勝手に変えない。
+* **ビルド設定：** 3つのテストプロジェクトで5件の `PackageReference` とランナー・カバレッジの `PrivateAssets` を手で同期している。[既存の中央管理](../Directory.Packages.props)は**版**の正本であって、各テストが何を参照するかは共通化していない。テスト側だけが明示的に同じ設定を取り込める。7プロジェクトのTFMとnullable既定も同値だが、参照用プロジェクトの個別設定やファイルベースの計測プローブにまで自動適用する変更は別途影響を確認する。
+
+**残す境界：** 公開されている異種・固定長のタプルとその型付き射影を `object[]`・`dynamic`・リフレクションで置き換えない。上流SpracheJSONと移植版は比較対象同士なので実装を共有しない。両者の契約テストは[既に同一ソースへのリンク](../SpracheJson.Reference.Tests/SpracheJson.Reference.Tests.csproj)になっている。Wordの7方式は蓄積ループ自体が計測対象、実行時の子の呼び出し位置も[PGOに関わる](../Kotowari/ParserOfT.cs)ので、行を減らすための共通化は比較条件を変える。履歴版の非公開ルートの検証やCLRオブジェクトのマッピング等、機能自体に理由のある既存のリフレクションを、この監査を理由に禁止しない。
+
 ## 範囲と読み方
 
 Git管理下のC#は全102ファイル・6,318行を分担して全文確認した。行数は空行・コメントを含む。

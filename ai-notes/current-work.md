@@ -2,6 +2,10 @@
 
 作業を区切る際に現在状況を置き換えます。確定仕様・判断は[判断記録](../docs/development-context.md)、調査・未確定事項は[開発候補](development-candidates.md)を正本とし、ここには再開に必要な参照と状態を残します。
 
+## .NET 10→11のクラウド計時の再開条件
+
+固定ペアは `6fc08f9` → `2c7bd11`、計測設定は `codex/dotnet-migration-benchmark` の `4127a7b`。初回の[実行](https://github.com/HrmsTrsmgs/Kotowari/actions/runs/45614610555)では .NET 10 側を1起動だけ計時した後、.NET 11 側で BenchmarkDotNet 0.15.8 が `GetRuntimeVersion not implemented for NotRecognized` を出して停止し、比較不成立。比較用の2版だけを同一の.NET 11対応BenchmarkDotNetで揃える案は未承認。この計時は [C#版の完成計画（Issue #10）](https://github.com/HrmsTrsmgs/Kotowari/issues/10) の着手条件ではない。
+
 ## 実用上不要なエッジケースの整理（2026-11-28）
 
 [Projectの作業項目](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=320966699)。`codex/prune-unneeded-edge-cases`、基準 `2b894a7`。本体テスト3ファイルを整理し、製品コードと公開契約は変更していない。
@@ -12,14 +16,14 @@
 
 ## DRY整理の取り込みと検証（2026-11-28）
 
-[PR #14](https://github.com/HrmsTrsmgs/Kotowari/pull/14)（マージコミット `2b894a7`）で優先5件を取り込み、関連するProject項目を完了に更新した。各変更と取り消した試行はPRのコミット履歴を参照。
+[DRY監査](development-candidates.md#dry監査2026-11-26)の優先5件を [PR #14](https://github.com/HrmsTrsmgs/Kotowari/pull/14)（マージコミット `2b894a7`）で取り込み、関連するProject項目を完了に更新した。各変更と取り消した試行はPRのコミット履歴を参照。
 
 * マージ後のツリーは事前の検証対象と一致した。Releaseの解析付き非増分ビルド（既知のNU1701のみ）、全493テスト、変更箇所の静的検査、巨大JSONの6パーサーでの解析検証に成功。493件はPR #14時点の件数で、後続の境界テスト整理後の件数は上記のとおり。
 * 計時スクリプトは構文・差分検査、合成A/A・A/Bでの旧版との集計一致、不正報告の拒否、モックによる起動順と反復数を確認した。実際の計時とクラウド実行は、この変更の検証には含まない。
 
 ## MTP導入調査（2026-11-27）
 
-ブランチ `codex/microsoft-testing-platform`、基準 `af9482fef2887a55b0d671b745d6c71bb6333dd2`。了承済みのMTP v2とcoverlet.MTPを3テストプロジェクトへ導入し、READMEを更新。変更は未コミットでレビュー待ち。現行VSTestと変更後MTPはいずれもRelease全482件成功、Skip 0、既存NU1701警告あり。MTPのクラス指定21件成功、3プロジェクト別のTRXとCobertura出力を確認。Visual Studio 2026のテストエクスプローラーでも3プロジェクト482件成功。GitHub CLIの認証が無効でProjectの既存項目を確認・更新できず、再認証後に重複を照合し進行中へ反映する。次は差分レビューとProject照合。
+[PR #11](https://github.com/HrmsTrsmgs/Kotowari/pull/11) でMTP v2とcoverlet.MTPを3テストプロジェクトへ導入した（`4bc17f3`）。旧VSTestとMTPでRelease全482件成功、Skip 0。MTPのクラス指定21件、プロジェクト別のTRXとCobertura出力、Visual Studio 2026での全482件成功を確認した。利用手順は[README](../README.md#build-and-test)を参照。
 
 ## 現在の作業状況
 
@@ -33,7 +37,7 @@
 **確認日：2026-11-20。** 再開時にはGitと照合する。
 
 * ブランチ：`codex/optimize-word-parser`、基準HEAD：`cd1b630`。同ブランチはGitHubへpush済み。
-* **停止位置・差分：** 空白処理の機能確認と[巨大JSONによる旧版との性能比較](../Kotowari.Benchmarks/Results/2026-11-20-whitespace-redesign.md)が完了。クラウドの追加比較結果と本記録の更新は未コミット。比較用の旧・現行のdetached worktreeと生ログはローカルに保持。
+* **停止位置・差分：** 空白処理の機能確認と[巨大JSONによる旧版との性能比較](../Kotowari.Benchmarks/Results/2026-11-20-whitespace-redesign.md)が完了。比較用の旧・現行の作業ツリーは片づけ済み。再現用コミットと生ログの保存先は測定記録を参照。
 * **検証：** `d4d1acd`＋上記差分。新入口が未存在であるコンパイルRedの後、対象171成功・94 Skip、全体399成功・97 Skip・失敗0。非増分解析ビルドは17.43秒で成功、既存NU1701警告1件。通常実行のテストホスト接続タイムアウト・ビルド終了1は権限付きの同じコマンドで解消した。全体formatは既存657指摘で不合格、全7 SARIFとformatの変更行への指摘は0件。誤った非nullable成功とnullable成功値の無検査使用はコンパイラが拒否。diff check・改行・BOM確認成功。詳細・変更一覧・ローカル診断・変更前差分は `artifacts/nullable-parse-protocol-2026-11-10/{red,green}/HANDOFF.md` と同Rootの退避パッチ。
 * **巨大JSONの機能確認：** 正規の4MB入力は現行と正確な変更前版の両方でParseException。空白のない最小入力とメモリ内でminifyした入力は両版とも成功し、既存の空白仕様の途中状態による失敗と切り分けた。入力ファイル・JSON文法は変更していない。`--validate`自体の終了0をKotowariの成功とは扱わず、元入力での速度比較は未成立。
 * **限定入力での性能比較：** 11日に同じminify入力で全文消費・結果一致を確認して比較した。結果はローカル `artifacts/json-minified-comparison-2026-11-11/{before-run-2,after-run}/`。平均は現行側が遅く、割り当てはほぼ同量だが、3起動ずつで起動間・計時中の変動も大きい。元の空白付き入力や定常状態の劣化量へ一般化しない。比較元を「HEADそのもの」としたチャット報告は誤り。測定プロジェクトの参照先と保存DLLを照合すると、元は `d4d1acd` に `pre-protocol.patch` を反映した直前のnullable版（構造体、Successのnull拒否なし）であり、現行との主な差は結果クラス化とbool/out経路への移行だった。
