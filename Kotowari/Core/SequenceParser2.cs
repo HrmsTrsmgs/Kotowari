@@ -18,9 +18,10 @@ public class SequenceParser<T1, T2>(Parser<T1> parser1, Parser<T2> parser2) : Pa
         if (GetType() != typeof(SequenceParser<T1, T2>)) return this;
 
         var first = Parsers.Item1.InheritWhiteSpace(whiteSpace);
+        var remaining = Parsers.Item2.PrepareWhiteSpace(whiteSpace);
         return HasContinuation
-            ? CreateWithContinuation(first, Parsers.Item2.PrepareWhiteSpace(whiteSpace))
-            : new SequenceParser<T1, T2>(first, Parsers.Item2);
+            ? CreateWithContinuation(first, remaining)
+            : new SequenceParser<T1, T2>(first, remaining);
     }
 
     /// <inheritdoc/>

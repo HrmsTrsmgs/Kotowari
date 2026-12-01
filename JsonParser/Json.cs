@@ -108,7 +108,7 @@ public class Json
                     tuple.Item1
                     + (tuple.Item2.IsPresent ? tuple.Item2.Value : "")
                     + (tuple.Item3.IsPresent ? tuple.Item3.Value : ""),
-                    LiteralType.Number)).WithWhiteSpace(WhiteSpace);
+                    LiteralType.Number)).Raw().WithWhiteSpace(WhiteSpace);
 
     static Parser<char> Escaped(char encoded, char decoded)
         => ParserConverter.Create(new CharParser(encoded), _ => decoded);
@@ -140,7 +140,7 @@ public class Json
                 DoubleQuote,
                 new ZeroOrMoreParser<char>(JChar),
                 DoubleQuote),
-            tuple => new JsonLiteral(new string([.. tuple.Item2]), LiteralType.String)).WithWhiteSpace(WhiteSpace);
+            tuple => new JsonLiteral(new string([.. tuple.Item2]), LiteralType.String)).Raw().WithWhiteSpace(WhiteSpace);
 
     static readonly Parser<JsonLiteral> JLiteral =
         new OrParser<JsonLiteral>(
@@ -181,7 +181,7 @@ public class Json
                 DoubleQuote,
                 new OneOrMoreParser<char>(JChar),
                 DoubleQuote),
-            tuple => new string([.. tuple.Item2])).WithWhiteSpace(WhiteSpace);
+            tuple => new string([.. tuple.Item2])).Raw().WithWhiteSpace(WhiteSpace);
 
     static readonly Parser<KeyValuePair<string, IJsonValue>> JPair =
         new ParserConverter<(string, char, IJsonValue), KeyValuePair<string, IJsonValue>>(

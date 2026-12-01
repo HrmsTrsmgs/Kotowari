@@ -29,6 +29,8 @@ if (result.IsSuccess)
 
 Check `IsSuccess` before reading `Parsed`. On success, `Parsed` contains the matched values and `Cursol` points to the next unread character. A parser can succeed after consuming only part of the input.
 
+A sequence applies its whitespace rule between its elements, including inside nested sequences. For a quoted string, `quoted.Raw().WithWhiteSpace(space)` preserves the characters between the quotes and consumes matching whitespace after the closing quote.
+
 For a larger example, see the [JSON parser](JsonParser/JsonParser.csproj) built with Kotowari. It is a separate sample project used in the tests and benchmarks.
 
 ## Build and test

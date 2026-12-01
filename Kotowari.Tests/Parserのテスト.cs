@@ -111,7 +111,7 @@ public class Parserのテスト
     }
 
     /// <summary>反復する加算項でも演算子の前後にある空白を読み飛ばせることを、合計と終了位置で確認します。</summary>
-    [Fact(Skip = "[空白継承 001] 既存のJSON文法と両立する空白継承の適用範囲を確定し、加算項への継承を実装する際に解除する。")]
+    [Fact]
     public void 加算式全体に指定した空白規則で項を末尾まで読み取り合計を返します()
     {
         const string input = "2 + 3";
@@ -278,6 +278,8 @@ public class Parserのテスト
         空白の呼び出し回数.Should().Be(0);
     }
 
+    /// <summary>末尾をRawで保護し、既存の空白境界だけを一度ずつ読みます。</summary>
+    /// <param name="count">末尾のRaw境界を含む外側Sequenceの要素数。</param>
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -288,7 +290,7 @@ public class Parserのテスト
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
-    public void 末尾の入れ子を開かず各境界で空白を読みます(int count)
+    public void 末尾のRaw境界を保ち各境界の空白を一度ずつ読みます(int count)
     {
         var positions = new List<int>();
         var whitespace = new CallbackCharParser((current, index) =>
@@ -297,7 +299,7 @@ public class Parserのテスト
             return (current == '_', current, 1);
         });
         var child = new CharParser('a');
-        var last = new SequenceParser<char, char>(new CharParser('b'), new CharParser('c'));
+        var last = new SequenceParser<char, char>(new CharParser('b'), new CharParser('c')).Raw();
         Func<Cursol, (bool IsSuccess, int Index)> Observe<T>(Parser<T> parser)
             => start =>
             {

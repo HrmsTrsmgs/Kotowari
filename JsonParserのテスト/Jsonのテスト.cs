@@ -510,6 +510,16 @@ public class Jsonのテスト
         value.Value.Should().Be("b");
     }
 
+    /// <summary>キーの両端の引用符内にある空白をそのまま保持します。</summary>
+    [Fact]
+    public void キーの内部空白を保持します()
+    {
+        var tested = Json.Parse("""{" a b ":1}""")[" a b "]
+            .Should().BeOfType<JsonLiteral>().Which;
+
+        tested.Value.Should().Be("1");
+    }
+
     [Fact]
     public void 文字列の複数文字を識別します()
     {
