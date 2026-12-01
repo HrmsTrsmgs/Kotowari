@@ -80,4 +80,16 @@ public class RepeatParserのテスト
         result.Parsed.Should().Equal('a', 'b', 'c');
         result.Cursol.Current.Should().Be('x');
     }
+
+    [Fact]
+    public void 最小回数を超えて上限まで成功値を集め残りを後続に渡します()
+    {
+        var tested = new RepeatParser<char>(new ConditionalCharParser(char.IsLetter), min: 2, max: 4);
+
+        var result = tested.Parse(new Cursol("abcde"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('a', 'b', 'c', 'd');
+        result.Cursol.Current.Should().Be('e');
+    }
 }
