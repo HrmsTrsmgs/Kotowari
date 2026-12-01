@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>デバッグ用アクションの呼び出しと、子の解析結果を変えないことを検証する。</summary>
 public class DebugParserのテスト
 {
+    /// <summary>子の解析値が null でも成功と一文字の消費を維持する。</summary>
     [Fact]
     public void 子のnull成功値を返します()
     {
@@ -19,6 +21,7 @@ public class DebugParserのテスト
         result.Cursol.Index.Should().Be(1);
     }
 
+    /// <summary>子が文字を読めたとき、デバッグ処理を挟んでも成功値とカーソルは子の結果に一致する。</summary>
     [Fact]
     public void 内部パーサーと同じように成功します()
     {
@@ -31,6 +34,7 @@ public class DebugParserのテスト
         (result.Cursol == expected.Cursol).Should().BeTrue();
         result.Parsed.Should().Be(expected.Parsed);
     }
+    /// <summary>子が失敗すると、同じ位置で失敗し、子と同様に解析値を取り出せない。</summary>
     [Fact]
     public void 内部パーサーと同じように失敗します()
     {
@@ -47,6 +51,7 @@ public class DebugParserのテスト
         readExpected.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>文字が一致しない解析でも指定アクションを呼び、生成時には呼ばない。</summary>
     [Fact]
     public void 指定したアクションを呼びます()
     {

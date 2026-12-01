@@ -8,12 +8,13 @@ public readonly record struct Cursol
     /// </summary>
     public const char NullCharacter = '\0';
 
+    /// <summary>同じ文書から派生したカーソルが共有する読み取り元。内容が等しい別文書とは区別します。</summary>
     readonly Document document;
 
-    /// <summary>現在位置の文字。初期化したカーソルでは、終端を含む範囲外の位置でヌル文字を返します。</summary>
+    /// <summary>現在位置の UTF-16 コード単位。初期化したカーソルでは、終端を含む範囲外でヌル文字を返すため、文書中のヌル文字との区別には位置を使います。</summary>
     public char Current => document[Index];
 
-    /// <summary>文書の先頭を0とする位置。負の移動量で先頭より前に移動することもできます。</summary>
+    /// <summary>先頭を 0 とする UTF-16 コード単位での位置。負の移動量で先頭より前に移動することもできます。</summary>
     public int Index { get; private init; }
 
     /// <summary>現在位置以降ではなく、文書全体の文字を返します。</summary>
@@ -23,6 +24,7 @@ public readonly record struct Cursol
     /// <param name="text">読み取る文字列。</param>
     public Cursol(string text) : this(text, 0)
     { }
+    /// <summary>指定位置を持つ新しい文書を作ります。移動時はこのコンストラクターを使わず、文書を共有します。</summary>
     Cursol(string text, int index)
     {
         document = new(text);
@@ -30,12 +32,13 @@ public readonly record struct Cursol
     }
 
     /// <summary>元のカーソルを変更せず、同じ文書内を相対移動します。</summary>
-    /// <param name="step">現在位置からの移動量。正方向の移動は文書の末尾で止まります。</param>
+    /// <param name="step">現在位置から何文字（UTF-16 コード単位）移動するか。正方向の移動は文書の末尾で止まります。</param>
     /// <returns>移動後のカーソル。</returns>
     public Cursol GoFoward(int step)
         => this with { Index = document.GoFoward(Index, step) };
 
     /// <summary>同じ文書の同じ位置を指すカーソルを返します。</summary>
+    /// <returns>元と等価なカーソル。</returns>
     public Cursol Copy() => this with { };
 
     /// <summary>
@@ -43,6 +46,7 @@ public readonly record struct Cursol
     /// </summary>
     sealed class Document(string text)
     {
+        /// <summary>読み取り位置に関係なく保持する、文書全体の UTF-16 文字列。</summary>
         readonly string input = text;
 
         /// <summary>どの位置のカーソルからも同じ文書を参照できます。</summary>

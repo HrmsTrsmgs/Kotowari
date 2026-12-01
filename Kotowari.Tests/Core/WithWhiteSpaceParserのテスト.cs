@@ -5,8 +5,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>前置空白を読み飛ばした後の子の結果と、空白規則が進まない場合の扱いを検証する。</summary>
 public class WithWhiteSpaceParserのテスト
 {
+    /// <summary>先頭の下線を読み飛ばした後、子が一文字を消費して返した null を成功値として保持する。</summary>
     [Fact]
     public void 子のnull成功値を保持します()
     {
@@ -21,6 +23,7 @@ public class WithWhiteSpaceParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>先頭空白の規則が位置を進めず成功すると、繰り返す前に InvalidOperationException を投げる。</summary>
     [Fact]
     public void 空白が入力を消費せず成功したら例外を投げます()
     {

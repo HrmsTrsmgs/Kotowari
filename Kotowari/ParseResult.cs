@@ -16,6 +16,7 @@ public abstract class ParseResult<T>
     /// <exception cref="InvalidOperationException">解析が失敗した場合にスローされます。</exception>
     public abstract T Parsed { get; }
 
+    /// <summary>派生結果が返すカーソルを保存します。失敗時に開始位置へ戻すかはパーサーが決めます。</summary>
     internal ParseResult(Cursol cursol)
         => Cursol = cursol;
 

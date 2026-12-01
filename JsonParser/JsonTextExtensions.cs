@@ -6,11 +6,13 @@
 
 namespace Marimo.Parser;
 
+/// <summary>比較用サンプルの文字列エスケープとインデントをまとめる。</summary>
 static class JsonTextExtensions
 {
+    /// <summary>JSON出力に使う文字列に対する書式操作。</summary>
     extension(string self)
     {
-        /// <summary>Uses the upstream sample's escaping, including escaped forward slashes.</summary>
+        /// <summary>引用符や制御文字のほか、参照元と同様にスラッシュもエスケープする。</summary>
         internal string ToJsonString() =>
             string.Concat(from character in self
                           select character switch
@@ -26,7 +28,7 @@ static class JsonTextExtensions
                               _ => character.ToString()
                           });
 
-        /// <summary>Indents every line while retaining the upstream CRLF representation.</summary>
+        /// <summary>改行で区切った各行の先頭にタブを付ける。CRLFのCRはそのまま残す。</summary>
         internal string Tabify() =>
             string.Concat(from line in self.Split('\n') select $"\t{line}\n")[..^1];
     }

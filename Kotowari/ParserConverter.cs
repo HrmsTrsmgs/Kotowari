@@ -9,6 +9,8 @@ public static class ParserConverter
     /// <param name="parser">変換する値を解析する子パーサー。</param>
     /// <param name="converter">子が成功したときだけその値に適用する関数。</param>
     /// <returns>変換後の値を返すパーサー。</returns>
+    /// <typeparam name="U">子の成功値の型。</typeparam>
+    /// <typeparam name="T">変換後の値の型。</typeparam>
     public static ParserConverter<U, T> Create<T, U>(Parser<U> parser, Func<U, T> converter)
         => new(parser, converter);
 }

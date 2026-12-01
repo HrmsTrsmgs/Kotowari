@@ -1,6 +1,7 @@
 ﻿namespace Marimo.Kotowari.Core;
 
 /// <summary>値の有無を表します。存在する値が null の場合と不在の場合は区別されます。</summary>
+/// <typeparam name="T">存在する場合に格納する値の型。</typeparam>
 public readonly record struct Optional<T>
 {
     /// <summary>値が存在するかどうか。値そのものの null 判定とは独立です。</summary>

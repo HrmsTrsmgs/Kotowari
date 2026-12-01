@@ -6,9 +6,10 @@
 
 namespace Marimo.Parser;
 
-/// <summary>Maps values using the fixed upstream sample's supported CLR types.</summary>
+/// <summary>固定した参照元と同じ規則でJSON値をCLR値に対応付ける。</summary>
 static class JsonMapper
 {
+    /// <summary>対象クラスを生成し、JSONのキーと名前が一致する公開プロパティとフィールドだけに値を設定する。</summary>
     static object? MapObject(Type type, JsonObject toMap)
     {
         if (!type.IsClass) return null;
@@ -33,6 +34,7 @@ static class JsonMapper
         return mapped;
     }
 
+    /// <summary>各要素を配列の要素型に対応付け、順序を維持する。配列以外の変換先は認めない。</summary>
     static Array MapArray(Type type, JsonArray toMap)
     {
         if (!type.IsArray || type.GetInterface("System.Collections.IList") is null)
@@ -51,6 +53,7 @@ static class JsonMapper
         return mapped;
     }
 
+    /// <summary>nullは参照型・Nullable型でのみ許し、それ以外は種別に応じたCLR値を返す。</summary>
     static object? MapLiteral(Type type, JsonLiteral toMap) =>
         toMap.ValueType != LiteralType.Null
             ? toMap.Get()
@@ -58,7 +61,7 @@ static class JsonMapper
             ? null
         : throw new ArgumentException($"{type} can't be null.");
 
-    /// <summary>Dispatches mapping without introducing numeric conversions absent upstream.</summary>
+    /// <summary>JSON値の種類に応じて変換を選ぶ。参照元にない数値型の強制変換は行わない。</summary>
     internal static object? MapValue(Type type, IJsonValue toMap) => toMap switch
     {
         JsonObject it => MapObject(type, it),

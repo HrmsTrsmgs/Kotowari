@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>任意の子の成否を値の有無へ写す際のカーソルと、例外の扱いを検証する。</summary>
 public class OptionalParserのテスト
 {
+    /// <summary>子が null で成功した場合は「値あり」、文字が一致しない場合は「不在」として成功する。</summary>
     [Fact]
     public void 子のnull成功値は不在と区別して保持します()
     {
@@ -24,6 +26,7 @@ public class OptionalParserのテスト
         absent.Cursol.Index.Should().Be(0);
     }
 
+    /// <summary>符号が一致したときはその符号を値ありとして返し、後続の数字を残す。</summary>
     [Fact]
     public void 子が成功したら値が存在し子が消費した位置で成功します()
     {
@@ -37,6 +40,8 @@ public class OptionalParserのテスト
         result.Cursol.Index.Should().Be(1);
     }
 
+    /// <summary>符号のない入力や空入力では、不在として成功し先頭位置を維持する。</summary>
+    /// <param name="text">カーソルを作る入力文字列。</param>
     [Theory]
     [InlineData("1")]
     [InlineData("")]
@@ -51,6 +56,7 @@ public class OptionalParserのテスト
         result.Cursol.Index.Should().Be(0);
     }
 
+    /// <summary>子が一文字進んで失敗しても不在として成功し、文書途中の呼び出し位置を返す。</summary>
     [Fact]
     public void 子が入力を消費して失敗したら不在の値で成功し呼び出し開始位置に戻ります()
     {
@@ -64,6 +70,7 @@ public class OptionalParserのテスト
         result.Cursol.Index.Should().Be(cursol.Index);
     }
 
+    /// <summary>子の投げた例外は不在という結果に変換せず、同じ例外を呼び出し元へ渡す。</summary>
     [Fact]
     public void 子の例外は不在とせずそのまま伝播します()
     {

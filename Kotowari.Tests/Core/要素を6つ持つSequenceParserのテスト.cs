@@ -4,10 +4,13 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>6要素を順に照合するシーケンスの成功値と、単語が一致しない場合の失敗を検証する。</summary>
 public class 要素を6つ持つSequenceParserのテスト
 {
+    /// <summary>全6語が定義順に一致する半角スペース区切りの入力。</summary>
     const string SuccessInput = "ab cd ef gh ij kl";
 
+    /// <summary>半角スペースを親の後置空白規則に指定した6語のシーケンスを作る。</summary>
     static Parser<(string, string, string, string, string, string)> Tested
         => new SequenceParser<string, string, string, string, string, string>(
             new WordParser("ab"),
@@ -17,6 +20,7 @@ public class 要素を6つ持つSequenceParserのテスト
             new WordParser("ij"),
             new WordParser("kl"))
             .WithWhiteSpace(new CharParser(' '));
+    /// <summary>親に空白を指定した6要素の列は、各単語を定義順のタプルとして返し、入力全体を消費する。</summary>
     [Fact]
     public void 親に指定した空白規則で六つの単語を読み込み末尾まで進みます()
     {
@@ -27,8 +31,11 @@ public class 要素を6つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be(SuccessInput.Length);
     }
 
+    /// <summary>一致する入力を基に、各単語を一箇所ずつ不一致にしたケースを提供する。</summary>
     public static TheoryData<string> FailedInputs => SequenceTestData.FailedInputs(SuccessInput);
 
+    /// <summary>6語のうちどの一語を不一致にしても、残りの単語が正しいだけではシーケンスは成功しない。</summary>
+    /// <param name="入力">一箇所の単語が一致しない入力列。</param>
     [Theory]
     [MemberData(nameof(FailedInputs))]
     public void 親に空白規則を指定してもいずれかの単語が一致しなければ失敗します(string 入力)
