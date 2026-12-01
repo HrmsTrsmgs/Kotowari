@@ -35,5 +35,44 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
     /// </summary>
     /// <exception cref="InvalidOperationException">子が入力位置を変えずに成功した場合にスローされます。</exception>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed)
-        => ZeroOrMoreParser<T>.TryParseRepeated(parser, start, out next, out parsed, min, max);
+    {
+        // 一つのバッファへ集める理由: Kotowari.Benchmarks/Results/2026-10-19-one-or-more-buffer.md。
+        var scratch = new ParsedValueScratchBuffer<T>();
+        var parseds = new ParsedValueBuffer<T>(scratch);
+        try
+        {
+            var current = start;
+            while (parseds.Count != max)
+            {
+                if (!parser.TryParseCore(current, out var childNext, out var childParsed))
+                {
+                    if (parseds.Count < min)
+                    {
+                        next = start;
+                        parsed = default;
+                        return false;
+                    }
+
+                    current = childNext;
+                    break;
+                }
+
+                if (childNext.Index == current.Index)
+                {
+                    throw new InvalidOperationException("反復する要素パーサーが入力を消費せず成功しました。");
+                }
+
+                current = childNext;
+                parseds.Add(childParsed);
+            }
+
+            next = current;
+            parsed = parseds.ToArray();
+            return true;
+        }
+        finally
+        {
+            parseds.Dispose();
+        }
+    }
 }

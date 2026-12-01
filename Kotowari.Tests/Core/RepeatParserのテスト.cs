@@ -25,4 +25,18 @@ public class RepeatParserのテスト
         呼び出し位置.Should().Equal(0, 1, 2);
         new CharParser('d').Parse(result.Cursol).IsSuccess.Should().BeTrue();
     }
+
+    [Fact]
+    public void 最小回数に届かなければ失敗して反復の開始位置に戻ります()
+    {
+        var tested = new RepeatParser<char>(
+            new CallbackCharParser((current, _) => (current == 'a', current, 1)),
+            min: 2, max: 3);
+        var start = new Cursol("#a!b").GoFoward(1);
+
+        var result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Cursol.Should().Be(start);
+    }
 }
