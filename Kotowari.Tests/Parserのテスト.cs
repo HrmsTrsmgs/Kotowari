@@ -138,6 +138,24 @@ public class Parserのテスト
         (result.Parsed, result.Cursol.Index).Should().Be((5, input.Length));
     }
 
+    [Fact(Skip = "[空白継承 002] 末尾の共有規則への空白継承と既存の末尾Sequenceの適用範囲を確定し、実装する際に解除する。")]
+    public void 同じ規則を最初だけRawにしても二度目は親の空白規則を引き継ぎます()
+    {
+        const string input = "ab a b";
+        var shared =
+            ParserConverter.Create(
+                SequenceParser.Create(new CharParser('a'), new CharParser('b')),
+                it => it.Item2);
+        var tested =
+            SequenceParser.Create(shared.Raw(), shared)
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol(input));
+
+        (result.IsSuccess, result.Cursol.Index).Should().Be((true, input.Length));
+        result.Parsed.Should().Be(('b', 'b'));
+    }
+
     [Fact]
     public void 子の後の空白パーサーが消費して失敗しても最後に成功した位置を返します()
     {
