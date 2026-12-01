@@ -26,7 +26,7 @@ public class RepeatParserのテスト
     }
 
     /// <summary>二回の反復を指定したとき、要素間の空白を読み飛ばして両方の文字を読み、入力の末尾に達することを確認します。</summary>
-    [Fact(Skip = "[反復の空白継承 002] 要素間の空白継承が未対応のため、RepeatParserの空白継承に着手するときに解除します。")]
+    [Fact]
     public void 固定二回の反復で要素間の空白を読み飛ばして二つの文字を返します()
     {
         var tested =

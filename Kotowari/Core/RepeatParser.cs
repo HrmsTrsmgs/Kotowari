@@ -32,7 +32,16 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
     /// <param name="whiteSpace">反復する子の成功後に使用する空白規則。</param>
     /// <returns>親の規則を子へ継承する反復パーサー。</returns>
     internal RepeatParser<T> WithWhiteSpaceBetweenItems<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
-        => new(parser.InheritWhiteSpace(whiteSpace), min, max);
+        => new(parser.InheritWhiteSpace(whiteSpace, requireProgressBeforeWhiteSpace: true), min, max);
+
+    /// <summary>基底型の場合は反復境界へ親の空白規則を渡します。</summary>
+    /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
+    /// <param name="whiteSpace">反復要素の間に使用する空白規則。</param>
+    /// <returns>構成し直した反復、または派生型の解析を保つこのパーサー。</returns>
+    internal override Parser<IEnumerable<T>> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => GetType() == typeof(RepeatParser<T>)
+            ? WithWhiteSpaceBetweenItems(whiteSpace)
+            : this;
 
     /// <summary>
     /// 上限に達すると次の子を呼ばずに成功します。子が失敗した場合は、

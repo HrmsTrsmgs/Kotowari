@@ -46,7 +46,9 @@ public abstract class Parser<T> : Parser
     internal virtual Parser<T> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace) => this;
 
     // 明示指定のある子はラッパー側で親の規則を退け、未指定の子だけが親の規則を引き継ぐ。
-    internal virtual Parser<T> InheritWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace) => WithWhiteSpace(whiteSpace);
+    // 反復では子自身が進んだ後だけ空白を読む。空白で子の零幅成功を隠さない。
+    internal virtual Parser<T> InheritWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace, bool requireProgressBeforeWhiteSpace = false)
+        => new TrailingWhiteSpaceParser<TWhiteSpace>(WhiteSpaceSource, whiteSpace, requireProgressBeforeWhiteSpace);
 
     /// <summary>外側の空白規則を元のパーサーの内部に引き継がせないラッパーです。</summary>
     /// <param name="source">元の空白設定のまま解析するパーサー。</param>
@@ -60,13 +62,13 @@ public abstract class Parser<T> : Parser
         }
     }
 
-    sealed class TrailingWhiteSpaceParser<TWhiteSpace>(Parser<T> source, Parser<TWhiteSpace> whiteSpace) : Parser<T>
+    sealed class TrailingWhiteSpaceParser<TWhiteSpace>(Parser<T> source, Parser<TWhiteSpace> whiteSpace, bool requireProgressBeforeWhiteSpace = false) : Parser<T>
     {
         readonly Parser<T> parser = source.PrepareWhiteSpace(whiteSpace);
 
         private protected override Parser<T> WhiteSpaceSource => source;
 
-        internal override Parser<T> InheritWhiteSpace<TInheritedWhiteSpace>(Parser<TInheritedWhiteSpace> whiteSpace) => this;
+        internal override Parser<T> InheritWhiteSpace<TInheritedWhiteSpace>(Parser<TInheritedWhiteSpace> whiteSpace, bool requireProgressBeforeWhiteSpace = false) => this;
 
         /// <inheritdoc/>
         protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
@@ -74,6 +76,12 @@ public abstract class Parser<T> : Parser
             if (!parser.TryParseCore(start, out next, out parsed))
             {
                 return false;
+            }
+
+            // 空白で要素の零幅成功を隠さない。
+            if (requireProgressBeforeWhiteSpace && next.Index == start.Index)
+            {
+                return true;
             }
 
             next = WhiteSpaceSkipper.Skip(whiteSpace, next);
