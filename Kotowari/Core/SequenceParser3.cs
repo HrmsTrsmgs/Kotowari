@@ -17,7 +17,7 @@ public class SequenceParser<T1, T2, T3>(
     /// <summary>先頭と残りのシーケンスを解析し、入れ子になった成功値を宣言順のタプルに戻す変換器。</summary>
     ParserConverter<(T1, (T2, T3)), (T1, T2, T3)> Parser { get; } =
         ParserConverter.Create(
-            SequenceParser<T1, (T2, T3)>.CreateWithContinuation(
+            SequenceParser.Create(
                 parser1,
                 SequenceParser.Create(parser2, parser3)),
             static values =>

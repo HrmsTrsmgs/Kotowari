@@ -36,6 +36,20 @@ public class ParserConverterのテスト
         parser.呼び出し回数.Should().Be(3);
     }
 
+    /// <summary>空白規則を指定しても派生変換パーサーの変換処理を保持します。</summary>
+    [Fact]
+    public void 空白規則を指定しても派生変換パーサーの処理を使います()
+    {
+        var parser = new IncrementingParserConverter();
+        var tested = parser.WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("a "));
+
+        result.Parsed.Should().Be(98);
+        result.Cursol.Index.Should().Be(2);
+        parser.呼び出し回数.Should().Be(1);
+    }
+
     /// <summary>再帰先を介しても、試行ごとに派生変換パーサーを取得し、上書きした加算を使う。</summary>
     [Fact]
     public void 再帰getterが返す派生変換パーサーも上書きされた処理を使います()

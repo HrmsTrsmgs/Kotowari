@@ -29,7 +29,7 @@ public class SequenceParser<T1, T2, T3, T4, T5, T6, T7>(
     /// <summary>先頭と残りのシーケンスを解析し、入れ子になった成功値を宣言順のタプルに戻す変換器。</summary>
     ParserConverter<(T1, (T2, T3, T4, T5, T6, T7)), (T1, T2, T3, T4, T5, T6, T7)> Parser { get; } =
         ParserConverter.Create(
-            SequenceParser<T1, (T2, T3, T4, T5, T6, T7)>.CreateWithContinuation(
+            SequenceParser.Create(
                 parser1,
                 new SequenceParser<T2, T3, T4, T5, T6, T7>(
                     parser2,

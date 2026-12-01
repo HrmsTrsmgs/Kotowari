@@ -11,23 +11,17 @@ public class SequenceParser<T1, T2>(Parser<T1> parser1, Parser<T2> parser2) : Pa
     /// <summary>実行順に保持する二つの子。後の子には先の子が成功した位置を渡します。</summary>
     (Parser<T1>, Parser<T2>) Parsers { get; } = (parser1, parser2);
 
-    /// <summary>第2子が利用者の字句ではなく、同じシーケンスの残りを表す場合に限り、その内部にも親の空白規則を渡します。</summary>
-    bool HasContinuation { get; init; }
-
-    /// <summary>最初の子と残りのシーケンスを結び、内部の字句境界に空白規則を適用できるようにします。</summary>
-    internal static SequenceParser<T1, T2> CreateWithContinuation(Parser<T1> first, Parser<T2> remaining)
-        => new(first, remaining) { HasContinuation = true };
-
-    /// <summary>第1子に字句末の空白規則を渡します。第2子が内部の続きなら、残りの子の間にも規則を渡します。</summary>
-    /// <remarks>派生型の解析を基底型に置き換えないよう、派生インスタンスはそのまま返します。</remarks>
+    /// <summary>先頭の子の成功後と、末尾の子の内部にある境界に空白規則を適用します。</summary>
+    /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
+    /// <param name="whiteSpace">シーケンスに指定された空白規則。</param>
+    /// <returns>空白規則を子へ伝えるシーケンス。派生型は自身を返します。</returns>
     internal override Parser<(T1, T2)> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
     {
         if (GetType() != typeof(SequenceParser<T1, T2>)) return this;
 
-        var first = Parsers.Item1.InheritWhiteSpace(whiteSpace);
-        return HasContinuation
-            ? CreateWithContinuation(first, Parsers.Item2.PrepareWhiteSpace(whiteSpace))
-            : new SequenceParser<T1, T2>(first, Parsers.Item2);
+        return SequenceParser.Create(
+            Parsers.Item1.InheritWhiteSpace(whiteSpace),
+            Parsers.Item2.PrepareWhiteSpace(whiteSpace));
     }
 
     /// <inheritdoc/>

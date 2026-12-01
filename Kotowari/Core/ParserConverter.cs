@@ -18,6 +18,15 @@ public class ParserConverter<U, T>(Parser<U> parser, Func<U, T> converter) : Par
     internal ParserConverter<U, T> PrepareSourceWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
         => new(Parser.PrepareWhiteSpace(whiteSpace), Converter);
 
+    /// <summary>基底の変換パーサーでは変換元の構造へ空白規則を渡します。</summary>
+    /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
+    /// <param name="whiteSpace">変換元の字句境界で使用する空白規則。</param>
+    /// <returns>空白規則を変換元へ適用した変換パーサー。</returns>
+    internal override Parser<T> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => GetType() == typeof(ParserConverter<U, T>)
+            ? PrepareSourceWhiteSpace(whiteSpace)
+            : this;
+
     /// <inheritdoc/>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
     {

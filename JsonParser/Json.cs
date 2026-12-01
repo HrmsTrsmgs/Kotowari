@@ -116,7 +116,7 @@ public class Json
                 Digits),
             tuple => $"{(tuple.Item1.IsPresent ? "-" : "")}{tuple.Item2}");
 
-    /// <summary>整数部に任意の小数部・指数部をつなぎ、数値変換せずリテラルとして保持する。</summary>
+    /// <summary>整数部に任意の小数部・指数部をつなぎ、数値変換せずリテラルとして保持します。数値全体の成功後に空白を読み飛ばします。</summary>
     static readonly Parser<JsonLiteral> JNumber =
         new ParserConverter<(string, Optional<string>, Optional<string>), JsonLiteral>(
             new SequenceParser<string, Optional<string>, Optional<string>>(
@@ -128,7 +128,7 @@ public class Json
                     tuple.Item1
                     + (tuple.Item2.IsPresent ? tuple.Item2.Value : "")
                     + (tuple.Item3.IsPresent ? tuple.Item3.Value : ""),
-                    LiteralType.Number)).WithWhiteSpace(WhiteSpace);
+                    LiteralType.Number)).Raw().WithWhiteSpace(WhiteSpace);
 
     /// <summary>バックスラッシュに続く符号1文字を対応する復号後の文字に変換する。</summary>
     static Parser<char> Escaped(char encoded, char decoded)
@@ -157,14 +157,14 @@ public class Json
                 new ConditionalCharParser(it => it is not ('"' or '\\')),
                 ControlChar));
 
-    /// <summary>引用符内の0文字以上を復号し、閉じ引用符の後でのみ空白を消費する。</summary>
+    /// <summary>引用符内の0文字以上を復号し、内側の空白を値に残します。閉じ引用符の後ろで空白を読み飛ばします。</summary>
     static readonly Parser<JsonLiteral> JString =
         new ParserConverter<(char, IEnumerable<char>, char), JsonLiteral>(
             new SequenceParser<char, IEnumerable<char>, char>(
                 DoubleQuote,
                 new ZeroOrMoreParser<char>(JChar),
                 DoubleQuote),
-            tuple => new JsonLiteral(new string([.. tuple.Item2]), LiteralType.String)).WithWhiteSpace(WhiteSpace);
+            tuple => new JsonLiteral(new string([.. tuple.Item2]), LiteralType.String)).Raw().WithWhiteSpace(WhiteSpace);
 
     /// <summary>文字列・真偽値・nullを先に試し、最後に空文字列も受理する数値規則を試す。</summary>
     static readonly Parser<JsonLiteral> JLiteral =
@@ -203,14 +203,14 @@ public class Json
             tuple => new JsonArray(tuple.Item2));
 
 
-    /// <summary>引用符内の1文字以上をキーにする。値の文字列とは異なり、空のキーは受理しない。</summary>
+    /// <summary>引用符内の1文字以上をキーとして読み、空白もキーの一部にします。空のキーは受理しません。</summary>
     static readonly Parser<string> JKey =
         new ParserConverter<(char, IEnumerable<char>, char), string>(
             new SequenceParser<char, IEnumerable<char>, char>(
                 DoubleQuote,
                 new OneOrMoreParser<char>(JChar),
                 DoubleQuote),
-            tuple => new string([.. tuple.Item2])).WithWhiteSpace(WhiteSpace);
+            tuple => new string([.. tuple.Item2])).Raw().WithWhiteSpace(WhiteSpace);
 
     /// <summary>キーとコロンに続く値を組にする。</summary>
     static readonly Parser<KeyValuePair<string, IJsonValue>> JPair =

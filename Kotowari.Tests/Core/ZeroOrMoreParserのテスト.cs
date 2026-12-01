@@ -233,4 +233,19 @@ public class ZeroOrMoreParserのテスト
         result.Cursol.Index.Should().Be(2);
         parser.呼び出し回数.Should().Be(1);
     }
+
+    /// <summary>シーケンス末尾でも派生反復パーサーの処理を保持します。</summary>
+    [Fact]
+    public void シーケンス末尾の親空白設定でも派生反復パーサーの処理を使います()
+    {
+        var parser = new UpperCaseZeroOrMoreParser();
+        var tested = new SequenceParser<char, IEnumerable<char>>(new CharParser('!'), parser)
+            .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("! aa"));
+
+        result.Parsed.Item2.Should().Equal('A', 'A');
+        result.Cursol.Index.Should().Be(4);
+        parser.呼び出し回数.Should().Be(1);
+    }
 }

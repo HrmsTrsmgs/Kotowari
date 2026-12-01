@@ -190,6 +190,21 @@ public class OneOrMoreParserのテスト
         parsed.ElementAt(1).Should().Be('a');
     }
 
+    /// <summary>反復に指定した空白規則で文字間の空白を読み飛ばし、二つの文字と入力の末尾位置を返すことを確認します。</summary>
+    [Fact]
+    public void 反復の空白規則を要素間に適用して二つの文字を返します()
+    {
+        var tested =
+            new OneOrMoreParser<char>(new CharParser('a'))
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("a a"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('a', 'a');
+        result.Cursol.Index.Should().Be(3);
+    }
+
     /// <summary>一文字の成功後に不一致となっても、一つ以上という条件は満たす。</summary>
     [Fact]
     public void 二つ目の要素のパースに失敗しても全体としては成功です()

@@ -27,6 +27,21 @@ public class RepeatParserのテスト
         new CharParser('d').Parse(result.Cursol).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>二回の反復を指定したとき、要素間の空白を読み飛ばして両方の文字を読み、入力の末尾に達することを確認します。</summary>
+    [Fact]
+    public void 固定二回の反復で要素間の空白を読み飛ばして二つの文字を返します()
+    {
+        var tested =
+            new RepeatParser<char>(new CharParser('a'), min: 2, max: 2)
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("a a"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('a', 'a');
+        result.Cursol.Index.Should().Be(3);
+    }
+
     /// <summary>二回必要な反復が一回で途切れた場合、子が進んでいても反復の開始位置で失敗する。</summary>
     [Fact]
     public void 最小回数に届かなければ失敗して反復の開始位置に戻ります()

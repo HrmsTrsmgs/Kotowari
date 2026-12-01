@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Marimo.Kotowari.Core;
 using Marimo.Kotowari.Tests.Core;
+using System.Globalization;
 using Xunit;
 
 namespace Marimo.Kotowari.Tests;
@@ -81,6 +82,134 @@ public class Parserのテスト
     }
 
     /// <summary>後置空白の試行が失敗時にも進む場合、結果には最後に空白に一致した位置だけを反映する。</summary>
+    [Fact]
+    public void Rawは引用符内の空白を本文に残し閉じ引用符の後の空白を消費します()
+    {
+        const string input = "\"  a b  \"  ";
+        const char quoteCharacter = '"';
+        var quote = new CharParser(quoteCharacter);
+        var body = new ZeroOrMoreParser<char>(new ConditionalCharParser(it => it != quoteCharacter));
+        var quoted = SequenceParser.Create(quote, body, quote);
+        var tested =
+            ParserConverter.Create(
+                quoted.Raw().WithWhiteSpace(new CharParser(' ')),
+                it => new string([.. it.Item2]));
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Cursol.Index.Should().Be(input.Length);
+        result.Parsed.Should().Be("  a b  ");
+    }
+
+    [Fact]
+    public void Rawを指定した数字列は空白の手前の数字を返して次の数字を残します()
+    {
+        var tested =
+            new OneOrMoreParser<char>(new ConditionalCharParser(char.IsDigit))
+                .Raw()
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("1 2"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('1');
+        result.Cursol.Index.Should().Be(2);
+        result.Cursol.Current.Should().Be('2');
+    }
+
+    /// <summary>反復する加算項でも演算子の前後にある空白を読み飛ばせることを、合計と終了位置で確認します。</summary>
+    [Fact]
+    public void 加算式全体に指定した空白規則で項を末尾まで読み取り合計を返します()
+    {
+        const string input = "2 + 3";
+        var tested = CreateAdditionParser().WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        (result.Parsed, result.Cursol.Index).Should().Be((5, input.Length));
+    }
+
+    /// <summary>埋め込みの計算と引用文字列の連結で空白を読み飛ばし、本文の空白が連結結果に残ることを確認します。</summary>
+    [Fact]
+    public void 埋め込み式と連結式の空白を読み飛ばし引用文字列の本文の空白を保ちます()
+    {
+        const string input =
+            """
+            "合計: ${ 2 + 3 }  円" + "です"
+            """;
+        var space = new CharParser(' ');
+        var addition = new WithWhiteSpaceParser<int>(space, CreateAdditionParser().WithWhiteSpace(space));
+        var quoted = CreateInterpolatedStringParser(addition).Raw();
+        var concatenation =
+            ParserConverter.Create(
+                SequenceParser.Create(quoted, new CharParser('+'), quoted),
+                it => it.Item1 + it.Item3);
+        var tested = concatenation.WithWhiteSpace(space);
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be("合計: 5  円です");
+        result.Cursol.Index.Should().Be(input.Length);
+    }
+
+    /// <summary>連続する数字を一つの数値として読み、加算項の合計を返す規則を組み立てます。</summary>
+    static Parser<int> CreateAdditionParser()
+    {
+        var digits = new OneOrMoreParser<char>(new ConditionalCharParser(char.IsAsciiDigit));
+        var number =
+            ParserConverter.Create(
+                digits.Raw(),
+                it => int.Parse(new string([.. it]), CultureInfo.InvariantCulture));
+        var addend =
+            ParserConverter.Create(
+                SequenceParser.Create(new CharParser('+'), number),
+                it => it.Item2);
+        return ParserConverter.Create(
+            SequenceParser.Create(number, new ZeroOrMoreParser<int>(addend)),
+            it => it.Item1 + it.Item2.Sum());
+    }
+
+    /// <summary>引用符内で本文の文字と埋め込み式を読み分け、出現順に文字列につなぎます。</summary>
+    /// <param name="addition">埋め込みの開始記号を読んだ直後から適用する加算式の規則。</param>
+    static Parser<string> CreateInterpolatedStringParser(Parser<int> addition)
+    {
+        var textCharacter =
+            ParserConverter.Create(
+                new ConditionalCharParser(it => it is not ('"' or '$')),
+                it => it.ToString());
+        var interpolation =
+            ParserConverter.Create(
+                SequenceParser.Create(new WordParser("${"), addition, new CharParser('}')),
+                it => it.Item2.ToString(CultureInfo.InvariantCulture));
+        var content = new ZeroOrMoreParser<string>(new OrParser<string>(textCharacter, interpolation));
+        var quote = new CharParser('"');
+        return ParserConverter.Create(
+            SequenceParser.Create(quote, content, quote),
+            it => string.Concat(it.Item2));
+    }
+
+    /// <summary>同じ規則で「ab」と「a b」を続けて読み、後者の文字間では親の空白規則が働くことを確認します。</summary>
+    [Fact]
+    public void 同じ規則を最初だけRawにしても二度目は親の空白規則を引き継ぎます()
+    {
+        const string input = "ab a b";
+        var shared =
+            ParserConverter.Create(
+                SequenceParser.Create(new CharParser('a'), new CharParser('b')),
+                it => it.Item2);
+        var tested =
+            SequenceParser.Create(shared.Raw(), shared)
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol(input));
+
+        (result.IsSuccess, result.Cursol.Index).Should().Be((true, input.Length));
+        result.Parsed.Should().Be(('b', 'b'));
+    }
+
     [Fact]
     public void 子の後の空白パーサーが消費して失敗しても最後に成功した位置を返します()
     {
@@ -213,8 +342,8 @@ public class Parserのテスト
         空白の呼び出し回数.Should().Be(0);
     }
 
-    /// <summary>親は各直属の子の後で空白を試すが、末尾にある未設定のシーケンスの内部までは区切らない。</summary>
-    /// <param name="count">最外側のシーケンスの子の数。</param>
+    /// <summary>末尾をRawで保護し、既存の空白境界だけを一度ずつ読みます。</summary>
+    /// <param name="count">末尾のRaw境界を含む外側Sequenceの要素数。</param>
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -225,7 +354,7 @@ public class Parserのテスト
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
-    public void 末尾の入れ子を開かず各境界で空白を読みます(int count)
+    public void 末尾のRaw境界を保ち各境界の空白を一度ずつ読みます(int count)
     {
         var positions = new List<int>();
         var whitespace = new CallbackCharParser((current, index) =>
@@ -234,7 +363,7 @@ public class Parserのテスト
             return (current == '_', current, 1);
         });
         var child = new CharParser('a');
-        var last = new SequenceParser<char, char>(new CharParser('b'), new CharParser('c'));
+        var last = new SequenceParser<char, char>(new CharParser('b'), new CharParser('c')).Raw();
         Func<Cursol, (bool IsSuccess, int Index)> Observe<T>(Parser<T> parser)
             => start =>
             {
