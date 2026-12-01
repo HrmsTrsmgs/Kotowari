@@ -94,6 +94,72 @@ public class OrParserのテスト
         cursol.Index.Should().Be(0);
     }
 
+    /// <summary>先頭が同じ二つの候補から、空白の後に続く文字で一致した候補を選べることを確認します。</summary>
+    [Fact(Skip = "[選択の空白継承 001] 選択の実装を保留中。候補内の空白継承に着手するときに解除する。")]
+    public void 選択全体の空白規則を候補の文字間に適用して一致した二文字を返します()
+    {
+        const string input = "a c";
+        var a = new CharParser('a');
+        var tested =
+            new OrParser<(char, char)>(
+                SequenceParser.Create(a, new CharParser('b')),
+                SequenceParser.Create(a, new CharParser('c')))
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol(input));
+
+        (result.IsSuccess, result.Cursol.Index).Should().Be((true, input.Length));
+        result.Parsed.Should().Be(('a', 'c'));
+    }
+
+    /// <summary>空白規則を指定した後の候補配列の差し替えを次の解析へ反映することを確認します。</summary>
+    [Fact(Skip = "[選択の空白継承 002] 候補配列の差し替えを確認する段階で解除する。")]
+    public void 空白規則を指定した選択でも候補配列の差し替えを反映します()
+    {
+        Parser<char>[] parsers = [new CharParser('a')];
+        var tested = new OrParser<char>(parsers).WithWhiteSpace(new CharParser(' '));
+
+        tested.Parse(new Cursol("a")).Parsed.Should().Be('a');
+        parsers[0] = new CharParser('b');
+
+        tested.Parse(new Cursol("b")).Parsed.Should().Be('b');
+    }
+
+    /// <summary>空白規則を指定しても派生選択の独自処理を維持することを確認します。</summary>
+    [Fact(Skip = "[選択の空白継承 003] 派生パーサーの既存の振る舞いを確認する段階で解除する。")]
+    public void 空白規則を指定しても派生選択の処理と末尾空白を適用します()
+    {
+        var parser = new UpperCaseOrParser();
+        var tested = parser.WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("a "));
+
+        result.Parsed.Should().Be('A');
+        result.Cursol.Index.Should().Be(2);
+        parser.呼び出し回数.Should().Be(1);
+    }
+
+    /// <summary>選択候補の末尾で空白規則を二重に適用しないことを確認します。</summary>
+    [Fact(Skip = "[選択の空白継承 004] 選択候補末尾で空白規則を一度だけ呼ぶことを確認する段階で解除する。")]
+    public void 選択候補の末尾で空白規則を一度だけ適用します()
+    {
+        var calls = new List<int>();
+        var whiteSpace = new CallbackCharParser((current, index) =>
+        {
+            calls.Add(index);
+            return current == ' '
+                ? (true, current, 1)
+                : (false, current, 0);
+        });
+        var tested = new OrParser<(char, char)>(SequenceParser.Create(new CharParser('a'), new CharParser('b')))
+            .WithWhiteSpace(whiteSpace);
+
+        var result = tested.Parse(new Cursol("a b"));
+
+        result.IsSuccess.Should().BeTrue();
+        calls.Should().Equal(1, 2, 3);
+    }
+
     [Fact]
     public void 文字列入力でシーケンスの途中失敗後も次の候補を開始位置から読めます()
     {
