@@ -140,7 +140,7 @@ public class OrParserのテスト
     }
 
     /// <summary>選択候補の末尾で空白規則を二重に適用しないことを確認します。</summary>
-    [Fact(Skip = "[選択の空白継承 004] 選択候補末尾で空白規則を一度だけ呼ぶことを確認する段階で解除する。")]
+    [Fact]
     public void 選択候補の末尾で空白規則を一度だけ適用します()
     {
         var calls = new List<int>();
