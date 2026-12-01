@@ -95,7 +95,7 @@ public class OrParserのテスト
     }
 
     /// <summary>先頭が同じ二つの候補から、空白の後に続く文字で一致した候補を選べることを確認します。</summary>
-    [Fact(Skip = "[選択の空白継承 001] 選択の実装を保留中。候補内の空白継承に着手するときに解除する。")]
+    [Fact]
     public void 選択全体の空白規則を候補の文字間に適用して一致した二文字を返します()
     {
         const string input = "a c";
