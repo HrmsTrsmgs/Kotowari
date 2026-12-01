@@ -100,4 +100,16 @@ public class RepeatParserのテスト
         result.Parsed.Should().Equal('a', 'b', 'c', 'd');
         result.Cursol.Current.Should().Be('e');
     }
+
+    [Fact]
+    public void 固定一回でも子が入力を消費せず成功したら例外を投げます()
+    {
+        var tested = new RepeatParser<char>(
+            new CallbackCharParser((current, _) => (true, current, 0)),
+            min: 1, max: 1);
+
+        var parse = () => tested.Parse(new Cursol("a"));
+
+        parse.Should().Throw<InvalidOperationException>();
+    }
 }
