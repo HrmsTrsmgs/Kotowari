@@ -3,6 +3,8 @@ using Marimo.Kotowari.Core;
 using Marimo.Kotowari.Tests.Core;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using Xunit;
 
 namespace Marimo.Kotowari.Tests;
@@ -109,6 +111,31 @@ public class Parserのテスト
         result.Parsed.Should().Equal('1');
         result.Cursol.Index.Should().Be(2);
         result.Cursol.Current.Should().Be('2');
+    }
+
+    [Fact(Skip = "[空白継承 001] 反復する加算項まで式の空白規則を継承できるようにする際に解除する。")]
+    public void 加算式全体に指定した空白規則で項を末尾まで読み取り合計を返します()
+    {
+        const string input = "2 + 3";
+        var digits = new OneOrMoreParser<char>(new ConditionalCharParser(char.IsAsciiDigit));
+        var number =
+            ParserConverter.Create(
+                digits.Raw(),
+                it => int.Parse(new string([.. it]), CultureInfo.InvariantCulture));
+        var addend =
+            ParserConverter.Create(
+                SequenceParser.Create(new CharParser('+'), number),
+                it => it.Item2);
+        var expression =
+            ParserConverter.Create(
+                SequenceParser.Create(number, new ZeroOrMoreParser<int>(addend)),
+                it => it.Item1 + it.Item2.Sum());
+        var tested = expression.WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        (result.Parsed, result.Cursol.Index).Should().Be((5, input.Length));
     }
 
     [Fact]
