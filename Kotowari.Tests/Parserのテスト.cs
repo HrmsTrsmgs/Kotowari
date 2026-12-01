@@ -136,7 +136,8 @@ public class Parserのテスト
         (result.Parsed, result.Cursol.Index).Should().Be((5, input.Length));
     }
 
-    [Fact(Skip = "[空白継承 002] 末尾の共有規則への空白継承と既存の末尾Sequenceの適用範囲を確定し、実装する際に解除する。")]
+    /// <summary>同じ規則で「ab」と「a b」を続けて読み、後者の文字間では親の空白規則が働くことを確認します。</summary>
+    [Fact]
     public void 同じ規則を最初だけRawにしても二度目は親の空白規則を引き継ぎます()
     {
         const string input = "ab a b";
