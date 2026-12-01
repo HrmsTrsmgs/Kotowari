@@ -126,7 +126,7 @@ public class OrParserのテスト
     }
 
     /// <summary>空白規則を指定しても派生選択の独自処理を維持することを確認します。</summary>
-    [Fact(Skip = "[選択の空白継承 003] 派生パーサーの既存の振る舞いを確認する段階で解除する。")]
+    [Fact]
     public void 空白規則を指定しても派生選択の処理と末尾空白を適用します()
     {
         var parser = new UpperCaseOrParser();
