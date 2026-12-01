@@ -79,8 +79,9 @@ public class Parserのテスト
     public void Rawは引用符内の空白を本文に残し閉じ引用符の後の空白を消費します()
     {
         const string input = "\"  a b  \"  ";
-        var quote = new CharParser('"');
-        var body = new ZeroOrMoreParser<char>(new ConditionalCharParser(it => it != '"'));
+        const char quoteCharacter = '"';
+        var quote = new CharParser(quoteCharacter);
+        var body = new ZeroOrMoreParser<char>(new ConditionalCharParser(it => it != quoteCharacter));
         var quoted = SequenceParser.Create(quote, body, quote);
         var tested =
             ParserConverter.Create(

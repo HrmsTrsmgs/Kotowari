@@ -48,10 +48,16 @@ public abstract class Parser<T> : Parser
     // 明示指定のある子はラッパー側で親の規則を退け、未指定の子だけが親の規則を引き継ぐ。
     internal virtual Parser<T> InheritWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace) => WithWhiteSpace(whiteSpace);
 
+    /// <summary>外側の空白規則を元のパーサーの内部に引き継がせないラッパーです。</summary>
+    /// <param name="source">元の空白設定のまま解析するパーサー。</param>
     sealed class RawParser(Parser<T> source) : Parser<T>
     {
+        /// <inheritdoc/>
         protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
-            => source.TryParseCore(start, out next, out parsed);
+        {
+            // PrepareWhiteSpace の既定実装がこのラッパー自身を返すため、source まで空白規則が伝わらない。
+            return source.TryParseCore(start, out next, out parsed);
+        }
     }
 
     sealed class TrailingWhiteSpaceParser<TWhiteSpace>(Parser<T> source, Parser<TWhiteSpace> whiteSpace) : Parser<T>
