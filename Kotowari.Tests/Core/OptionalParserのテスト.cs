@@ -1,6 +1,5 @@
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.Kotowari.Core;
-using System;
 using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;

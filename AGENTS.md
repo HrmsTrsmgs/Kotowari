@@ -8,24 +8,31 @@
 * 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
 * Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を行う。
 * 進行役は、委任の可否・統括による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
-* 共通方針は個人共通AGENTSを使う。未導入時は [参照版](docs/ai-instructions/common.md) を読む。
-* 振る舞い追加・仕様変更・不具合修正は共通Skill `tdd-workflow`、挙動を維持するリファクタリングの進行は同Skillの `references/run.md` を入口とする。未導入時は [TDDの入口](docs/ai-instructions/tdd.md) を使う。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
+* 共通方針は [共通版の選び方](#共通版の選び方) に従う。
+* 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
 * 固有の仕様・制約は [Kotowariの指示](docs/ai-instructions/kotowari.md) を確認する。工程担当は担当範囲の節だけを読む。
 * Skipの形式・選択順・解除スクリプトは、固有指示の「AI用スクリプトとSkip管理」を優先する。
 
-共通Skillと参照版は同じ用途に重ねて読まない。進行役は選んだ進行手順、起動済みの工程担当は同じ側の工程共通と担当工程だけを工程指示として読む。担当の再開時に入口を再実行せず、候補一覧や他工程の議論を渡さない。技術・固有規約は必要な範囲で補足する。私用の共通リポジトリへのアクセスや導入をOSSへの参加条件にしない。
+## 共通版の選び方
+
+共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-01.1`。正本 `codex-workflows` の出典コミットは `762e9e11125f6fabbe52c0205e31827afb92a16b`。
+
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+
+進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 
 ## 仕様・判断と記録先
 
-主担当は開始・再開時に [記録の索引](ai-notes/README.md)、[現在の作業](ai-notes/current-work.md)、必要な仕様・判断を読み、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
+主担当は開始・再開時にチャット・GitHub Projectと [記録の索引](ai-notes/README.md) から今回に関係する仕様・判断・引継ぎを確認し、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
 
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
 | 判断理由・不採用案 | [docs/development-context.md](docs/development-context.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
-| 現在の工程・停止位置・検証結果・次の着手点 | [ai-notes/current-work.md](ai-notes/current-work.md) を置き換え更新 |
+| 通常の進捗・レビュー待ち・次の作業 | チャット。作業項目の状態はGitHub Project |
+| 再利用できる調査結果・他から追えない引継ぎ情報 | [調査・引継ぎ記録](ai-notes/current-work.md) |
 
 ## 指示の更新
 

@@ -1,5 +1,4 @@
-using FluentAssertions;
-using System;
+using AwesomeAssertions;
 using Xunit;
 
 #if SPRACHE_JSON_REFERENCE

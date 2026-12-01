@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Marimo.Kotowari.Benchmarks;
+﻿namespace Marimo.Kotowari.Benchmarks;
 
 internal static class WordParserAccumulationInputs
 {

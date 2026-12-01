@@ -1,10 +1,7 @@
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.Kotowari.Core;
 using Marimo.Kotowari.Tests.Core;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using Xunit;
 
 namespace Marimo.Kotowari.Tests;
