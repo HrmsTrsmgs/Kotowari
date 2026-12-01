@@ -97,6 +97,7 @@ public class Json
                 Digits),
             tuple => $"{(tuple.Item1.IsPresent ? "-" : "")}{tuple.Item2}");
 
+    /// <summary>数値の構成要素を続けて読み、数値全体の成功後に空白を読み飛ばします。</summary>
     static readonly Parser<JsonLiteral> JNumber =
         new ParserConverter<(string, Optional<string>, Optional<string>), JsonLiteral>(
             new SequenceParser<string, Optional<string>, Optional<string>>(
@@ -134,6 +135,7 @@ public class Json
                 new ConditionalCharParser(it => it is not ('"' or '\\')),
                 ControlChar));
 
+    /// <summary>引用符内の空白を文字列値に残し、閉じ引用符の後ろの空白を読み飛ばします。</summary>
     static readonly Parser<JsonLiteral> JString =
         new ParserConverter<(char, IEnumerable<char>, char), JsonLiteral>(
             new SequenceParser<char, IEnumerable<char>, char>(
@@ -175,6 +177,7 @@ public class Json
             tuple => new JsonArray(tuple.Item2));
 
 
+    /// <summary>一文字以上のキーを読み、引用符内の空白もキーの一部として保持します。</summary>
     static readonly Parser<string> JKey =
         new ParserConverter<(char, IEnumerable<char>, char), string>(
             new SequenceParser<char, IEnumerable<char>, char>(

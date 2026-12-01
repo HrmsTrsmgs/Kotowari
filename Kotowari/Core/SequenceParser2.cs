@@ -8,20 +8,17 @@ public class SequenceParser<T1, T2>(Parser<T1> parser1, Parser<T2> parser2) : Pa
 {
     (Parser<T1>, Parser<T2>) Parsers { get; } = (parser1, parser2);
 
-    bool HasContinuation { get; init; }
-
-    internal static SequenceParser<T1, T2> CreateWithContinuation(Parser<T1> first, Parser<T2> remaining)
-        => new(first, remaining) { HasContinuation = true };
-
+    /// <summary>先頭の子の成功後と、末尾の子の内部にある境界に空白規則を適用します。</summary>
+    /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
+    /// <param name="whiteSpace">シーケンスに指定された空白規則。</param>
+    /// <returns>空白規則を子へ伝えるシーケンス。派生型は自身を返します。</returns>
     internal override Parser<(T1, T2)> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
     {
         if (GetType() != typeof(SequenceParser<T1, T2>)) return this;
 
-        var first = Parsers.Item1.InheritWhiteSpace(whiteSpace);
-        var remaining = Parsers.Item2.PrepareWhiteSpace(whiteSpace);
-        return HasContinuation
-            ? CreateWithContinuation(first, remaining)
-            : new SequenceParser<T1, T2>(first, remaining);
+        return SequenceParser.Create(
+            Parsers.Item1.InheritWhiteSpace(whiteSpace),
+            Parsers.Item2.PrepareWhiteSpace(whiteSpace));
     }
 
     /// <inheritdoc/>

@@ -17,9 +17,10 @@ public class SequenceParser<T1, T2, T3, T4, T5, T6>(
     Parser<T6> parser6)
     : Parser<(T1, T2, T3, T4, T5, T6)>
 {
+    /// <summary>先頭と残りを順に解析し、結果を要素順のタプルに戻します。</summary>
     ParserConverter<(T1, (T2, T3, T4, T5, T6)), (T1, T2, T3, T4, T5, T6)> Parser { get; } =
         ParserConverter.Create(
-            SequenceParser<T1, (T2, T3, T4, T5, T6)>.CreateWithContinuation(
+            SequenceParser.Create(
                 parser1,
                 new SequenceParser<T2, T3, T4, T5, T6>(
                     parser2,
