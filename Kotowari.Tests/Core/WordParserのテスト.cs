@@ -5,8 +5,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>単語の照合結果と位置、空白やNULの扱い、および大小文字照合の条件を検証する。</summary>
 public class WordParserのテスト
 {
+    /// <summary>定義と同じ単語 public を入力すれば照合に成功する。</summary>
     [Fact]
     public void 指定した単語の読み込みに成功します()
     {
@@ -16,6 +18,7 @@ public class WordParserのテスト
         tested.Parse(cursol).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>定義した単語の末尾が入力に足りなければ照合に失敗する。</summary>
     [Fact]
     public void 指定していない単語の読み込みに失敗します()
     {
@@ -24,6 +27,7 @@ public class WordParserのテスト
 
         tested.Parse(cursol).IsSuccess.Should().BeFalse();
     }
+    /// <summary>全体が一致した単語 public を解析値として返す。</summary>
     [Fact]
     public void 指定した単語を読み込みます()
     {
@@ -33,6 +37,7 @@ public class WordParserのテスト
         tested.Parse(cursol).Parsed.Should().Be("public");
     }
 
+    /// <summary>四文字の単語 void が一致すると、結果の位置は4になる。</summary>
     [Fact]
     public void 読み込みに成功した場合に単語の長さだけ進んだカーソルを返します()
     {
@@ -42,6 +47,7 @@ public class WordParserのテスト
         tested.Parse(cursol).Cursol.Index.Should().Be(4);
     }
 
+    /// <summary>語末の文字が足りなければ、途中まで一致していても先頭位置を返す。</summary>
     [Fact]
     public void 読み込みに失敗した場合には進んでいないカーソルを返します()
     {
@@ -51,6 +57,7 @@ public class WordParserのテスト
         tested.Parse(cursol).Cursol.Index.Should().Be(0);
     }
 
+    /// <summary>空白を含まない設定語は、入力の先頭に空白があると開始位置で失敗する。</summary>
     [Fact]
     public void 指定文字列の前に空白があると一致せず入力を消費しません()
     {
@@ -63,6 +70,7 @@ public class WordParserのテスト
         result.Cursol.Should().Be(cursol);
     }
 
+    /// <summary>空白規則を付けない単語では、一致後の空白を次の入力に残す。</summary>
     [Fact]
     public void 指定文字列に一致しても後ろの空白は消費しません()
     {
@@ -77,6 +85,7 @@ public class WordParserのテスト
         result.Cursol.Current.Should().Be(' ');
     }
 
+    /// <summary>設定語自身に含まれる前後の空白は単語の一部として返し、その分も消費する。</summary>
     [Fact]
     public void 指定文字列に含まれる前後の空白もそのまま照合します()
     {
@@ -90,6 +99,7 @@ public class WordParserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
+    /// <summary>空語は先頭が空白でも空文字列として成功し、位置は変わらない。</summary>
     [Fact]
     public void 指定文字列が空でも空白は消費しません()
     {
@@ -103,6 +113,7 @@ public class WordParserのテスト
         result.Cursol.Should().Be(cursol);
     }
 
+    /// <summary>空白指定付きのコンストラクターは null を引数 whiteSpace のエラーとして拒否する。</summary>
     [Fact]
     public void 空白パーサーにnullは指定できません()
     {
@@ -111,6 +122,7 @@ public class WordParserのテスト
         action.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("whiteSpace");
     }
 
+    /// <summary>照合に失敗したパーサーを再利用しても、次の入力の大文字表記を得られる。</summary>
     [Fact]
     public void 同じパーサーで失敗後にも別の入力を読み込めます()
     {
@@ -126,6 +138,7 @@ public class WordParserのテスト
         success.Cursol.Index.Should().Be(6);
     }
 
+    /// <summary>大小文字を区別する設定では、先頭文字の大小が違う単語は失敗する。</summary>
     [Fact]
     public void 大文字小文字を無視しない場合には異なる文字を読み込みません()
     {
@@ -134,6 +147,7 @@ public class WordParserのテスト
         tested.Parse(new Cursol("public,")).IsSuccess.Should().BeFalse();
     }
 
+    /// <summary>文書途中からの照合が最後に失敗しても、その呼び出しの開始カーソルを返す。</summary>
     [Fact]
     public void 開始位置が0でなくても単語の照合に失敗したら元のカーソルを返します()
     {
@@ -146,6 +160,9 @@ public class WordParserのテスト
         result.Cursol.Should().Be(cursol);
     }
 
+    /// <summary>文書内のNULも末尾で得るNULも設定語に照合でき、位置は入力長を超えない。</summary>
+    /// <param name="word">照合する単語の定義。</param>
+    /// <param name="input">解析に渡す入力文字列。</param>
     [Theory]
     [InlineData("a\0\0", "a")]
     [InlineData("\0", "")]
@@ -161,6 +178,7 @@ public class WordParserのテスト
         result.Cursol.Index.Should().Be(input.Length);
     }
 
+    /// <summary>負位置のNULから文書の先頭へ進み、続く実文字まで一つの単語として照合する。</summary>
     [Fact]
     public void 負の位置では終端文字を読み込んでから文書の先頭へ進みます()
     {
@@ -173,6 +191,7 @@ public class WordParserのテスト
         result.Cursol.Index.Should().Be(2);
     }
 
+    /// <summary>同じパーサーでもトルコ語と英語で I の照合結果が変わり、構築時でなく解析時のカルチャーを使う。</summary>
     [Fact]
     public void 大文字小文字の比較には解析時のカルチャーを使用します()
     {
@@ -199,6 +218,8 @@ public class WordParserのテスト
         }
     }
 
+    /// <summary>IgnoreCase からは、構築時に渡した真偽値を取得できる。</summary>
+    /// <param name="ignoreCase">大小文字を区別しない場合は true。</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -209,6 +230,7 @@ public class WordParserのテスト
         tested.IgnoreCase.Should().Be(ignoreCase);
     }
 
+    /// <summary>大小文字の区別を無効にして構築すると IgnoreCase は true になる。</summary>
     [Fact]
     public void IgnoreCaseは大文字小文字を無視する指定を返します()
     {
@@ -217,12 +239,14 @@ public class WordParserのテスト
         tested.IgnoreCase.Should().BeTrue();
     }
 
+    /// <summary>大小文字の設定を省略した単語では IgnoreCase は false になる。</summary>
     [Fact]
     public void IgnoreCaseは大文字小文字の指定を省略するとfalseを返します()
     {
         new WordParser("public").IgnoreCase.Should().BeFalse();
     }
 
+    /// <summary>アクセント付き英字とひらがなを含む単語を読み、その三文字の直後を返す。</summary>
     [Fact]
     public void 文字列入力を同じ単語パーサーで読み込めます()
     {

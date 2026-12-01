@@ -5,8 +5,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests;
 
+/// <summary>基底パーサーを介した子の解析、後置空白の読み飛ばしと規則の継承を検証する。</summary>
 public class Parserのテスト
 {
+    /// <summary>派生パーサーは子が読んだ単語を文字数に変換し、子の終了位置を返せる。</summary>
     [Fact]
     public void 派生パーサーは異なる結果型の子を解析して値と消費位置を返せます()
     {
@@ -20,6 +22,9 @@ public class Parserのテスト
         (result.Cursol == start.GoFoward(3)).Should().BeTrue();
     }
 
+    /// <summary>子が一文字進んで null を返す場合、成功なら値を取得でき、失敗なら取得できない。</summary>
+    /// <param name="input">解析に渡す入力文字列。</param>
+    /// <param name="isSuccess">この入力で期待する成功フラグ。</param>
     [Theory]
     [InlineData("a!", true)]
     [InlineData("b!", false)]
@@ -44,6 +49,7 @@ public class Parserのテスト
         }
     }
 
+    /// <summary>子と空白規則がともに null を返しても、子の成功値と最後の空白の直後の位置を保つ。</summary>
     [Fact]
     public void 子と後置空白がnullで成功しても子の値と空白の消費を保ちます()
     {
@@ -57,6 +63,7 @@ public class Parserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>親シーケンスに指定した下線を各単語の後で読み飛ばし、次の記号を残す。</summary>
     [Fact]
     public void 親に指定した空白規則を未指定の子が引き継ぎます()
     {
@@ -73,6 +80,7 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
+    /// <summary>後置空白の試行が失敗時にも進む場合、結果には最後に空白に一致した位置だけを反映する。</summary>
     [Fact]
     public void 子の後の空白パーサーが消費して失敗しても最後に成功した位置を返します()
     {
@@ -92,6 +100,7 @@ public class Parserのテスト
         呼び出し位置.Should().Equal(1, 2, 3);
     }
 
+    /// <summary>子の直後で最初の空白が失敗すると、それ以上試さず子の直後にとどまる。</summary>
     [Fact]
     public void 後置空白が初回に消費して失敗したら子の直後の位置を返します()
     {
@@ -111,6 +120,7 @@ public class Parserのテスト
         呼び出し位置.Should().Equal(1);
     }
 
+    /// <summary>子の成功後に空白規則が投げた例外は、同じインスタンスとして呼び出し側へ届く。</summary>
     [Fact]
     public void 後置空白の例外はそのまま伝播します()
     {
@@ -122,6 +132,7 @@ public class Parserのテスト
         parse.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(exception);
     }
 
+    /// <summary>後置空白を二文字の単語で定義しても、一致する限り繰り返し読み飛ばす。</summary>
     [Fact]
     public void 文字列を返す複数文字の空白規則を繰り返し読み飛ばします()
     {
@@ -135,6 +146,7 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
+    /// <summary>後置空白を設定しても、子に一致する文字より前の下線は読み飛ばさない。</summary>
     [Fact]
     public void 子の前にある空白は読み飛ばしません()
     {
@@ -143,6 +155,7 @@ public class Parserのテスト
         tested.Parse(new Cursol("_あ")).IsSuccess.Should().BeFalse();
     }
 
+    /// <summary>後置空白に下線だけを指定すると、単語を結果に残し、通常の空白の手前で止まる。</summary>
     [Fact]
     public void 子の値を返して文法で指定した後置空白だけを読み飛ばします()
     {
@@ -156,6 +169,7 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be(' ');
     }
 
+    /// <summary>大文字小文字を区別しない単語の後で下線を読み飛ばしても、結果には入力の大文字が残る。</summary>
     [Fact]
     public void 大文字小文字を無視する子の値を返して指定した後置空白を読み飛ばします()
     {
@@ -168,6 +182,7 @@ public class Parserのテスト
         result.Cursol.Index.Should().Be(7);
     }
 
+    /// <summary>空の単語が成功した場合も、空文字列を結果にして後続の下線を消費する。</summary>
     [Fact]
     public void 子が空の文字列で成功しても指定した後置空白を読み飛ばします()
     {
@@ -180,6 +195,7 @@ public class Parserのテスト
         result.Cursol.Index.Should().Be(2);
     }
 
+    /// <summary>子がカーソルを進めてから失敗しても、空白規則を一度も呼ばずに失敗する。</summary>
     [Fact]
     public void 子が入力を消費して失敗したら後置空白は読みません()
     {
@@ -197,6 +213,8 @@ public class Parserのテスト
         空白の呼び出し回数.Should().Be(0);
     }
 
+    /// <summary>親は各直属の子の後で空白を試すが、末尾にある未設定のシーケンスの内部までは区切らない。</summary>
+    /// <param name="count">最外側のシーケンスの子の数。</param>
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -259,6 +277,10 @@ public class Parserのテスト
         failure.Index.Should().Be(0);
     }
 
+    /// <summary>明示的にハイフンを指定した子には、親の下線規則を追加適用しない。</summary>
+    /// <param name="input">解析に渡す入力文字列。</param>
+    /// <param name="isSuccess">この入力で期待する成功フラグ。</param>
+    /// <param name="index">解析後に期待する入力位置。</param>
     [Theory]
     [InlineData("public-static_!", true, 14)]
     [InlineData("public-_static_!", false, 0)]
@@ -280,6 +302,7 @@ public class Parserのテスト
         }
     }
 
+    /// <summary>入れ子の単語の間では内側の親の下線規則を、外側の境界ではハイフン規則を使う。</summary>
     [Fact]
     public void 入れ子の未指定の子は最も近い親の空白規則を引き継ぎます()
     {
@@ -296,6 +319,7 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
+    /// <summary>後置空白の再指定は新しいパーサーにだけ効き、元の単語と先に設定した版は以前の挙動を保つ。</summary>
     [Fact]
     public void 空白規則の再指定は後の指定を使い元のパーサーと以前の設定版を変えません()
     {
@@ -326,6 +350,7 @@ public class Parserのテスト
         originalResult.Cursol.Current.Should().Be('_');
     }
 
+    /// <summary>シーケンスの空白規則を再指定すると、子の境界と末尾で最後の指定を使う。</summary>
     [Fact]
     public void 組み合わせたパーサーの空白規則の再指定は子にも後の規則を使います()
     {
@@ -340,6 +365,7 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
+    /// <summary>同じ単語パーサーを異なる空白規則の親で共有しても、各親と単語単体の結果は干渉しない。</summary>
     [Fact]
     public void 共有する子を異なる空白規則の親で再利用しても他の利用箇所を変えません()
     {
@@ -371,6 +397,10 @@ public class Parserのテスト
         original.Cursol.Current.Should().Be('_');
     }
 
+    /// <summary>単語の途中にある下線は、単語自身の定義に含まれる場合だけ照合できる。</summary>
+    /// <param name="word">照合する単語の定義。</param>
+    /// <param name="expectedSuccess">この単語定義で期待する成功フラグ。</param>
+    /// <param name="expectedIndex">解析後に期待する入力位置。</param>
     [Theory]
     [InlineData("public_static", true, 14)]
     [InlineData("publicstatic", false, 0)]
@@ -389,6 +419,7 @@ public class Parserのテスト
         }
     }
 
+    /// <summary>後置空白が同じ位置で成功すると、反復を続けず InvalidOperationException を投げる。</summary>
     [Fact]
     public void 空白が入力を消費せず成功したら例外を投げます()
     {

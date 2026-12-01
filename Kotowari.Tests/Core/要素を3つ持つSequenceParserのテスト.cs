@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>3要素を順に照合するシーケンスの成功値と、単語が一致しない場合の失敗を検証する。</summary>
 public class 要素を3つ持つSequenceParserのテスト
 {
+    /// <summary>三要素の中央の子が null で成功した場合も、両隣の文字とともに元の位置順で返す。</summary>
     [Fact]
     public void 間の子がnullで成功しても前後の値とともに保持します()
     {
@@ -21,6 +23,7 @@ public class 要素を3つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>半角スペースを親の後置空白規則に指定した3語のシーケンスを作る。</summary>
     static Parser<(string, string, string)> Tested
         => SequenceParser.Create(
             new WordParser("public"),
@@ -28,6 +31,7 @@ public class 要素を3つ持つSequenceParserのテスト
             new WordParser("int"))
             .WithWhiteSpace(new CharParser(' '));
 
+    /// <summary>空白区切りの public static int を三要素として返し、入力末尾を指す。</summary>
     [Fact]
     public void 親に指定した空白規則で三つの単語を読み込み末尾まで進みます()
     {
@@ -38,6 +42,8 @@ public class 要素を3つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be("public static int".Length);
     }
 
+    /// <summary>三語のどこか一語だけが不一致でも、親の空白指定にかかわらず全体が失敗する。</summary>
+    /// <param name="入力">一箇所の単語が一致しない入力列。</param>
     [Theory]
     [InlineData("publiac static int")]
     [InlineData("public statiac int")]
@@ -47,6 +53,8 @@ public class 要素を3つ持つSequenceParserのテスト
         Tested.Parse(new Cursol(入力)).IsSuccess.Should().BeFalse();
     }
 
+    /// <summary>三つのうちどの子が消費後に失敗しても開始位置に戻り、その子より先を呼ばない。</summary>
+    /// <param name="失敗箇所">失敗を返す子の順番（1始まり）。</param>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -71,6 +79,8 @@ public class 要素を3つ持つSequenceParserのテスト
         呼び出し.Should().Equal(from it in Enumerable.Range(1, 失敗箇所) select (it, it));
     }
 
+    /// <summary>三つのうちどの子が例外を投げても同じ例外を伝え、それ以降の子を呼ばない。</summary>
+    /// <param name="例外箇所">例外を投げる子の順番（1始まり）。</param>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -95,6 +105,7 @@ public class 要素を3つ持つSequenceParserのテスト
         呼び出し.Should().Equal(Enumerable.Range(1, 例外箇所));
     }
 
+    /// <summary>派生シーケンスと二つの派生文字パーサーを一度ずつ呼び、入れ子の結果と位置を保つ。</summary>
     [Fact]
     public void 子の派生シーケンスと文字パーサーの成功値をそれぞれ使います()
     {

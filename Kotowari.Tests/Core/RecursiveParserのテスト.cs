@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>遅延取得した再帰先の評価時期と、そのパーサーが返す値・成否・位置を検証する。</summary>
 public class RecursiveParserのテスト
 {
+    /// <summary>再帰先の null は成功値として読めるが、不一致で失敗したときには値を取得できない。</summary>
     [Fact]
     public void 再帰先のnull成功値を失敗と区別して返します()
     {
@@ -23,6 +25,7 @@ public class RecursiveParserのテスト
         readFailure.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>シーケンスが再帰要素の手前で失敗すると、再帰先の取得関数は呼ばれない。</summary>
     [Fact]
     public void シーケンスが先に失敗した場合は再帰getterを評価しません()
     {
@@ -39,6 +42,7 @@ public class RecursiveParserのテスト
         呼び出し回数.Should().Be(0);
     }
 
+    /// <summary>再帰先の取得関数が毎回別の変換規則を作ると、各試行でその回の規則を使う。</summary>
     [Fact]
     public void 再帰getterが毎回作る変換パーサーもその呼び出しの定義を使います()
     {
@@ -53,6 +57,7 @@ public class RecursiveParserのテスト
         呼び出し回数.Should().Be(3);
     }
 
+    /// <summary>取得した子が成功すれば、再帰パーサーの値とカーソルは子を直接呼んだ結果に一致する。</summary>
     [Fact]
     public void 内部パーサーと同じように成功します()
     {
@@ -65,6 +70,7 @@ public class RecursiveParserのテスト
         (result.Cursol == expected.Cursol).Should().BeTrue();
         result.Parsed.Should().Be(expected.Parsed);
     }
+    /// <summary>取得した子が失敗すれば、再帰パーサーも同じ位置で失敗し、解析値を取得できない。</summary>
     [Fact]
     public void 内部パーサーと同じように失敗します()
     {
@@ -81,6 +87,7 @@ public class RecursiveParserのテスト
         readExpected.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>反復では失敗する最後の試行も含め毎回再帰先を取得し、各位置で異なる子を使用できる。</summary>
     [Fact]
     public void 組み合わせの各呼び出しでgetterを評価しその時のパーサーを使います()
     {

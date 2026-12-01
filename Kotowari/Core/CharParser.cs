@@ -5,7 +5,9 @@
 /// <param name="ignoreCase">true の場合は解析時のカルチャーで小文字化して比較します。</param>
 public class CharParser(char @char, bool ignoreCase = false) : Parser<char>
 {
+    /// <summary>現在位置の文字と比較する基準文字。成功値にはこの文字ではなく入力側の文字を使います。</summary>
     char Char { get; } = @char;
+    /// <summary>解析時のカルチャーで両方の文字を小文字にしてから比較するかどうか。</summary>
     bool IgnoreCase { get; } = ignoreCase;
 
     /// <inheritdoc/>

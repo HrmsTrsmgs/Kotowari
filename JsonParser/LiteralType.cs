@@ -10,11 +10,15 @@
 
 namespace Marimo.Parser;
 
-/// <summary>Identifies the interpretation of a JSON literal's stored text.</summary>
+/// <summary>リテラルに保存した文字列の解釈を指定する。</summary>
 public enum LiteralType
 {
+    /// <summary>引用符の中身を復号した文字列。</summary>
     String,
+    /// <summary>元の綴りを保持し、取得時にdoubleへ変換する数値。</summary>
     Number,
+    /// <summary>元の綴りを保持し、取得時にboolへ変換する真偽値。</summary>
     Boolean,
+    /// <summary>JSONのnull。</summary>
     Null
 }

@@ -10,35 +10,32 @@
 
 namespace Marimo.Parser;
 
-/// <summary>
-/// Represents a literal value in JSON:
-/// A string, number, boolean, or null value
-/// </summary>
+/// <summary>文字列・数値・真偽値・nullを、文字列表現と種別の組で保持する。</summary>
 public class JsonLiteral : IJsonValue
 {
-    /// <summary>
-    /// A string representation of the value
-    /// </summary>
+    /// <summary>数値・真偽値では元の綴り、文字列では復号済みの内容を保持する。</summary>
     public string? Value { get; set; }
 
-    /// <summary>
-    /// The type the value is
-    /// </summary>
+    /// <summary>値の取り出し方とJSON表現を決める種別。</summary>
     public LiteralType ValueType { get; set; }
 
+    /// <summary>文字列表現をnullのままにして種別だけを設定する。</summary>
+    /// <param name="type">作成するリテラルの種別。</param>
     public JsonLiteral(LiteralType type)
         => ValueType = type;
 
+    /// <summary>文字列表現と種別を設定する。構築時に数値などの妥当性は検査しない。</summary>
+    /// <param name="value">保存する文字列。</param>
+    /// <param name="type">取り出すときの解釈。</param>
     public JsonLiteral(string value, LiteralType type)
     {
         Value = value;
         ValueType = type;
     }
 
-    /// <summary>
-    /// Returns Value cast as the appropriate type.
-    /// </summary>
-    /// <returns></returns>
+    /// <summary>種別に応じてCLR値として取り出す。数値の変換には現在のカルチャーを使う。</summary>
+    /// <returns>文字列、double、bool、またはnull。</returns>
+    /// <exception cref="FormatException">数値の文字列をdoubleに変換できない。</exception>
     public object? Get() => ValueType switch
     {
         LiteralType.String => Value,
@@ -47,25 +44,28 @@ public class JsonLiteral : IJsonValue
         _ => null
     };
 
+    /// <summary>リテラルはキーでの読み書きをサポートしない。</summary>
+    /// <param name="key">要求されたキー。</param>
+    /// <exception cref="NotImplementedException">リテラルはメンバーを持たない。</exception>
     public IJsonValue this[string key]
     {
         get => throw new NotImplementedException("Cannot access JSONArray by string.");
         set => throw new NotImplementedException("Cannot access JSONArray by string.");
     }
 
+    /// <summary>リテラルは位置での読み書きをサポートしない。</summary>
+    /// <param name="i">要求された位置。</param>
+    /// <exception cref="NotImplementedException">リテラルは要素列を持たない。</exception>
     public IJsonValue this[int i]
     {
         get => throw new NotImplementedException("Cannot access JSONArray by string.");
         set => throw new NotImplementedException("Cannot access JSONArray by string.");
     }
 
-    /// <summary>
-    /// Returns the Value property
-    /// </summary>
-    /// <returns>this.Value</returns>
+    /// <summary>保存した文字列をエスケープせずに返す。値がnullなら空文字列を返す。</summary>
     public override string ToString() => Value ?? string.Empty;
 
-    /// <summary>Returns the literal's JSON representation, using the upstream sample's escaping.</summary>
+    /// <summary>文字列はエスケープして引用符で囲み、nullはキーワードに、他の値は保存した綴りに戻す。</summary>
     public string ToJson() => ValueType switch
     {
         LiteralType.String => $"\"{Value?.ToJsonString()}\"",

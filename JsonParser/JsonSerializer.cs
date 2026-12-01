@@ -9,9 +9,10 @@ using System.Text;
 
 namespace Marimo.Parser;
 
-/// <summary>Serializes the CLR types supported by the fixed upstream sample.</summary>
+/// <summary>固定した参照元と同じ型選択と書式でCLR値をJSON文字列にする。</summary>
 static class JsonSerializer
 {
+    /// <summary>宣言型の公開プロパティ、次にフィールドを列挙し、名前と値の組を出力する。</summary>
     static string SerializeObject(Type type, object toWrite)
     {
         var builder = new StringBuilder();
@@ -31,6 +32,7 @@ static class JsonSerializer
         return $"{{\r\n{builder.ToString()[..^3].Tabify()}\r\n}}";
     }
 
+    /// <summary>要素を列挙順に実行時の型で書き出す。空の配列とnull要素には対応しない。</summary>
     static string SerializeArray(object toWrite)
     {
         var builder = new StringBuilder();
@@ -42,6 +44,7 @@ static class JsonSerializer
         return $"[\r\n{builder.ToString()[..^3].Tabify()}\r\n]";
     }
 
+    /// <summary>double・bool・stringをリテラルとして出力し、他の型は拒否する。</summary>
     static string SerializeLiteral(Type type, object toWrite)
     {
         if (type.IsEquivalentTo(typeof(double))) return Convert.ToDouble(toWrite).ToString();
@@ -51,7 +54,7 @@ static class JsonSerializer
         throw new ArgumentException($"{type} can't be serialized as a literal JSON value.");
     }
 
-    /// <summary>Preserves upstream type dispatch, including unsupported integral primitives.</summary>
+    /// <summary>nullを先に処理し、配列・リテラル・オブジェクトの出力規則を宣言型から選ぶ。</summary>
     internal static string SerializeValue(Type type, object? toWrite) =>
         toWrite is null
             ? "null"

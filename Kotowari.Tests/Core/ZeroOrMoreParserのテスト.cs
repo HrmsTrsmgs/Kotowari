@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>零回以上の反復で返す列、終了位置、派生パーサーや例外の扱いを検証する。</summary>
 public class ZeroOrMoreParserのテスト
 {
+    /// <summary>子の成功値が null でも列から落とさず、続く成功値と順に返す。</summary>
     [Fact]
     public void 子のnull成功値を列に保持します()
     {
@@ -20,6 +22,7 @@ public class ZeroOrMoreParserのテスト
         result.Cursol.Index.Should().Be(2);
     }
 
+    /// <summary>子が位置を進めずに成功すると、反復を打ち切って InvalidOperationException を投げる。</summary>
     [Fact]
     public void 要素が入力を消費せず成功したら例外を投げます()
     {
@@ -33,6 +36,8 @@ public class ZeroOrMoreParserのテスト
         parse.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>長さの異なる文字列から得た列は別入力の解析後も同じ順序を保ち、元の終端位置を指す。</summary>
+    /// <param name="length">区切りや停止用の記号を除く要素数。</param>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -58,6 +63,7 @@ public class ZeroOrMoreParserのテスト
         result.Parsed.Should().Equal(text);
     }
 
+    /// <summary>文字列要素の結果を繰り返し列挙しても、後で解析した別の値列は混入しない。</summary>
     [Fact]
     public void 参照型の列も解析後に繰り返し列挙でき別の解析結果と混ざりません()
     {
@@ -74,6 +80,7 @@ public class ZeroOrMoreParserのテスト
         result.Parsed.Should().Equal(from character in text select character.ToString());
     }
 
+    /// <summary>長い反復の途中で投げた例外がそのまま伝わり、再利用時には全要素を読める。</summary>
     [Fact]
     public void 長い列の途中の例外を伝播し同じパーサーで再解析できます()
     {
@@ -97,6 +104,7 @@ public class ZeroOrMoreParserのテスト
         tested.Parse(new Cursol(text + "!")).Parsed.Should().Equal(text);
     }
 
+    /// <summary>最初の文字が一致しなくても、零回の反復として成功する。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗しても成功です()
     {
@@ -105,6 +113,7 @@ public class ZeroOrMoreParserのテスト
         tested.Parse(new Cursol("b")).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>最初の文字が消費なしで失敗すれば、結果の位置は先頭にとどまる。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗したらカーソルは進みません()
     {
@@ -115,6 +124,7 @@ public class ZeroOrMoreParserのテスト
         cursol.Index.Should().Be(0);
     }
 
+    /// <summary>一度も一致しなければ、反復の成功値は空列になる。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗したら結果は空です()
     {
@@ -123,6 +133,7 @@ public class ZeroOrMoreParserのテスト
         tested.Parse(new Cursol("b")).Parsed.Should().BeEmpty();
     }
 
+    /// <summary>一文字だけが一致する入力でも、反復に成功する。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら成功です()
     {
@@ -131,6 +142,7 @@ public class ZeroOrMoreParserのテスト
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>一致した一文字の直後が結果のカーソル位置になる。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したらカーソルは進みます()
     {
@@ -141,6 +153,7 @@ public class ZeroOrMoreParserのテスト
         cursol.Index.Should().Be("a".Length);
     }
 
+    /// <summary>一文字の入力で子が一度成功したら、結果列にはその文字だけが入る。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素のみが得られます()
     {
@@ -152,6 +165,7 @@ public class ZeroOrMoreParserのテスト
         parsed.ElementAt(0).Should().Be('a');
     }
 
+    /// <summary>二文字続けて一致すれば、結果の位置は二文字の直後になる。</summary>
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ分カーソルは進みます()
     {
@@ -162,6 +176,7 @@ public class ZeroOrMoreParserのテスト
         cursol.Index.Should().Be("aa".Length);
     }
 
+    /// <summary>入力 aa の二回の成功を、結果列の別々の要素として取得できる。</summary>
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ目の要素もパースされます()
     {
@@ -174,6 +189,7 @@ public class ZeroOrMoreParserのテスト
         parsed.ElementAt(1).Should().Be('a');
     }
 
+    /// <summary>子の派生型が返す変換済みの文字を保持し、次の試行で失敗時にも進んだ分を消費する。</summary>
     [Fact]
     public void 外部派生パーサーの成功値と失敗時の消費位置を引き継ぎます()
     {
@@ -192,6 +208,7 @@ public class ZeroOrMoreParserのテスト
         呼び出し位置.Should().Equal(0, 1);
     }
 
+    /// <summary>子の派生型が投げた例外を、反復の終了とみなさず同じ例外として伝える。</summary>
     [Fact]
     public void 外部派生パーサーの例外をそのまま伝播します()
     {
@@ -203,6 +220,7 @@ public class ZeroOrMoreParserのテスト
         parse.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(exception);
     }
 
+    /// <summary>選択経由でも反復パーサーの上書きを一度呼び、収集した両方の文字が大文字になる。</summary>
     [Fact]
     public void 組み合わせから呼んでも派生反復パーサーの処理と基底実装を使います()
     {

@@ -2,37 +2,56 @@
 
 namespace Marimo.Kotowari.Benchmarks;
 
+/// <summary>Pidginのコンビネーターで共通の測定入力を読み、検証用のJSONツリーを生成する。</summary>
+/// <remarks>文字列のエスケープや数値文法を網羅する汎用JSONパーサーではなく、ベンチマーク入力に合わせた文法を使う。</remarks>
 internal static class PidginJsonParser
 {
+    /// <summary>値の前後とオブジェクトのキーの前後で読み捨てる空白列。</summary>
     static readonly Parser<char, Unit> WhiteSpaces = Pidgin.Parser.SkipWhitespaces;
+    /// <summary>文字列とキーの開始・終了を区切る二重引用符。</summary>
     static readonly Parser<char, char> Quote = Pidgin.Parser.Char('"');
+    /// <summary>引用符またはバックスラッシュを含まない文字列を読み、外側の引用符を除く。</summary>
     static readonly Parser<char, string> String = Pidgin.Parser<char>.Token(c => c != '"' && c != '\\')
         .ManyString()
         .Between(Quote);
+    /// <summary>数字・符号・小数点・指数記号の1文字以上の並びを、数値に変換せず保持する。</summary>
     static readonly Parser<char, string> Number = Pidgin.Parser<char>.Token(c => char.IsDigit(c) || c is '-' or '+' or '.' or 'e' or 'E')
         .AtLeastOnceString();
 
+    /// <summary>文字列の内容を、型を区別できる比較用の葉ノードにする。</summary>
     static readonly Parser<char, BenchmarkJson> JsonString = String.Select<BenchmarkJson>(x => new BenchmarkJsonString(x));
+    /// <summary>取得した数値の字句をそのまま比較用の葉ノードにする。</summary>
     static readonly Parser<char, BenchmarkJson> JsonNumber = Number.Select<BenchmarkJson>(x => new BenchmarkJsonNumber(x));
+    /// <summary>小文字のtrueとfalseを読み分け、対応する真偽値ノードを返す。</summary>
     static readonly Parser<char, BenchmarkJson> JsonBoolean = Pidgin.Parser.String("true").ThenReturn<BenchmarkJson>(new BenchmarkJsonBoolean(true))
         .Or(Pidgin.Parser.String("false").ThenReturn<BenchmarkJson>(new BenchmarkJsonBoolean(false)));
+    /// <summary>小文字のnullを読み、値の不在ではなくJSONのnullノードを返す。</summary>
     static readonly Parser<char, BenchmarkJson> JsonNull = Pidgin.Parser.String("null").ThenReturn<BenchmarkJson>(new BenchmarkJsonNull());
+    /// <summary>葉の各候補に続いて配列とオブジェクトを試す。再帰規則は参照を遅延させて組み立てる。</summary>
     static readonly Parser<char, BenchmarkJson> Json = JsonString.Or(JsonBoolean).Or(JsonNull).Or(JsonNumber)
         .Or(Pidgin.Parser.Rec(
             () => JsonArray ?? throw new InvalidOperationException()))
         .Or(Pidgin.Parser.Rec(
             () => JsonObject ?? throw new InvalidOperationException()));
+    /// <summary>JSON値とその前後の空白を読み、値だけを残す。</summary>
     static readonly Parser<char, BenchmarkJson> Value = Json.Between(WhiteSpaces);
+    /// <summary>角括弧内のコンマ区切りの値を入力順に配列ノードへ格納する。</summary>
     static readonly Parser<char, BenchmarkJson> JsonArray = Value.Separated(Pidgin.Parser.Char(','))
         .Between(Pidgin.Parser.Char('['), Pidgin.Parser.Char(']'))
         .Select<BenchmarkJson>(xs => new BenchmarkJsonArray(xs.ToArray()));
+    /// <summary>引用符で囲んだキーとコロンに続く値を、ひと組のメンバーとして返す。</summary>
     static readonly Parser<char, KeyValuePair<string, BenchmarkJson>> Member = String.Between(WhiteSpaces)
         .Before(Pidgin.Parser.Char(':'))
         .Then(Value, static (key, value) => new KeyValuePair<string, BenchmarkJson>(key, value));
+    /// <summary>波括弧内のメンバーを名前で引ける辞書にまとめ、オブジェクトノードを返す。</summary>
     static readonly Parser<char, BenchmarkJson> JsonObject = Member.Separated(Pidgin.Parser.Char(','))
         .Between(Pidgin.Parser.Char('{'), Pidgin.Parser.Char('}'))
         .Select<BenchmarkJson>(xs => new BenchmarkJsonObject(new Dictionary<string, BenchmarkJson>(xs)));
+    /// <summary>ルートに値を一つ読み、未消費の文字が残る入力を失敗とする。</summary>
     static readonly Parser<char, BenchmarkJson> Document = Value.Before(Pidgin.Parser<char>.End);
 
+    /// <summary>Pidginの比較用文法で入力を末尾まで解析する。</summary>
+    /// <param name="input">測定用JSONの全文。</param>
+    /// <returns>入力に対応する比較用の値ツリー。</returns>
     public static BenchmarkJson Parse(string input) => Document.ParseOrThrow(input);
 }
