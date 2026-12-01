@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>回数指定の反復の上下限、失敗時の位置、無進捗の検出を検証する。</summary>
 public class RepeatParserのテスト
 {
+    /// <summary>三回指定では三番目までの成功値だけを順に集め、四番目の文字を次のパーサーに残す。</summary>
     [Fact]
     public void 固定三回で成功値を順に返し四回目を呼ばず残りを後続に渡します()
     {
@@ -40,6 +42,7 @@ public class RepeatParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>二回必要な反復が一回で途切れた場合、子が進んでいても反復の開始位置で失敗する。</summary>
     [Fact]
     public void 最小回数に届かなければ失敗して反復の開始位置に戻ります()
     {
@@ -54,6 +57,7 @@ public class RepeatParserのテスト
         result.Cursol.Should().Be(start);
     }
 
+    /// <summary>負の最小回数を指定した構築は ArgumentOutOfRangeException になる。</summary>
     [Fact]
     public void 最小回数が負の場合は生成時に例外を投げます()
     {
@@ -62,6 +66,7 @@ public class RepeatParserのテスト
         create.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    /// <summary>最大回数が最小回数を下回る構築は ArgumentOutOfRangeException になる。</summary>
     [Fact]
     public void 最大回数が最小回数より小さい場合は生成時に例外を投げます()
     {
@@ -70,6 +75,7 @@ public class RepeatParserのテスト
         create.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    /// <summary>上下限がともに0なら子を呼ばず、空列と開始カーソルを返す。</summary>
     [Fact]
     public void 固定零回は子を呼ばず空の列で成功して開始位置を返します()
     {
@@ -90,6 +96,7 @@ public class RepeatParserのテスト
         呼び出し回数.Should().Be(0);
     }
 
+    /// <summary>上限なしで最小回数を満たした後は、成功値だけを返し、失敗した子が移動した位置を引き継ぐ。</summary>
     [Fact]
     public void 上限なしは最小回数を超えて成功値を順に集め子が失敗した位置を返します()
     {
@@ -104,6 +111,7 @@ public class RepeatParserのテスト
         result.Cursol.Current.Should().Be('x');
     }
 
+    /// <summary>二回以上四回以下の指定では五文字読める入力でも四文字で止め、五文字目を残す。</summary>
     [Fact]
     public void 最小回数を超えて上限まで成功値を集め残りを後続に渡します()
     {
@@ -116,6 +124,7 @@ public class RepeatParserのテスト
         result.Cursol.Current.Should().Be('e');
     }
 
+    /// <summary>固定一回であっても、子が位置を進めず成功したら InvalidOperationException を投げる。</summary>
     [Fact]
     public void 固定一回でも子が入力を消費せず成功したら例外を投げます()
     {

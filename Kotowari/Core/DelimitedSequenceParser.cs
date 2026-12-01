@@ -6,9 +6,13 @@ namespace Marimo.Kotowari.Core;
 /// <remarks>要素と区切りの一巡で、少なくとも一方が入力位置を変える必要があります。</remarks>
 /// <param name="sequence">結果に含める各要素を解析する子。</param>
 /// <param name="delimiter">隣り合う要素の間を解析する子。区切りの値は結果に含めません。</param>
+/// <typeparam name="U">区切りの成功値の型。値自体は結果に含めません。</typeparam>
+/// <typeparam name="T">列に集める要素の型。</typeparam>
 public class DelimitedSequenceParser<T, U>(Parser<T> sequence, Parser<U> delimiter) : Parser<IEnumerable<T>>
 {
+    /// <summary>結果に加える要素の読み取り規則。最初の要素がなければ空の列になります。</summary>
     Parser<T> Sequence { get; } = sequence;
+    /// <summary>次の要素を試すための区切り。後続の要素が成功するまで消費を確定しません。</summary>
     Parser<U> Delimiter { get; } = delimiter;
 
     /// <summary>要素と区切りを交互に解析します。</summary>

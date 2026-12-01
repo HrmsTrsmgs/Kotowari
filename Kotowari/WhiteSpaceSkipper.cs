@@ -6,6 +6,10 @@ namespace Marimo.Kotowari;
 internal static class WhiteSpaceSkipper
 {
     /// <summary>空白が入力を消費して失敗した場合も、その失敗で進んだ位置は返しません。</summary>
+    /// <param name="whiteSpace">成功のたびに入力位置を変える規則。成功値は使用しません。</param>
+    /// <param name="cursol">空白を探し始める位置。</param>
+    /// <returns>空白がなければ開始位置、それ以外は最後に空白が成功した位置。</returns>
+    /// <exception cref="InvalidOperationException">空白規則が開始時と同じ位置で成功した場合。</exception>
     public static Cursol Skip<T>(Parser<T> whiteSpace, Cursol cursol)
     {
         var current = cursol;

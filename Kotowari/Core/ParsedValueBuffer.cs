@@ -17,15 +17,21 @@ namespace Marimo.Kotowari.Core;
 /// </remarks>
 ref struct ParsedValueBuffer<T>
 {
+    /// <summary>成功値の格納先。最初は呼び出し側の領域を、拡張後は借りた配列を指します。</summary>
     Span<T> buffer;
+    /// <summary>返却責任のある配列。初期領域だけで収まる間は借りません。</summary>
     T[]? rented;
+    /// <summary>先頭から格納済みの成功値の数。未使用部分を結果に含めません。</summary>
     int count;
 
+    /// <summary>反復回数の下限・上限との比較に用いる、格納済みの成功値の数。</summary>
     internal readonly int Count => count;
 
+    /// <summary>子の成功値をまず呼び出し側の初期領域に格納します。</summary>
     internal ParsedValueBuffer(Span<T> initialBuffer)
         => buffer = initialBuffer;
 
+    /// <summary>末尾に成功値を追加します。空きがなくなるまでは配列を借りません。</summary>
     internal void Add(T value)
     {
         if (count == buffer.Length)
@@ -36,9 +42,11 @@ ref struct ParsedValueBuffer<T>
         buffer[count++] = value;
     }
 
+    /// <summary>確定した値だけを独立した配列にコピーし、借用領域を返却した後も利用できるようにします。</summary>
     internal readonly T[] ToArray()
         => [.. buffer[..count]];
 
+    /// <summary>借りた配列だけを返し、値の件数と格納領域への参照をリセットします。</summary>
     internal void Dispose()
     {
         if (rented is not null)
@@ -51,6 +59,7 @@ ref struct ParsedValueBuffer<T>
         count = 0;
     }
 
+    /// <summary>格納済みの値をより大きな借用配列へ移します。元の領域も借用配列ならここで返します。</summary>
     void Grow()
     {
         var capacity = (int)Math.Min(Math.Max(16L, buffer.Length * 2L), Array.MaxLength);

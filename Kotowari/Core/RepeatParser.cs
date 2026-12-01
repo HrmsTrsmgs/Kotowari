@@ -3,10 +3,14 @@
 namespace Marimo.Kotowari.Core;
 
 /// <summary>指定した回数の範囲で子を繰り返し、成功値を順に返します。</summary>
+/// <typeparam name="T">反復して集める各成功値の型。</typeparam>
 public class RepeatParser<T> : Parser<IEnumerable<T>>
 {
+    /// <summary>各回の成功値を返す子。成功するたびに入力位置が変わることを確認します。</summary>
     readonly Parser<T> parser;
+    /// <summary>子の失敗位置を採用して結果を返すために必要な成功回数。</summary>
     readonly int min;
+    /// <summary>次の子を呼ばずに反復を終える回数。上限なしの場合は null。</summary>
     readonly int? max;
 
     /// <summary>反復する子と回数の範囲を指定します。</summary>

@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Marimo.Kotowari;
 
 /// <summary>カーソルの現在位置から解析し、成功時に <typeparamref name="T"/> の値を返すパーサーです。</summary>
+/// <typeparam name="T">成功時に返す値の型。</typeparam>
 public abstract class Parser<T> : Parser
 {
     /// <summary>指定位置から解析し、成否、解析後のカーソル、および成功時の値を返します。</summary>
@@ -39,10 +40,10 @@ public abstract class Parser<T> : Parser
     /// <returns>外側で指定した空白規則は、このパーサー全体の成功後に適用されます。</returns>
     public Parser<T> Raw() => new RawParser(this);
 
-    // 再指定は前の空白規則を重ねず、ラップする前の文法から組み立て直す。
+    /// <summary>空白を再指定するときの元文法。前の空白規則の上に新しい規則を重ねません。</summary>
     private protected virtual Parser<T> WhiteSpaceSource => this;
 
-    // 子の間にも空白を適用するコンビネーターだけが、構成し直した文法を返す。
+    /// <summary>子の間にも空白を適用する文法を組み立てます。内部に適用箇所がなければ元のパーサーを返します。</summary>
     internal virtual Parser<T> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace) => this;
 
     /// <summary>空白規則が未指定の子に親の規則を引き継ぎます。</summary>
@@ -84,8 +85,10 @@ public abstract class Parser<T> : Parser
         bool requireProgressBeforeWhiteSpace)
         : Parser<T>
     {
+        /// <summary>元の文法の子の間にも空白規則を伝えた解析用の文法。再指定にはこの文法を再利用しません。</summary>
         readonly Parser<T> parser = source.PrepareWhiteSpace(whiteSpace);
 
+        /// <summary>空白を付加する前の文法を返し、再指定が前の規則を置き換えるようにします。</summary>
         private protected override Parser<T> WhiteSpaceSource => source;
 
         /// <inheritdoc/>
@@ -128,7 +131,7 @@ public abstract class Parser<T> : Parser
     /// protected overrideで実装します。同一assembly内のoverrideはprotected internalにそろえます。
     /// 外部assemblyから任意の子を合成する場合はTryParseChildを使います。
     /// 以下は旧ParseCore署名で2026-10-05に測定したPGO対策の記録です。
-    /// bool/out署名への変更後の性能は未測定ですが、既存の内部呼び出し位置は維持します。
+    /// 現在の bool/out 署名でも呼び出し位置を保っています。以下の数値は旧署名での測定であり、現在の改善率を示すものではありません。
     /// </para>
     /// <para>
     /// この呼び分けは、Dynamic PGOが収集する型profileを実際の呼び出し位置に対応させるためです。

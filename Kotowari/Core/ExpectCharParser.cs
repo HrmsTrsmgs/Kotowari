@@ -1,6 +1,6 @@
 ﻿namespace Marimo.Kotowari.Core;
 
-/// <summary>指定のパーサーが失敗したときだけ、開始位置の文字を読みます。判定用パーサーの消費位置は引き継ぎません。</summary>
+/// <summary>指定のパーサーが失敗したときだけ、開始位置の文字を返して1文字進みます。判定用パーサーの消費位置は引き継ぎません。終端で判定が失敗した場合はヌル文字を返し、位置は終端のままです。</summary>
 /// <param name="expectChars">受理したくない文字を識別するパーサー。</param>
 public class ExpectCharParser(Parser<char> expectChars) : Parser<char>
 {

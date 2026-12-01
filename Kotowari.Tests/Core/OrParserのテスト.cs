@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>選択候補の試行順、最初の成功値、候補間の巻き戻しと派生型への委譲を検証する。</summary>
 public class OrParserのテスト
 {
+    /// <summary>最初の候補が null を返して成功したら、後続の代替値ではなく null を保持する。</summary>
     [Fact]
     public void 一つ目の要素がnullで成功したら失敗と区別してその値を返します()
     {
@@ -20,6 +22,7 @@ public class OrParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>先頭の候補が入力に一致した時点で選択全体は成功する。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら成功です()
     {
@@ -28,6 +31,7 @@ public class OrParserのテスト
         tested.Parse(new Cursol("abc")).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>先頭の単語が一致したら短い後続候補は試さず、最初の単語を返す。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら後続候補を試さず一つ目の要素を返します()
     {
@@ -40,6 +44,7 @@ public class OrParserのテスト
         secondWasTried.Should().BeFalse();
     }
 
+    /// <summary>最初の候補が三文字読めば、選択の終了位置もその三文字の直後になる。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素の分だけカーソルが進みます()
     {
@@ -50,6 +55,7 @@ public class OrParserのテスト
         cursol.Index.Should().Be("abc".Length);
     }
 
+    /// <summary>長い単語が一致しなくても、次の短い単語が一致すれば成功する。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗し二つ目の要素には成功したら成功です()
     {
@@ -58,6 +64,7 @@ public class OrParserのテスト
         tested.Parse(new Cursol("ab")).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>最初の候補が失敗した場合は、一致した次の候補の単語を返す。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗し二つ目の要素のパースに成功したら二つ目の要素が返ります()
     {
@@ -66,6 +73,7 @@ public class OrParserのテスト
         tested.Parse(new Cursol("ab")).Parsed.Should().Be("ab");
     }
 
+    /// <summary>二番目の候補だけが一致した場合は、その候補の二文字だけを消費する。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗し二つ目の要素には成功したら二つ目の要素の分だけカーソルが進みます()
     {
@@ -76,6 +84,7 @@ public class OrParserのテスト
         cursol.Index.Should().Be("ab".Length);
     }
 
+    /// <summary>どちらの単語にも一致しない入力は選択全体が失敗する。</summary>
     [Fact]
     public void 二つとも失敗ならパースは失敗です()
     {
@@ -84,6 +93,7 @@ public class OrParserのテスト
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeFalse();
     }
 
+    /// <summary>両方の単語が失敗した結果のカーソルは開始位置にとどまる。</summary>
     [Fact]
     public void 二つとも失敗ならカーソルは進みません()
     {
@@ -160,6 +170,7 @@ public class OrParserのテスト
         calls.Should().Equal(1, 2, 3);
     }
 
+    /// <summary>最初のシーケンスが途中で失敗しても、次のシーケンスを同じ開始位置から照合する。</summary>
     [Fact]
     public void 文字列入力でシーケンスの途中失敗後も次の候補を開始位置から読めます()
     {
@@ -175,6 +186,7 @@ public class OrParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>文書途中からの両候補がともに途中で失敗すると、元と等しいカーソルで失敗する。</summary>
     [Fact]
     public void 文字列入力で全シーケンスが途中失敗すると元の文書と開始位置を返します()
     {
@@ -189,6 +201,7 @@ public class OrParserのテスト
         (result.Cursol == start).Should().BeTrue();
     }
 
+    /// <summary>構築時に渡した配列の要素を差し替えると、同じ選択パーサーの次回の解析に反映される。</summary>
     [Fact]
     public void 渡した候補配列の差し替えは解析後も文字列入力へ反映されます()
     {
@@ -204,6 +217,7 @@ public class OrParserのテスト
         result.Cursol.Index.Should().Be(1);
     }
 
+    /// <summary>反復から呼ばれた派生選択パーサーは基底の候補を照合し、成功した文字を大文字にする。</summary>
     [Fact]
     public void 組み合わせから呼んでも派生選択パーサーの処理と基底実装を使います()
     {

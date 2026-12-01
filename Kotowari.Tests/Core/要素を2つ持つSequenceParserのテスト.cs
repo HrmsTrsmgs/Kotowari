@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>2要素を順に照合するシーケンスの成功値と、単語が一致しない場合の失敗を検証する。</summary>
 public class 要素を2つ持つSequenceParserのテスト
 {
+    /// <summary>二つの子がそれぞれ null で成功すれば、両方の null を持つタプルと二文字進んだ位置を返す。</summary>
     [Fact]
     public void 二つの子のnull成功値を保持します()
     {
@@ -20,6 +22,7 @@ public class 要素を2つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be(2);
     }
 
+    /// <summary>選択を介して派生シーケンスを呼んでも、基底の二文字の照合と結果の大文字化が働く。</summary>
     [Fact]
     public void 組み合わせから呼んでも派生シーケンスの処理と基底実装を使います()
     {
@@ -33,6 +36,7 @@ public class 要素を2つ持つSequenceParserのテスト
         parser.呼び出し回数.Should().Be(1);
     }
 
+    /// <summary>後置空白を設定した派生シーケンスでも、上書きによる大文字化は失われない。</summary>
     [Fact]
     public void 空白規則を指定しても派生シーケンスの解析を使います()
     {
@@ -41,10 +45,12 @@ public class 要素を2つ持つSequenceParserのテスト
         tested.Parse(new Cursol("ab!")).Parsed.Should().Be(('A', 'B'));
     }
 
+    /// <summary>半角スペースを親の後置空白規則に指定した2語のシーケンスを作る。</summary>
     static Parser<(string, string)> Tested
         => SequenceParser.Create(new WordParser("public"), new WordParser("static"))
             .WithWhiteSpace(new CharParser(' '));
 
+    /// <summary>空白区切りの public static を定義順の二要素として返し、入力末尾まで消費する。</summary>
     [Fact]
     public void 親に指定した空白規則で二つの単語を読み込み末尾まで進みます()
     {
@@ -55,6 +61,8 @@ public class 要素を2つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be("public static".Length);
     }
 
+    /// <summary>どちらか一語だけが不一致のとき、親に空白を指定したシーケンスも失敗する。</summary>
+    /// <param name="入力">一箇所の単語が一致しない入力列。</param>
     [Theory]
     [InlineData("publiac static")]
     [InlineData("public statiac")]
@@ -63,6 +71,8 @@ public class 要素を2つ持つSequenceParserのテスト
         Tested.Parse(new Cursol(入力)).IsSuccess.Should().BeFalse();
     }
 
+    /// <summary>子が一文字進んで失敗しても文書途中の開始位置に戻し、失敗した子より先を呼ばない。</summary>
+    /// <param name="失敗箇所">失敗を返す子の順番（1始まり）。</param>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -85,6 +95,8 @@ public class 要素を2つ持つSequenceParserのテスト
         呼び出し.Should().Equal(from it in Enumerable.Range(1, 失敗箇所) select (it, it));
     }
 
+    /// <summary>最初または二番目の子が投げた例外をそのまま伝え、それ以降の子には到達しない。</summary>
+    /// <param name="例外箇所">例外を投げる子の順番（1始まり）。</param>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -107,6 +119,7 @@ public class 要素を2つ持つSequenceParserのテスト
         呼び出し.Should().Equal(Enumerable.Range(1, 例外箇所));
     }
 
+    /// <summary>二つの派生文字パーサーを定義順に一度ずつ呼び、それぞれが大文字化した値を返す。</summary>
     [Fact]
     public void 各子の派生処理を一度ずつ呼びその成功値を返します()
     {

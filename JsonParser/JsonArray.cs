@@ -10,36 +10,35 @@
 
 namespace Marimo.Parser;
 
-/// <summary>
-/// Represents a JSON array:
-/// A collection of unnamed (anonymous) JSON values
-/// </summary>
+/// <summary>名前のないJSON値を入力順に保持する配列。</summary>
 public class JsonArray : IJsonValue
 {
-    /// <summary>
-    /// All the JSON values
-    /// </summary>
+    /// <summary>列挙・添字アクセス・文字列化で共用する要素列。</summary>
     public List<IJsonValue> Elements { get; set; }
 
+    /// <summary>要素を持たない配列を作る。</summary>
     public JsonArray() => Elements = [];
 
+    /// <summary>列挙した値を入力順に新しいリストへ格納する。要素自体は複製しない。</summary>
+    /// <param name="elements">配列に含める要素列。</param>
     public JsonArray(IEnumerable<IJsonValue> elements)
     {
         Elements = [];
         if (elements is not null) foreach (var e in elements) Elements.Add(e);
     }
 
+    /// <summary>配列は名前付きキーでの読み書きをサポートしない。</summary>
+    /// <param name="key">要求されたキー。</param>
+    /// <exception cref="NotImplementedException">読み取り・書き込みのどちらも利用できない。</exception>
     public IJsonValue this[string key]
     {
         get => throw new NotImplementedException("Cannot access JSONArray by string.");
         set => throw new NotImplementedException("Cannot access JSONArray by string.");
     }
 
-    /// <summary>
-    /// Makes Elements directly accessable
-    /// </summary>
-    /// <param name="i">The index of the IJsonValue</param>
-    /// <returns>The IJsonValue at index i</returns>
+    /// <summary>既存の要素を位置で取得または置換する。</summary>
+    /// <param name="i">0から始まる要素位置。</param>
+    /// <exception cref="IndexOutOfRangeException">位置に対応する要素がない。</exception>
     public IJsonValue this[int i]
     {
         get
@@ -54,7 +53,8 @@ public class JsonArray : IJsonValue
         }
     }
 
-    /// <summary>Returns the array's indented JSON representation. Empty arrays are unsupported.</summary>
+    /// <summary>要素を入力順に並べ、タブと改行を使った配列表現を返す。</summary>
+    /// <exception cref="ArgumentOutOfRangeException">要素がなく、末尾の区切りを取り除けない。</exception>
     public string ToJson() =>
         $"[\r\n{string.Concat(from element in Elements select $"{element.ToJson()},\r\n")[..^3].Tabify()}\r\n]";
 }

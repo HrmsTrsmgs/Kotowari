@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
+/// <summary>一回以上の反復が成立する条件、結果の順序と寿命、および反復の終了位置を検証する。</summary>
 public class OneOrMoreParserのテスト
 {
+    /// <summary>子の成功値が null でも一要素として保持し、続く文字列と順に返す。</summary>
     [Fact]
     public void 子のnull成功値を列に保持します()
     {
@@ -20,6 +22,7 @@ public class OneOrMoreParserのテスト
         result.Cursol.Index.Should().Be(2);
     }
 
+    /// <summary>最初の子が位置を進めず成功すれば、再試行せず InvalidOperationException を投げる。</summary>
     [Fact]
     public void 最初の要素が入力を消費せず成功したら例外を投げます()
     {
@@ -33,6 +36,8 @@ public class OneOrMoreParserのテスト
         parse.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>異なる長さの文字列要素を読んだ後に別入力を解析しても、元の値列と終了位置を維持する。</summary>
+    /// <param name="length">区切りや停止用の記号を除く要素数。</param>
     [Theory]
     [InlineData(1)]
     [InlineData(8)]
@@ -57,6 +62,7 @@ public class OneOrMoreParserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
+    /// <summary>最初の子が一文字進んで失敗しても、反復は失敗し、開始カーソルを返す。</summary>
     [Fact]
     public void 最初の要素が消費して失敗しても開始位置を返します()
     {
@@ -75,6 +81,7 @@ public class OneOrMoreParserのテスト
         呼び出し位置.Should().Equal(1);
     }
 
+    /// <summary>成功の後で子が進んで失敗した場合、その終了位置を返し、結果の再列挙では子を再実行しない。</summary>
     [Fact]
     public void 後続の要素が消費して失敗した位置を引き継ぎ列挙では子を呼びません()
     {
@@ -95,6 +102,7 @@ public class OneOrMoreParserのテスト
         呼び出し位置.Should().Equal(0, 1, 2);
     }
 
+    /// <summary>長い反復の途中で子が投げた例外は置き換えず、その後も同じパーサーを再利用できる。</summary>
     [Fact]
     public void 長い列の途中の例外を伝播し同じパーサーで再解析できます()
     {
@@ -118,6 +126,7 @@ public class OneOrMoreParserのテスト
         tested.Parse(new Cursol(text + "!")).Parsed.Should().Equal(text);
     }
 
+    /// <summary>最初の文字が一致しなければ、一つ以上という下限を満たさず失敗する。</summary>
     [Fact]
     public void 一つ目の要素のパースに失敗したら失敗です()
     {
@@ -126,6 +135,7 @@ public class OneOrMoreParserのテスト
         tested.Parse(new Cursol("b")).IsSuccess.Should().BeFalse();
     }
 
+    /// <summary>入力が一致する一文字だけなら、一つ以上の反復に成功する。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら成功です()
     {
@@ -133,6 +143,7 @@ public class OneOrMoreParserのテスト
 
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeTrue();
     }
+    /// <summary>入力の a 一文字に対し、値 a だけを含む一要素の列を返す。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素のみが得られます()
     {
@@ -144,6 +155,7 @@ public class OneOrMoreParserのテスト
         parsed.ElementAt(0).Should().Be('a');
     }
 
+    /// <summary>一文字だけが一致した入力では、結果の位置はその文字の直後になる。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したらカーソルは進みます()
     {
@@ -154,6 +166,7 @@ public class OneOrMoreParserのテスト
         cursol.Index.Should().Be("a".Length);
     }
 
+    /// <summary>二文字続けて一致した場合は、両方を消費した位置を返す。</summary>
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ分カーソルは進みます()
     {
@@ -164,6 +177,7 @@ public class OneOrMoreParserのテスト
         cursol.Index.Should().Be("aa".Length);
     }
 
+    /// <summary>二回の成功を二つの要素として入力順に返す。</summary>
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ目の要素もパースされます()
     {
@@ -191,6 +205,7 @@ public class OneOrMoreParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>一文字の成功後に不一致となっても、一つ以上という条件は満たす。</summary>
     [Fact]
     public void 二つ目の要素のパースに失敗しても全体としては成功です()
     {
@@ -199,6 +214,7 @@ public class OneOrMoreParserのテスト
         tested.Parse(new Cursol("ab")).IsSuccess.Should().BeTrue();
     }
 
+    /// <summary>二文字目が消費なしで失敗したら、一文字目の直後にとどまる。</summary>
     [Fact]
     public void 二つ目の要素のパースに失敗したら一つ分カーソルは進みます()
     {
@@ -209,6 +225,7 @@ public class OneOrMoreParserのテスト
         cursol.Index.Should().Be("a".Length);
     }
 
+    /// <summary>二文字目が一致しない場合、結果列には最初の文字だけが残る。</summary>
     [Fact]
     public void 二つ目の要素のパースに失敗したらパース結果は一文字分です()
     {
