@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Marimo.Kotowari.Core;
+using System;
 using System.Collections.Generic;
 using Xunit;
 
@@ -38,5 +39,13 @@ public class RepeatParserのテスト
 
         result.IsSuccess.Should().BeFalse();
         result.Cursol.Should().Be(start);
+    }
+
+    [Fact]
+    public void 最大回数が最小回数より小さい場合は生成時に例外を投げます()
+    {
+        var create = () => new RepeatParser<char>(new CharParser('a'), min: 2, max: 1);
+
+        create.Should().Throw<ArgumentOutOfRangeException>();
     }
 }
