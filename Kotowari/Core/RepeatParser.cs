@@ -1,0 +1,39 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+
+namespace Marimo.Kotowari.Core;
+
+/// <summary>指定した回数の範囲で子を繰り返し、成功値を順に返します。</summary>
+public class RepeatParser<T> : Parser<IEnumerable<T>>
+{
+    readonly Parser<T> parser;
+    readonly int min;
+    readonly int? max;
+
+    /// <summary>反復する子と回数の範囲を指定します。</summary>
+    /// <param name="parser">反復するパーサー。成功した場合は入力位置を変える必要があります。</param>
+    /// <param name="min">成功に必要な最小回数。0以上を指定します。</param>
+    /// <param name="max">成功を集める最大回数。最小回数以上、または上限なしを表す <see langword="null"/> を指定します。</param>
+    /// <exception cref="ArgumentOutOfRangeException">最小回数が負、または最大回数が最小回数より小さい場合にスローされます。</exception>
+    public RepeatParser(Parser<T> parser, int min, int? max)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(min);
+        if (max < min)
+        {
+            throw new ArgumentOutOfRangeException(nameof(max), max, "最大回数は最小回数以上である必要があります。");
+        }
+
+        this.parser = parser;
+        this.min = min;
+        this.max = max;
+    }
+
+    /// <summary>
+    /// 上限に達すると次の子を呼ばずに成功します。子が失敗した場合は、
+    /// 最小回数に達していれば子のカーソルで成功し、達していなければ開始位置で失敗します。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">子が入力位置を変えずに成功した場合にスローされます。</exception>
+    protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed)
+        => ZeroOrMoreParser<T>.TryParseRepeated(parser, start, out next, out parsed, min, max);
+}

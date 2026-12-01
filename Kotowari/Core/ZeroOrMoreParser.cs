@@ -19,26 +19,28 @@ public class ZeroOrMoreParser<T>(Parser<T> parser) : Parser<IEnumerable<T>>
     // 最初の失敗だけは開始位置へ戻し、後続の失敗では子が返した位置を引き継ぐ。
     // 測定・採否: Kotowari.Benchmarks/Results/2026-10-19-one-or-more-buffer.md。
     internal bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed, bool requireFirst)
+        => TryParseRepeated(Parser, start, out next, out parsed, min: requireFirst ? 1 : 0, max: null);
+
+    internal static bool TryParseRepeated(Parser<T> parser, Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed, int min, int? max)
     {
         var scratch = new ParsedValueScratchBuffer<T>();
         var parseds = new ParsedValueBuffer<T>(scratch);
         try
         {
             var current = start;
-            while (true)
+            while (parseds.Count != max)
             {
-                if (!Parser.TryParseCore(current, out var childNext, out var childParsed))
+                if (!parser.TryParseCore(current, out var childNext, out var childParsed))
                 {
-                    if (requireFirst && parseds.Count == 0)
+                    if (parseds.Count < min)
                     {
                         next = start;
                         parsed = default;
                         return false;
                     }
 
-                    next = childNext;
-                    parsed = parseds.ToArray();
-                    return true;
+                    current = childNext;
+                    break;
                 }
 
                 if (childNext.Index == current.Index)
@@ -49,6 +51,10 @@ public class ZeroOrMoreParser<T>(Parser<T> parser) : Parser<IEnumerable<T>>
                 current = childNext;
                 parseds.Add(childParsed);
             }
+
+            next = current;
+            parsed = parseds.ToArray();
+            return true;
         }
         finally
         {
