@@ -46,4 +46,24 @@ public class RepeatParserのテスト
 
         create.Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public void 固定零回は子を呼ばず空の列で成功して開始位置を返します()
+    {
+        var 呼び出し回数 = 0;
+        var parser = new CallbackCharParser((current, _) =>
+        {
+            呼び出し回数++;
+            return (current == 'a', current, 1);
+        });
+        var tested = new RepeatParser<char>(parser, min: 0, max: 0);
+        var start = new Cursol("#a!").GoFoward(1);
+
+        var result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().BeEmpty();
+        result.Cursol.Should().Be(start);
+        呼び出し回数.Should().Be(0);
+    }
 }
