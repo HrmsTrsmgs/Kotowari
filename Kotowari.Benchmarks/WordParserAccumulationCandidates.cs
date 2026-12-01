@@ -1,5 +1,4 @@
 using Marimo.Kotowari.Core;
-using System;
 
 namespace Marimo.Kotowari.Benchmarks;
 

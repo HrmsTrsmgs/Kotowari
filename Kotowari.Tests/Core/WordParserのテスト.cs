@@ -1,6 +1,5 @@
 ﻿using AwesomeAssertions;
 using Marimo.Kotowari.Core;
-using System;
 using System.Globalization;
 using Xunit;
 
