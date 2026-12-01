@@ -115,6 +115,41 @@ public class Parserのテスト
     public void 加算式全体に指定した空白規則で項を末尾まで読み取り合計を返します()
     {
         const string input = "2 + 3";
+        var tested = CreateAdditionParser().WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        (result.Parsed, result.Cursol.Index).Should().Be((5, input.Length));
+    }
+
+    /// <summary>埋め込みの計算と引用文字列の連結で空白を読み飛ばし、本文の空白が連結結果に残ることを確認します。</summary>
+    [Fact]
+    public void 埋め込み式と連結式の空白を読み飛ばし引用文字列の本文の空白を保ちます()
+    {
+        const string input =
+            """
+            "合計: ${ 2 + 3 }  円" + "です"
+            """;
+        var space = new CharParser(' ');
+        var addition = new WithWhiteSpaceParser<int>(space, CreateAdditionParser().WithWhiteSpace(space));
+        var quoted = CreateInterpolatedStringParser(addition).Raw();
+        var concatenation =
+            ParserConverter.Create(
+                SequenceParser.Create(quoted, new CharParser('+'), quoted),
+                it => it.Item1 + it.Item3);
+        var tested = concatenation.WithWhiteSpace(space);
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be("合計: 5  円です");
+        result.Cursol.Index.Should().Be(input.Length);
+    }
+
+    /// <summary>連続する数字を一つの数値として読み、加算項の合計を返す規則を組み立てます。</summary>
+    static Parser<int> CreateAdditionParser()
+    {
         var digits = new OneOrMoreParser<char>(new ConditionalCharParser(char.IsAsciiDigit));
         var number =
             ParserConverter.Create(
@@ -124,16 +159,28 @@ public class Parserのテスト
             ParserConverter.Create(
                 SequenceParser.Create(new CharParser('+'), number),
                 it => it.Item2);
-        var expression =
+        return ParserConverter.Create(
+            SequenceParser.Create(number, new ZeroOrMoreParser<int>(addend)),
+            it => it.Item1 + it.Item2.Sum());
+    }
+
+    /// <summary>引用符内で本文の文字と埋め込み式を読み分け、出現順に文字列につなぎます。</summary>
+    /// <param name="addition">埋め込みの開始記号を読んだ直後から適用する加算式の規則。</param>
+    static Parser<string> CreateInterpolatedStringParser(Parser<int> addition)
+    {
+        var textCharacter =
             ParserConverter.Create(
-                SequenceParser.Create(number, new ZeroOrMoreParser<int>(addend)),
-                it => it.Item1 + it.Item2.Sum());
-        var tested = expression.WithWhiteSpace(new CharParser(' '));
-
-        var result = tested.Parse(new Cursol(input));
-
-        result.IsSuccess.Should().BeTrue();
-        (result.Parsed, result.Cursol.Index).Should().Be((5, input.Length));
+                new ConditionalCharParser(it => it is not ('"' or '$')),
+                it => it.ToString());
+        var interpolation =
+            ParserConverter.Create(
+                SequenceParser.Create(new WordParser("${"), addition, new CharParser('}')),
+                it => it.Item2.ToString(CultureInfo.InvariantCulture));
+        var content = new ZeroOrMoreParser<string>(new OrParser<string>(textCharacter, interpolation));
+        var quote = new CharParser('"');
+        return ParserConverter.Create(
+            SequenceParser.Create(quote, content, quote),
+            it => string.Concat(it.Item2));
     }
 
     /// <summary>同じ規則で「ab」と「a b」を続けて読み、後者の文字間では親の空白規則が働くことを確認します。</summary>
