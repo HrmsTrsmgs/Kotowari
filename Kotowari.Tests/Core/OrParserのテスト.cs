@@ -113,7 +113,7 @@ public class OrParserのテスト
     }
 
     /// <summary>空白規則を指定した後の候補配列の差し替えを次の解析へ反映することを確認します。</summary>
-    [Fact(Skip = "[選択の空白継承 002] 候補配列の差し替えを確認する段階で解除する。")]
+    [Fact]
     public void 空白規則を指定した選択でも候補配列の差し替えを反映します()
     {
         Parser<char>[] parsers = [new CharParser('a')];
