@@ -110,7 +110,8 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('2');
     }
 
-    [Fact(Skip = "[空白継承 001] 反復する加算項まで式の空白規則を継承できるようにする際に解除する。")]
+    /// <summary>反復する加算項でも演算子の前後にある空白を読み飛ばせることを、合計と終了位置で確認します。</summary>
+    [Fact(Skip = "[空白継承 001] 既存のJSON文法と両立する空白継承の適用範囲を確定し、加算項への継承を実装する際に解除する。")]
     public void 加算式全体に指定した空白規則で項を末尾まで読み取り合計を返します()
     {
         const string input = "2 + 3";
