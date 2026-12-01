@@ -96,6 +96,22 @@ public class Parserのテスト
     }
 
     [Fact]
+    public void Rawを指定した数字列は空白の手前の数字を返して次の数字を残します()
+    {
+        var tested =
+            new OneOrMoreParser<char>(new ConditionalCharParser(char.IsDigit))
+                .Raw()
+                .WithWhiteSpace(new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("1 2"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('1');
+        result.Cursol.Index.Should().Be(2);
+        result.Cursol.Current.Should().Be('2');
+    }
+
+    [Fact]
     public void 子の後の空白パーサーが消費して失敗しても最後に成功した位置を返します()
     {
         var 呼び出し位置 = new List<int>();
