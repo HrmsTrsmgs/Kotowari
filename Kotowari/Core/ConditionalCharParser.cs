@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Marimo.Kotowari.Core;
+﻿namespace Marimo.Kotowari.Core;
 
 /// <summary>条件を満たす現在位置の文字を返し、満たさない場合は開始位置で失敗します。</summary>
 /// <param name="condition">現在位置の文字を受け取り、受理するかを判定する関数。</param>

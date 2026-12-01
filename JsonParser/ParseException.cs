@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Marimo.Parser;
+﻿namespace Marimo.Parser;
 
 public class ParseException : Exception
 {

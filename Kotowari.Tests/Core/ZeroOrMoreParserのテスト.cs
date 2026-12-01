@@ -1,8 +1,5 @@
 ﻿using FluentAssertions;
 using Marimo.Kotowari.Core;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;

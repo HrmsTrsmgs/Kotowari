@@ -1,7 +1,5 @@
 ﻿using Marimo.Kotowari.Core;
 
-using System;
-
 namespace Marimo.Kotowari.Tests.Core;
 
 // 外部派生型のTryParseCoreを通ることを観測する。

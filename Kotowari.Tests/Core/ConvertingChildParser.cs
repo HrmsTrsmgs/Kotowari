@@ -1,5 +1,4 @@
 ﻿using Marimo.Kotowari.Core;
-using System;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Marimo.Kotowari.Tests.Core;

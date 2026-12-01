@@ -1,5 +1,3 @@
-using System;
-
 namespace Marimo.Kotowari.Core;
 
 /// <summary>一つの入力文書とその読み取り位置を表します。同じ文書を指すカーソルは位置で区別されます。</summary>
