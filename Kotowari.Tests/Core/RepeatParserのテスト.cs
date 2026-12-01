@@ -40,6 +40,14 @@ public class RepeatParserのテスト
     }
 
     [Fact]
+    public void 最小回数が負の場合は生成時に例外を投げます()
+    {
+        var create = () => new RepeatParser<char>(new CharParser('a'), min: -1, max: null);
+
+        create.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
     public void 最大回数が最小回数より小さい場合は生成時に例外を投げます()
     {
         var create = () => new RepeatParser<char>(new CharParser('a'), min: 2, max: 1);
