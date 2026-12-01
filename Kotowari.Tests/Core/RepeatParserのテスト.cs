@@ -66,4 +66,18 @@ public class RepeatParserのテスト
         result.Cursol.Should().Be(start);
         呼び出し回数.Should().Be(0);
     }
+
+    [Fact]
+    public void 上限なしは最小回数を超えて成功値を順に集め子が失敗した位置を返します()
+    {
+        var tested = new RepeatParser<char>(
+            new CallbackCharParser((current, _) => (char.IsLetter(current), current, 1)),
+            min: 2, max: null);
+
+        var result = tested.Parse(new Cursol("abc!x"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('a', 'b', 'c');
+        result.Cursol.Current.Should().Be('x');
+    }
 }
