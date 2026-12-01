@@ -76,6 +76,25 @@ public class Parserのテスト
     }
 
     [Fact]
+    public void Rawは引用符内の空白を本文に残し閉じ引用符の後の空白を消費します()
+    {
+        const string input = "\"  a b  \"  ";
+        var quote = new CharParser('"');
+        var body = new ZeroOrMoreParser<char>(new ConditionalCharParser(it => it != '"'));
+        var quoted = SequenceParser.Create(quote, body, quote);
+        var tested =
+            ParserConverter.Create(
+                quoted.Raw().WithWhiteSpace(new CharParser(' ')),
+                it => new string([.. it.Item2]));
+
+        var result = tested.Parse(new Cursol(input));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Cursol.Index.Should().Be(input.Length);
+        result.Parsed.Should().Be("  a b  ");
+    }
+
+    [Fact]
     public void 子の後の空白パーサーが消費して失敗しても最後に成功した位置を返します()
     {
         var 呼び出し位置 = new List<int>();
