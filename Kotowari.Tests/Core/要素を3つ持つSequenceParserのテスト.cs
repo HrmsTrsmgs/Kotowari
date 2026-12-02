@@ -62,12 +62,7 @@ public class 要素を3つ持つSequenceParserのテスト
     public void 子が消費して失敗しても開始位置に戻り後続は呼びません(int 失敗箇所)
     {
         var 呼び出し = new List<(int 順番, int 位置)>();
-        CallbackCharParser 子パーサー(int 順番)
-            => new((current, index) =>
-            {
-                呼び出し.Add((順番, index));
-                return (順番 != 失敗箇所, current, 1);
-            });
+        var 子パーサー = SequenceTestData.FailingChildren(失敗箇所, 呼び出し, step: 1);
         var tested = new SequenceParser<char, char, char>(
             子パーサー(1), 子パーサー(2), 子パーサー(3));
         var start = new Cursol("_abc!").GoFoward(1);
@@ -89,13 +84,7 @@ public class 要素を3つ持つSequenceParserのテスト
     {
         var exception = new InvalidOperationException();
         var 呼び出し = new List<int>();
-        CallbackCharParser 子パーサー(int 順番)
-            => new((current, _) =>
-            {
-                呼び出し.Add(順番);
-                if (順番 == 例外箇所) throw exception;
-                return (true, current, 1);
-            });
+        var 子パーサー = SequenceTestData.ThrowingChildren(例外箇所, exception, 呼び出し, step: 1);
         var tested = new SequenceParser<char, char, char>(
             子パーサー(1), 子パーサー(2), 子パーサー(3));
 

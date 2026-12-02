@@ -7,13 +7,17 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>零回以上の反復で返す列、終了位置、派生パーサーや例外の扱いを検証する。</summary>
 public class ZeroOrMoreParserのテスト
 {
+    /// <summary>連続する a を零個以上読み取るパーサー。</summary>
+    readonly ZeroOrMoreParser<char> tested;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public ZeroOrMoreParserのテスト() => tested = new(new CharParser('a'));
+
     /// <summary>子の成功値が null でも列から落とさず、続く成功値と順に返す。</summary>
     [Fact]
     public void 子のnull成功値を列に保持します()
     {
-        var tested = new ZeroOrMoreParser<string?>(
-            new ParserConverter<char, string?>(
-                new ConditionalCharParser(char.IsLetter), it => it == 'a' ? null : it.ToString()));
+        var tested = new ZeroOrMoreParser<string?>(RepetitionTestData.NullableLetters(nullFor: 'a'));
 
         var result = tested.Parse(new Cursol("ab!"));
 
@@ -26,11 +30,7 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 要素が入力を消費せず成功したら例外を投げます()
     {
-        var attempts = 0;
-        var tested = new ZeroOrMoreParser<char>(new CallbackCharParser((_, _) =>
-            ++attempts == 1
-                ? (true, 'a', 0)
-                : throw new NotSupportedException("反復が停止しませんでした")));
+        var tested = new ZeroOrMoreParser<char>(CallbackCharParser.SucceedWithoutConsumingOnce('a'));
         var parse = () => tested.Parse(new Cursol("a"));
 
         parse.Should().Throw<InvalidOperationException>();
@@ -49,8 +49,7 @@ public class ZeroOrMoreParserのテスト
     [InlineData(257)]
     public void 文字列で列の順序と終端位置を保ち再解析しても結果は変わりません(int length)
     {
-        var text = new string(
-            [.. from index in Enumerable.Range(0, length) select "abあ"[index % 3]]);
+        var text = RepetitionTestData.CyclicText(length);
         var tested = new ZeroOrMoreParser<char>(
             new OrParser<char>(new CharParser('a'), new CharParser('b'), new CharParser('あ')));
 
@@ -67,11 +66,8 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 参照型の列も解析後に繰り返し列挙でき別の解析結果と混ざりません()
     {
-        var tested = new ZeroOrMoreParser<string>(
-            new ParserConverter<char, string>(
-                new ConditionalCharParser(char.IsLetter),
-                it => it.ToString()));
-        var text = string.Concat(Enumerable.Repeat("abあ", 100));
+        var tested = new ZeroOrMoreParser<string>(RepetitionTestData.LettersAsStrings());
+        var text = RepetitionTestData.CyclicText(length: 300);
 
         var result = tested.Parse(new Cursol(text + "!"));
         tested.Parse(new Cursol(new string('z', text.Length) + "!"));
@@ -86,15 +82,11 @@ public class ZeroOrMoreParserのテスト
     {
         var exception = new InvalidOperationException();
         var 例外を発生させる = true;
-        var tested = new ZeroOrMoreParser<char>(new CallbackCharParser((current, index) =>
-        {
-            if (例外を発生させる && index == 65)
-            {
-                throw exception;
-            }
-
-            return (current == 'a', current, 1);
-        }));
+        var child = CallbackCharParser.ThrowAt(
+            65,
+            () => 例外を発生させる ? exception : null,
+            current => (current == 'a', current, 1));
+        var tested = new ZeroOrMoreParser<char>(child);
         var text = new string('a', 100);
         Action parse = () => tested.Parse(new Cursol(text + "!"));
 
@@ -108,8 +100,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗しても成功です()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         tested.Parse(new Cursol("b")).IsSuccess.Should().BeTrue();
     }
 
@@ -117,8 +107,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗したらカーソルは進みません()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("b")).Cursol;
 
         cursol.Index.Should().Be(0);
@@ -128,8 +116,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗したら結果は空です()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         tested.Parse(new Cursol("b")).Parsed.Should().BeEmpty();
     }
 
@@ -137,8 +123,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら成功です()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeTrue();
     }
 
@@ -146,8 +130,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したらカーソルは進みます()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("a")).Cursol;
 
         cursol.Index.Should().Be("a".Length);
@@ -157,8 +139,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素のみが得られます()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         var parsed = tested.Parse(new Cursol("a")).Parsed;
 
         parsed.Should().ContainSingle();
@@ -169,8 +149,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ分カーソルは進みます()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("aa")).Cursol;
 
         cursol.Index.Should().Be("aa".Length);
@@ -180,8 +158,6 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ目の要素もパースされます()
     {
-        var tested = new ZeroOrMoreParser<char>(new CharParser('a'));
-
         var parsed = tested.Parse(new Cursol("aa")).Parsed;
 
         parsed.Count().Should().Be(2);
@@ -194,11 +170,7 @@ public class ZeroOrMoreParserのテスト
     public void 外部派生パーサーの成功値と失敗時の消費位置を引き継ぎます()
     {
         var 呼び出し位置 = new List<int>();
-        var tested = new ZeroOrMoreParser<char>(new CallbackCharParser((current, index) =>
-        {
-            呼び出し位置.Add(index);
-            return (current == 'a', 'A', 1);
-        }));
+        var tested = new ZeroOrMoreParser<char>(CallbackCharParser.RecordPositions(呼び出し位置, current => (current == 'a', 'A', 1)));
 
         var parsed = tested.Parse(new Cursol("a!"));
 

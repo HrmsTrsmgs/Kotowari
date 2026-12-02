@@ -7,13 +7,28 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>指定した一文字の照合、大小文字の扱い、派生型を組み合わせたときの解析を検証する。</summary>
 public class CharParserのテスト
 {
+    /// <summary>小文字の p だけに一致する既定のパーサー。</summary>
+    readonly CharParser tested;
+
+    /// <summary>小文字の p を大小文字の区別なしで読むパーサー。</summary>
+    readonly CharParser ignoreCaseLowercase;
+
+    /// <summary>大文字の P を大小文字の区別なしで読むパーサー。</summary>
+    readonly CharParser ignoreCaseUppercase;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public CharParserのテスト()
+    {
+        tested = new('p');
+        ignoreCaseLowercase = new('p', true);
+        ignoreCaseUppercase = new('P', true);
+    }
 
     /// <summary>入力の先頭が指定文字 p なら解析に成功する。</summary>
     [Fact]
     public void 指定した文字の読み込みに成功します()
     {
         var cursol = new Cursol("public");
-        var tested = new CharParser('p');
 
         tested.Parse(cursol).IsSuccess.Should().BeTrue();
     }
@@ -23,7 +38,6 @@ public class CharParserのテスト
     public void 指定した文字を読み込みます()
     {
         var cursol = new Cursol("public");
-        var tested = new CharParser('p');
 
         tested.Parse(cursol).Parsed.Should().Be('p');
     }
@@ -33,7 +47,6 @@ public class CharParserのテスト
     public void 指定していない文字の読み込みに失敗します()
     {
         var cursol = new Cursol("internal");
-        var tested = new CharParser('p');
 
         tested.Parse(cursol).IsSuccess.Should().BeFalse();
     }
@@ -43,7 +56,6 @@ public class CharParserのテスト
     public void 読み込みに成功した場合にその分進んだカーソルを返します()
     {
         var cursol = new Cursol("public");
-        var tested = new CharParser('p');
 
         tested.Parse(cursol).Cursol.Index.Should().Be(1);
     }
@@ -53,7 +65,6 @@ public class CharParserのテスト
     public void IgnoreCaseでない場合に小文字指定の場合に大文字を区別します()
     {
         var cursol = new Cursol("Public");
-        var tested = new CharParser('p');
 
         tested.Parse(cursol).IsSuccess.Should().BeFalse();
     }
@@ -63,9 +74,9 @@ public class CharParserのテスト
     public void IgnoreCaseでない場合に大文字指定の場合に小文字を区別します()
     {
         var cursol = new Cursol("public");
-        var tested = new CharParser('P');
+        var uppercase = new CharParser('P');
 
-        tested.Parse(cursol).IsSuccess.Should().BeFalse();
+        uppercase.Parse(cursol).IsSuccess.Should().BeFalse();
     }
 
     /// <summary>大小文字を区別しないときは小文字 p の指定で大文字 P に一致する。</summary>
@@ -73,9 +84,8 @@ public class CharParserのテスト
     public void IgnoreCaseで小文字指定でも大文字を識別します()
     {
         var cursol = new Cursol("Public");
-        var tested = new CharParser('p', true);
 
-        tested.Parse(cursol).IsSuccess.Should().BeTrue();
+        ignoreCaseLowercase.Parse(cursol).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>大小文字を区別しないときは大文字 P の指定で小文字 p に一致する。</summary>
@@ -83,9 +93,8 @@ public class CharParserのテスト
     public void IgnoreCaseで大文字指定でも小文字を識別します()
     {
         var cursol = new Cursol("public");
-        var tested = new CharParser('P', true);
 
-        tested.Parse(cursol).IsSuccess.Should().BeTrue();
+        ignoreCaseUppercase.Parse(cursol).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>小文字指定で大文字に一致した結果には、入力側の大文字を保持する。</summary>
@@ -93,9 +102,8 @@ public class CharParserのテスト
     public void IgnoreCaseで小文字指定の場合に実際に識別した文字を結果とします()
     {
         var cursol = new Cursol("Public");
-        var tested = new CharParser('p', true);
 
-        tested.Parse(cursol).Parsed.Should().Be('P');
+        ignoreCaseLowercase.Parse(cursol).Parsed.Should().Be('P');
     }
 
     /// <summary>大文字指定で小文字に一致した結果には、入力側の小文字を保持する。</summary>
@@ -103,9 +111,8 @@ public class CharParserのテスト
     public void IgnoreCaseで大文字指定の場合に実際に識別した文字を結果とします()
     {
         var cursol = new Cursol("public");
-        var tested = new CharParser('P', true);
 
-        tested.Parse(cursol).Parsed.Should().Be('p');
+        ignoreCaseUppercase.Parse(cursol).Parsed.Should().Be('p');
     }
 
     /// <summary>ASCII・アクセント付き英字・ひらがなのいずれも先頭の一文字を返し、位置が一つ進む。</summary>

@@ -7,13 +7,18 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>区切り付き反復の値列、区切りを確定する位置、無進捗や例外での終了を検証する。</summary>
 public class DelimitedSequenceParserのテスト
 {
+    /// <summary>コンマで区切った a の列を読むパーサー。</summary>
+    readonly DelimitedSequenceParser<char, char> tested;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public DelimitedSequenceParserのテスト() => tested = new(new CharParser('a'), new CharParser(','));
+
     /// <summary>区切りと要素が null を返しても成功として消費し、結果列には要素の値だけが順に残る。</summary>
     [Fact]
     public void 要素と区切りのnull成功値を失敗と区別します()
     {
         var tested = new DelimitedSequenceParser<string?, string?>(
-            new ParserConverter<char, string?>(
-                new ConditionalCharParser(char.IsLetter), it => it == 'a' ? null : it.ToString()),
+            RepetitionTestData.NullableLetters(nullFor: 'a'),
             ParserConverter.Create<string?, char>(new CharParser(','), _ => null));
 
         var result = tested.Parse(new Cursol("a,b!"));
@@ -27,13 +32,9 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 要素と区切りの一巡で入力を消費せず成功したら例外を投げます()
     {
-        var delimiterAttempts = 0;
         var tested = new DelimitedSequenceParser<char, char>(
             new CallbackCharParser((_, _) => (true, 'a', 0)),
-            new CallbackCharParser((_, _) =>
-                ++delimiterAttempts == 1
-                    ? (true, ',', 0)
-                    : throw new NotSupportedException("反復が停止しませんでした")));
+            CallbackCharParser.SucceedWithoutConsumingOnce(','));
         var parse = () => tested.Parse(new Cursol("a"));
 
         parse.Should().Throw<InvalidOperationException>();
@@ -80,11 +81,10 @@ public class DelimitedSequenceParserのテスト
     [InlineData(65)]
     public void 参照型の列の順序と終端位置を保ち再解析後も繰り返し列挙できます(int length)
     {
-        var values = from index in Enumerable.Range(0, length) select "abあ"[index % 3].ToString();
+        var values = from character in RepetitionTestData.CyclicText(length) select character.ToString();
         var text = string.Join(",", values);
         var tested = new DelimitedSequenceParser<string, char>(
-            new ParserConverter<char, string>(
-                new ConditionalCharParser(char.IsLetter), it => it.ToString()),
+            RepetitionTestData.LettersAsStrings(),
             new CharParser(','));
 
         var result = tested.Parse(new Cursol(text + ",!"));
@@ -121,16 +121,12 @@ public class DelimitedSequenceParserのテスト
     {
         var exception = new InvalidOperationException();
         var 例外を発生させる = true;
+        var child = CallbackCharParser.ThrowAt(
+            128,
+            () => 例外を発生させる ? exception : null,
+            current => (current == 'a', current, 1));
         var tested = new DelimitedSequenceParser<char, char>(
-            new CallbackCharParser((current, index) =>
-            {
-                if (例外を発生させる && index == 128)
-                {
-                    throw exception;
-                }
-
-                return (current == 'a', current, 1);
-            }),
+            child,
             new CharParser(','));
         var text = string.Join(",", Enumerable.Repeat("a", 65));
         var parse = () => tested.Parse(new Cursol(text + "!"));
@@ -145,10 +141,6 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 最初の要素のパースに失敗しても成功です()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         tested.Parse(new Cursol("b")).IsSuccess.Should().BeTrue();
     }
 
@@ -156,10 +148,6 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 最初の要素のパースに失敗すればカーソルは進みません()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         var cursol = tested.Parse(new Cursol("b")).Cursol;
 
         cursol.Index.Should().Be(0);
@@ -169,10 +157,6 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 最初の要素のパースに失敗すれば空の要素が結果となります()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         tested.Parse(new Cursol("b")).Parsed.Should().BeEmpty();
     }
 
@@ -180,20 +164,12 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 最初の要素のパースに成功すれば成功です()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeTrue();
     }
     /// <summary>要素が一つのときはその一文字の直後が終了位置となる。</summary>
     [Fact]
     public void 最初の要素のパースに成功すればカーソルが進みます()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         var cursol = tested.Parse(new Cursol("a")).Cursol;
 
         cursol.Index.Should().Be("a".Length);
@@ -202,20 +178,12 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 最初の要素のパースに成功すれば最初の一つが結果になります()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         tested.Parse(new Cursol("a")).Parsed.Should().Equal('a');
     }
     /// <summary>次の要素のない末尾のコンマは確定せず、その手前を返す。</summary>
     [Fact]
     public void 区切り子で終わった場合は区切り子は読み込みません()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         var cursol = tested.Parse(new Cursol("a,")).Cursol;
 
         cursol.Index.Should().Be("a".Length);
@@ -225,10 +193,6 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 二つ目の要素も結果に入ります()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CharParser(','));
-
         tested.Parse(new Cursol("a,a")).Parsed.Should().Equal('a', 'a');
     }
 }

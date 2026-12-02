@@ -23,32 +23,38 @@ public class Parserのテスト
         (result.Cursol == start.GoFoward(3)).Should().BeTrue();
     }
 
-    /// <summary>子が一文字進んで null を返す場合、成功なら値を取得でき、失敗なら取得できない。</summary>
-    /// <param name="input">解析に渡す入力文字列。</param>
-    /// <param name="isSuccess">この入力で期待する成功フラグ。</param>
-    [Theory]
-    [InlineData("a!", true)]
-    [InlineData("b!", false)]
-    public void 派生パーサーは子のnull成功と消費した失敗を戻り値で区別できます(string input, bool isSuccess)
+    /// <summary>子が null で成功すると、派生パーサーからも null と子の終了位置を取得できます。</summary>
+    [Fact]
+    public void 派生パーサーは子のnull成功値と終了位置を返せます()
     {
-        Parser<string?> tested = new ConvertingChildParser<string?, string?>(new NullStringParser(), it => it);
-        var start = new Cursol(input);
+        var tested = CreateNullChildForwarder();
+        var start = new Cursol("a!");
 
         ParseResult<string?> result = tested.Parse(start);
 
-        result.IsSuccess.Should().Be(isSuccess);
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().BeNull();
         (result.Cursol == start.GoFoward(1)).Should().BeTrue();
-        if (isSuccess)
-        {
-            result.Parsed.Should().BeNull();
-        }
-        else
-        {
-            var readParsed = () => result.Parsed;
-
-            readParsed.Should().Throw<InvalidOperationException>();
-        }
     }
+
+    /// <summary>子が消費して失敗すると、その位置で失敗し、成功値にはアクセスできません。</summary>
+    [Fact]
+    public void 派生パーサーは子が消費した位置で失敗し値を返しません()
+    {
+        var tested = CreateNullChildForwarder();
+        var start = new Cursol("b!");
+
+        ParseResult<string?> result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeFalse();
+        (result.Cursol == start.GoFoward(1)).Should().BeTrue();
+        var readParsed = () => result.Parsed;
+        readParsed.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>外部派生パーサーで、子の値を変えずに基底 API の解析結果を引き継ぎます。</summary>
+    static Parser<string?> CreateNullChildForwarder()
+        => new ConvertingChildParser<string?, string?>(new NullStringParser(), it => it);
 
     /// <summary>子と空白規則がともに null を返しても、子の成功値と最後の空白の直後の位置を保つ。</summary>
     [Fact]
@@ -81,18 +87,14 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
-    /// <summary>後置空白の試行が失敗時にも進む場合、結果には最後に空白に一致した位置だけを反映する。</summary>
+    /// <summary>引用符の内側は本文として読み、閉じ引用符の後にある空白だけを読み飛ばします。</summary>
     [Fact]
     public void Rawは引用符内の空白を本文に残し閉じ引用符の後の空白を消費します()
     {
         const string input = "\"  a b  \"  ";
-        const char quoteCharacter = '"';
-        var quote = new CharParser(quoteCharacter);
-        var body = new ZeroOrMoreParser<char>(new ConditionalCharParser(it => it != quoteCharacter));
-        var quoted = SequenceParser.Create(quote, body, quote);
         var tested =
             ParserConverter.Create(
-                quoted.Raw().WithWhiteSpace(new CharParser(' ')),
+                CreateQuotedSequence('"').Raw().WithWhiteSpace(new CharParser(' ')),
                 it => new string([.. it.Item2]));
 
         var result = tested.Parse(new Cursol(input));
@@ -102,6 +104,16 @@ public class Parserのテスト
         result.Parsed.Should().Be("  a b  ");
     }
 
+    /// <summary>同じ引用符を開始と終了に使い、その内側の文字を順に取得します。</summary>
+    /// <param name="quoteCharacter">本文の前後を囲む文字。</param>
+    static SequenceParser<char, IEnumerable<char>, char> CreateQuotedSequence(char quoteCharacter)
+    {
+        var quote = new CharParser(quoteCharacter);
+        var body = new ZeroOrMoreParser<char>(new ConditionalCharParser(it => it != quoteCharacter));
+        return SequenceParser.Create(quote, body, quote);
+    }
+
+    /// <summary>数字列内部には空白規則を適用せず、後置空白の次の数字を残します。</summary>
     [Fact]
     public void Rawを指定した数字列は空白の手前の数字を返して次の数字を残します()
     {
@@ -142,11 +154,7 @@ public class Parserのテスト
         var space = new CharParser(' ');
         var addition = new WithWhiteSpaceParser<int>(space, CreateAdditionParser().WithWhiteSpace(space));
         var quoted = CreateInterpolatedStringParser(addition).Raw();
-        var concatenation =
-            ParserConverter.Create(
-                SequenceParser.Create(quoted, new CharParser('+'), quoted),
-                it => it.Item1 + it.Item3);
-        var tested = concatenation.WithWhiteSpace(space);
+        var tested = CreateConcatenationParser(quoted, quoted).WithWhiteSpace(space);
 
         var result = tested.Parse(new Cursol(input));
 
@@ -154,6 +162,16 @@ public class Parserのテスト
         result.Parsed.Should().Be("合計: 5  円です");
         result.Cursol.Index.Should().Be(input.Length);
     }
+
+    /// <summary>加算記号で区切った左右の文字列を連結します。</summary>
+    /// <param name="left">記号の左側にある文字列の規則。</param>
+    /// <param name="right">記号の右側にある文字列の規則。</param>
+    static ParserConverter<(string, char, string), string> CreateConcatenationParser(
+        Parser<string> left,
+        Parser<string> right)
+        => ParserConverter.Create(
+            SequenceParser.Create(left, new CharParser('+'), right),
+            it => it.Item1 + it.Item3);
 
     /// <summary>連続する数字を一つの数値として読み、加算項の合計を返す規則を組み立てます。</summary>
     static Parser<int> CreateAdditionParser()
@@ -196,10 +214,7 @@ public class Parserのテスト
     public void 同じ規則を最初だけRawにしても二度目は親の空白規則を引き継ぎます()
     {
         const string input = "ab a b";
-        var shared =
-            ParserConverter.Create(
-                SequenceParser.Create(new CharParser('a'), new CharParser('b')),
-                it => it.Item2);
+        var shared = CreateAbParser();
         var tested =
             SequenceParser.Create(shared.Raw(), shared)
                 .WithWhiteSpace(new CharParser(' '));
@@ -210,15 +225,19 @@ public class Parserのテスト
         result.Parsed.Should().Be(('b', 'b'));
     }
 
+    /// <summary>a と b を順に読み、二文字目を解析値として返します。</summary>
+    static ParserConverter<(char, char), char> CreateAbParser()
+        => ParserConverter.Create(
+            SequenceParser.Create(new CharParser('a'), new CharParser('b')),
+            it => it.Item2);
+
+    /// <summary>後置空白の失敗が入力を消費しても、最後に成功した空白の直後にとどまります。</summary>
     [Fact]
     public void 子の後の空白パーサーが消費して失敗しても最後に成功した位置を返します()
     {
         var 呼び出し位置 = new List<int>();
-        var tested = new CharParser('あ').WithWhiteSpace(new CallbackCharParser((current, index) =>
-        {
-            呼び出し位置.Add(index);
-            return (current == '_', current, 1);
-        }));
+        var whitespace = CallbackCharParser.RecordPositions(呼び出し位置, current => (current == '_', current, 1));
+        var tested = new CharParser('あ').WithWhiteSpace(whitespace);
 
         var result = tested.Parse(new Cursol("あ__!"));
 
@@ -234,11 +253,7 @@ public class Parserのテスト
     public void 後置空白が初回に消費して失敗したら子の直後の位置を返します()
     {
         var 呼び出し位置 = new List<int>();
-        var tested = new CharParser('あ').WithWhiteSpace(new CallbackCharParser((_, index) =>
-        {
-            呼び出し位置.Add(index);
-            return (false, '?', 1);
-        }));
+        var tested = new CharParser('あ').WithWhiteSpace(CallbackCharParser.RecordPositions(呼び出し位置, _ => (false, '?', 1)));
 
         var result = tested.Parse(new Cursol("あ!"));
 
@@ -342,94 +357,130 @@ public class Parserのテスト
         空白の呼び出し回数.Should().Be(0);
     }
 
-    /// <summary>末尾をRawで保護し、既存の空白境界だけを一度ずつ読みます。</summary>
-    /// <param name="count">末尾のRaw境界を含む外側Sequenceの要素数。</param>
+    /// <summary>末尾の Raw 境界を持つシーケンスで確認する要素数。</summary>
+    public static TheoryData<int> RawSequenceArities => [2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+    /// <summary>末尾の Raw 境界を保ったまま、外側の各境界で空白を一度ずつ読み飛ばします。</summary>
+    /// <param name="count">末尾の Raw 境界を含む、外側のシーケンスの要素数。</param>
     [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
-    [InlineData(7)]
-    [InlineData(8)]
-    [InlineData(9)]
-    [InlineData(10)]
+    [MemberData(nameof(RawSequenceArities))]
     public void 末尾のRaw境界を保ち各境界の空白を一度ずつ読みます(int count)
     {
         var positions = new List<int>();
-        var whitespace = new CallbackCharParser((current, index) =>
-        {
-            positions.Add(index);
-            return (current == '_', current, 1);
-        });
+        var whitespace = CallbackCharParser.RecordPositions(positions, current => (current == '_', current, 1));
         var child = new CharParser('a');
-        var last = new SequenceParser<char, char>(new CharParser('b'), new CharParser('c')).Raw();
-        Func<Cursol, (bool IsSuccess, int Index)> Observe<T>(Parser<T> parser)
-            => start =>
-            {
-                var result = parser.Parse(start);
-                return (result.IsSuccess, result.Cursol.Index);
-            };
+        var last = CreateTailSequence().Raw();
+        var parse = ObserveSequenceWithWhiteSpace(count, child, last, whitespace);
+        var prefix = string.Concat(Enumerable.Repeat("a_", count - 1));
 
-        var tested = count switch
+        var result = parse(new Cursol(prefix + "bc_!"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Index.Should().Be(2 * count + 1);
+        positions.Should().Equal(
+            Enumerable.Range(1, 2 * (count - 1)).Append(2 * count).Append(2 * count + 1));
+    }
+
+    /// <summary>成功後に同じパーサーを再利用しても、末尾の Raw の内部にある空白は読み飛ばさず開始位置に戻ります。</summary>
+    /// <param name="count">末尾の Raw 境界を含む、外側のシーケンスの要素数。</param>
+    [Theory]
+    [MemberData(nameof(RawSequenceArities))]
+    public void 末尾のRaw内に空白があると開始位置に戻ります(int count)
+    {
+        var whitespace = new CallbackCharParser((current, _) => (current == '_', current, 1));
+        var child = new CharParser('a');
+        var last = CreateTailSequence().Raw();
+        var parse = ObserveSequenceWithWhiteSpace(count, child, last, whitespace);
+        var prefix = string.Concat(Enumerable.Repeat("a_", count - 1));
+        var start = new Cursol(prefix + "b_c!");
+        parse(new Cursol(prefix + "bc_!"));
+
+        var result = parse(start);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Index.Should().Be(start.Index);
+    }
+
+    /// <summary>外側のシーケンスの末尾で b と c を続けて照合する規則です。</summary>
+    static SequenceParser<char, char> CreateTailSequence() => new(new CharParser('b'), new CharParser('c'));
+
+    /// <summary>要素数ごとに型の異なるシーケンスを組み立て、成否と終了位置を同じ形で観測します。</summary>
+    /// <param name="count">外側のシーケンスの要素数。2 から 10 まで。</param>
+    /// <param name="child">末尾以外のすべての位置に同じインスタンスを使う子。</param>
+    /// <param name="last">シーケンスの末尾に置く子。</param>
+    /// <param name="whitespace">外側のシーケンスに設定する空白規則。</param>
+    static Func<Cursol, (bool IsSuccess, int Index)> ObserveSequenceWithWhiteSpace(
+        int count,
+        CharParser child,
+        Parser<(char, char)> last,
+        CallbackCharParser whitespace)
+    {
+        return count switch
         {
-            2 => Observe(new SequenceParser<char, (char, char)>(child, last).WithWhiteSpace(whitespace)),
-            3 => Observe(new SequenceParser<char, char, (char, char)>(child, child, last).WithWhiteSpace(whitespace)),
-            4 => Observe(new SequenceParser<char, char, char, (char, char)>(child, child, child, last).WithWhiteSpace(whitespace)),
-            5 => Observe(new SequenceParser<char, char, char, char, (char, char)>(child, child, child, child, last).WithWhiteSpace(whitespace)),
-            6 => Observe(new SequenceParser<char, char, char, char, char, (char, char)>(child, child, child, child, child, last).WithWhiteSpace(whitespace)),
-            7 => Observe(new SequenceParser<char, char, char, char, char, char, (char, char)>(child, child, child, child, child, child, last).WithWhiteSpace(whitespace)),
-            8 => Observe(new SequenceParser<char, char, char, char, char, char, char, (char, char)>(child, child, child, child, child, child, child, last).WithWhiteSpace(whitespace)),
-            9 => Observe(new SequenceParser<char, char, char, char, char, char, char, char, (char, char)>(child, child, child, child, child, child, child, child, last).WithWhiteSpace(whitespace)),
-            10 => Observe(new SequenceParser<char, char, char, char, char, char, char, char, char, (char, char)>(child, child, child, child, child, child, child, child, child, last).WithWhiteSpace(whitespace)),
+            2 => Observe(new SequenceParser<char, (char, char)>(child, last)),
+            3 => Observe(new SequenceParser<char, char, (char, char)>(child, child, last)),
+            4 => Observe(new SequenceParser<char, char, char, (char, char)>(child, child, child, last)),
+            5 => Observe(new SequenceParser<char, char, char, char, (char, char)>(child, child, child, child, last)),
+            6 => Observe(
+                new SequenceParser<char, char, char, char, char, (char, char)>(child, child, child, child, child, last)),
+            7 => Observe(
+                new SequenceParser<char, char, char, char, char, char, (char, char)>(
+                    child, child, child, child, child, child, last)),
+            8 => Observe(
+                new SequenceParser<char, char, char, char, char, char, char, (char, char)>(
+                    child, child, child, child, child, child, child, last)),
+            9 => Observe(
+                new SequenceParser<char, char, char, char, char, char, char, char, (char, char)>(
+                    child, child, child, child, child, child, child, child, last)),
+            10 => Observe(
+                new SequenceParser<char, char, char, char, char, char, char, char, char, (char, char)>(
+                    child, child, child, child, child, child, child, child, child, last)),
             _ => throw new ArgumentOutOfRangeException(nameof(count))
         };
-        var prefix = string.Concat(System.Linq.Enumerable.Repeat("a_", count - 1));
-        var expectedPositions = new List<int>();
-        for (var i = 0; i < count - 1; i++)
+
+        Func<Cursol, (bool IsSuccess, int Index)> Observe<T>(Parser<T> sequence)
         {
-            expectedPositions.Add(2 * i + 1);
-            expectedPositions.Add(2 * i + 2);
+            var configured = sequence.WithWhiteSpace(whitespace);
+            return start =>
+            {
+                var result = configured.Parse(start);
+                return (result.IsSuccess, result.Cursol.Index);
+            };
         }
-        expectedPositions.Add(2 * count);
-        expectedPositions.Add(2 * count + 1);
-
-        var success = tested(new Cursol(prefix + "bc_!"));
-
-        success.IsSuccess.Should().BeTrue();
-        success.Index.Should().Be(2 * count + 1);
-        positions.Should().Equal(expectedPositions);
-
-        var failure = tested(new Cursol(prefix + "b_c!"));
-
-        failure.IsSuccess.Should().BeFalse();
-        failure.Index.Should().Be(0);
     }
 
-    /// <summary>明示的にハイフンを指定した子には、親の下線規則を追加適用しない。</summary>
-    /// <param name="input">解析に渡す入力文字列。</param>
-    /// <param name="isSuccess">この入力で期待する成功フラグ。</param>
-    /// <param name="index">解析後に期待する入力位置。</param>
-    [Theory]
-    [InlineData("public-static_!", true, 14)]
-    [InlineData("public-_static_!", false, 0)]
-    public void 子が明示した空白規則は親の規則より優先されます(string input, bool isSuccess, int index)
+    /// <summary>子に指定したハイフンに続き、未指定の子の後では親から継いだ下線を消費します。</summary>
+    [Fact]
+    public void 子が明示した空白と未指定の子が引き継いだ空白を読み飛ばします()
     {
-        var tested = SequenceParser.Create(
-            new WordParser("public").WithWhiteSpace(new CharParser('-')),
-            new WordParser("static"))
-            .WithWhiteSpace(new CharParser('_'));
+        var tested = CreateSequenceWithExplicitChildWhitespace();
 
-        var result = tested.Parse(new Cursol(input));
+        var result = tested.Parse(new Cursol("public-static_!"));
 
-        result.IsSuccess.Should().Be(isSuccess);
-        result.Cursol.Index.Should().Be(index);
-        if (isSuccess)
-        {
-            result.Parsed.Should().Be(("public", "static"));
-            result.Cursol.Current.Should().Be('!');
-        }
+        result.IsSuccess.Should().BeTrue();
+        result.Cursol.Index.Should().Be(14);
+        result.Parsed.Should().Be(("public", "static"));
+        result.Cursol.Current.Should().Be('!');
     }
+
+    /// <summary>ハイフンを指定した子の後に親の下線が残ると、次の単語には一致せず先頭へ戻ります。</summary>
+    [Fact]
+    public void 子が明示した空白の後では親の空白規則を追加適用しません()
+    {
+        var tested = CreateSequenceWithExplicitChildWhitespace();
+
+        var result = tested.Parse(new Cursol("public-_static_!"));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Cursol.Index.Should().Be(0);
+    }
+
+    /// <summary>最初の語だけにハイフンの空白規則を指定し、シーケンス全体には下線を指定します。</summary>
+    static Parser<(string, string)> CreateSequenceWithExplicitChildWhitespace()
+        => SequenceParser.Create(
+                new WordParser("public").WithWhiteSpace(new CharParser('-')),
+                new WordParser("static"))
+            .WithWhiteSpace(new CharParser('_'));
 
     /// <summary>入れ子の単語の間では内側の親の下線規則を、外側の境界ではハイフン規則を使う。</summary>
     [Fact]
@@ -448,18 +499,13 @@ public class Parserのテスト
         result.Cursol.Current.Should().Be('!');
     }
 
-    /// <summary>後置空白の再指定は新しいパーサーにだけ効き、元の単語と先に設定した版は以前の挙動を保つ。</summary>
+    /// <summary>空白規則を再指定した結果は最後に指定したハイフンだけを読み飛ばします。</summary>
     [Fact]
-    public void 空白規則の再指定は後の指定を使い元のパーサーと以前の設定版を変えません()
+    public void 空白規則の再指定は最後の指定だけを使います()
     {
-        var original = new WordParser("public");
-        var previous = original.WithWhiteSpace(new CharParser('_'));
-        var tested = previous.WithWhiteSpace(new CharParser('-'));
+        var (_, _, tested) = CreateReassignedWhiteSpaceParsers();
 
-        var latest = tested.Parse(new Cursol("public-_!"));
-        var withoutPrevious = tested.Parse(new Cursol("public_-!"));
-        var previousResult = previous.Parse(new Cursol("public_-!"));
-        var originalResult = original.Parse(new Cursol("public_!"));
+        var (latest, withoutPrevious) = ParseWithReassignedWhiteSpace(tested);
 
         latest.IsSuccess.Should().BeTrue();
         latest.Parsed.Should().Be("public");
@@ -469,6 +515,18 @@ public class Parserのテスト
         withoutPrevious.Parsed.Should().Be("public");
         withoutPrevious.Cursol.Index.Should().Be(6);
         withoutPrevious.Cursol.Current.Should().Be('_');
+    }
+
+    /// <summary>再指定を行った後も、設定前の単語と以前の設定版はそれぞれの空白の扱いを保ちます。</summary>
+    [Fact]
+    public void 空白規則を再指定しても元のパーサーと以前の設定版は変わりません()
+    {
+        var (original, previous, latest) = CreateReassignedWhiteSpaceParsers();
+        ParseWithReassignedWhiteSpace(latest);
+
+        var previousResult = previous.Parse(new Cursol("public_-!"));
+        var originalResult = original.Parse(new Cursol("public_!"));
+
         previousResult.IsSuccess.Should().BeTrue();
         previousResult.Parsed.Should().Be("public");
         previousResult.Cursol.Index.Should().Be(7);
@@ -477,6 +535,21 @@ public class Parserのテスト
         originalResult.Parsed.Should().Be("public");
         originalResult.Cursol.Index.Should().Be(6);
         originalResult.Cursol.Current.Should().Be('_');
+    }
+
+    /// <summary>最後の空白を読める入力と以前の空白で止まる入力を、その順に同じパーサーで読みます。</summary>
+    /// <param name="parser">空白を再指定したパーサー。</param>
+    static (ParseResult<string> Latest, ParseResult<string> WithoutPrevious) ParseWithReassignedWhiteSpace(
+        Parser<string> parser)
+        => (parser.Parse(new Cursol("public-_!")), parser.Parse(new Cursol("public_-!")));
+
+    /// <summary>同じ単語に下線、ハイフンの順で空白規則を指定し、設定前と各設定時点のインスタンスを保持します。</summary>
+    static (WordParser Original, Parser<string> Previous, Parser<string> Latest) CreateReassignedWhiteSpaceParsers()
+    {
+        var original = new WordParser("public");
+        var previous = original.WithWhiteSpace(new CharParser('_'));
+        var latest = previous.WithWhiteSpace(new CharParser('-'));
+        return (original, previous, latest);
     }
 
     /// <summary>シーケンスの空白規則を再指定すると、子の境界と末尾で最後の指定を使う。</summary>
@@ -526,42 +599,37 @@ public class Parserのテスト
         original.Cursol.Current.Should().Be('_');
     }
 
-    /// <summary>単語の途中にある下線は、単語自身の定義に含まれる場合だけ照合できる。</summary>
-    /// <param name="word">照合する単語の定義。</param>
-    /// <param name="expectedSuccess">この単語定義で期待する成功フラグ。</param>
-    /// <param name="expectedIndex">解析後に期待する入力位置。</param>
-    [Theory]
-    [InlineData("public_static", true, 14)]
-    [InlineData("publicstatic", false, 0)]
-    public void 空白規則は単語の文字列内部に適用されません(string word, bool expectedSuccess, int expectedIndex)
+    /// <summary>単語に含まれる下線は照合値に残し、後ろに続く下線は空白として消費します。</summary>
+    [Fact]
+    public void 単語に含まれる下線を値に残し後置の下線を読み飛ばします()
     {
-        var tested = new WordParser(word).WithWhiteSpace(new CharParser('_'));
+        var tested = new WordParser("public_static").WithWhiteSpace(new CharParser('_'));
 
         var result = tested.Parse(new Cursol("public_static_!"));
 
-        result.IsSuccess.Should().Be(expectedSuccess);
-        result.Cursol.Index.Should().Be(expectedIndex);
-        if (expectedSuccess)
-        {
-            result.Parsed.Should().Be("public_static");
-            result.Cursol.Current.Should().Be('!');
-        }
+        result.IsSuccess.Should().BeTrue();
+        result.Cursol.Index.Should().Be(14);
+        result.Parsed.Should().Be("public_static");
+        result.Cursol.Current.Should().Be('!');
+    }
+
+    /// <summary>単語の定義に下線がない場合は、語中で下線を読み飛ばさず開始位置で失敗します。</summary>
+    [Fact]
+    public void 空白規則は単語の文字列内部に適用されません()
+    {
+        var tested = new WordParser("publicstatic").WithWhiteSpace(new CharParser('_'));
+
+        var result = tested.Parse(new Cursol("public_static_!"));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Cursol.Index.Should().Be(0);
     }
 
     /// <summary>後置空白が同じ位置で成功すると、反復を続けず InvalidOperationException を投げる。</summary>
     [Fact]
     public void 空白が入力を消費せず成功したら例外を投げます()
     {
-        var attempts = 0;
-        var 消費しない空白 = new CallbackCharParser((_, _) =>
-        {
-            if (++attempts > 1)
-            {
-                throw new NotSupportedException("反復が停止しませんでした");
-            }
-
-            return (IsSuccess: true, Parsed: ' ', Step: 0);
-        });
+        var 消費しない空白 = CallbackCharParser.SucceedWithoutConsumingOnce(' ');
         var tested = new CharParser('a').WithWhiteSpace(消費しない空白);
         var parse = () => tested.Parse(new Cursol("a"));
 

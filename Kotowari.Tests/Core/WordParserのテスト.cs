@@ -8,12 +8,24 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>単語の照合結果と位置、空白やNULの扱い、および大小文字照合の条件を検証する。</summary>
 public class WordParserのテスト
 {
+    /// <summary>public を大小文字の区別ありで照合する既定のパーサー。</summary>
+    readonly WordParser tested;
+
+    /// <summary>public を大小文字の区別なしで照合するパーサー。</summary>
+    readonly WordParser ignoreCase;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public WordParserのテスト()
+    {
+        tested = new("public");
+        ignoreCase = new("public", true);
+    }
+
     /// <summary>定義と同じ単語 public を入力すれば照合に成功する。</summary>
     [Fact]
     public void 指定した単語の読み込みに成功します()
     {
         var cursol = new Cursol("public");
-        var tested = new WordParser("public");
 
         tested.Parse(cursol).IsSuccess.Should().BeTrue();
     }
@@ -23,7 +35,6 @@ public class WordParserのテスト
     public void 指定していない単語の読み込みに失敗します()
     {
         var cursol = new Cursol("publi");
-        var tested = new WordParser("public");
 
         tested.Parse(cursol).IsSuccess.Should().BeFalse();
     }
@@ -32,7 +43,6 @@ public class WordParserのテスト
     public void 指定した単語を読み込みます()
     {
         var cursol = new Cursol("public");
-        var tested = new WordParser("public");
 
         tested.Parse(cursol).Parsed.Should().Be("public");
     }
@@ -52,7 +62,6 @@ public class WordParserのテスト
     public void 読み込みに失敗した場合には進んでいないカーソルを返します()
     {
         var cursol = new Cursol("publi");
-        var tested = new WordParser("public");
 
         tested.Parse(cursol).Cursol.Index.Should().Be(0);
     }
@@ -62,7 +71,6 @@ public class WordParserのテスト
     public void 指定文字列の前に空白があると一致せず入力を消費しません()
     {
         var cursol = new Cursol(" public");
-        var tested = new WordParser("public");
 
         var result = tested.Parse(cursol);
 
@@ -75,7 +83,6 @@ public class WordParserのテスト
     public void 指定文字列に一致しても後ろの空白は消費しません()
     {
         var cursol = new Cursol("public ");
-        var tested = new WordParser("public");
 
         var result = tested.Parse(cursol);
 
@@ -126,10 +133,8 @@ public class WordParserのテスト
     [Fact]
     public void 同じパーサーで失敗後にも別の入力を読み込めます()
     {
-        var tested = new WordParser("public", true);
-
-        var failure = tested.Parse(new Cursol("publiX,"));
-        var success = tested.Parse(new Cursol("PUBLIC,"));
+        var failure = ignoreCase.Parse(new Cursol("publiX,"));
+        var success = ignoreCase.Parse(new Cursol("PUBLIC,"));
 
         failure.IsSuccess.Should().BeFalse();
         failure.Cursol.Index.Should().Be(0);
@@ -152,7 +157,6 @@ public class WordParserのテスト
     public void 開始位置が0でなくても単語の照合に失敗したら元のカーソルを返します()
     {
         var cursol = new Cursol("xpubliX").GoFoward(1);
-        var tested = new WordParser("public");
 
         var result = tested.Parse(cursol);
 
@@ -195,22 +199,32 @@ public class WordParserのテスト
     [Fact]
     public void 大文字小文字の比較には解析時のカルチャーを使用します()
     {
-        var original = CultureInfo.CurrentCulture;
-        try
+        WithRestoredCulture(() =>
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-            var tested = new WordParser("I", true);
+            var parser = new WordParser("I", true);
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
 
-            var turkish = tested.Parse(new Cursol("ı,"));
+            var turkish = parser.Parse(new Cursol("ı,"));
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-            var english = tested.Parse(new Cursol("ı,"));
+            var english = parser.Parse(new Cursol("ı,"));
 
             turkish.IsSuccess.Should().BeTrue();
             turkish.Parsed.Should().Be("ı");
             turkish.Cursol.Index.Should().Be(1);
             english.IsSuccess.Should().BeFalse();
             english.Cursol.Index.Should().Be(0);
+        });
+    }
+
+    /// <summary>テスト内のカルチャー変更が他のテストに残らないよう、実行前の値を復元します。</summary>
+    /// <param name="test">現在のカルチャーを切り替えて動作を確認する処理。</param>
+    static void WithRestoredCulture(Action test)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            test();
         }
         finally
         {
@@ -234,16 +248,14 @@ public class WordParserのテスト
     [Fact]
     public void IgnoreCaseは大文字小文字を無視する指定を返します()
     {
-        var tested = new WordParser("public", true);
-
-        tested.IgnoreCase.Should().BeTrue();
+        ignoreCase.IgnoreCase.Should().BeTrue();
     }
 
     /// <summary>大小文字の設定を省略した単語では IgnoreCase は false になる。</summary>
     [Fact]
     public void IgnoreCaseは大文字小文字の指定を省略するとfalseを返します()
     {
-        new WordParser("public").IgnoreCase.Should().BeFalse();
+        tested.IgnoreCase.Should().BeFalse();
     }
 
     /// <summary>アクセント付き英字とひらがなを含む単語を読み、その三文字の直後を返す。</summary>

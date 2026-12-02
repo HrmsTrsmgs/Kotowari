@@ -7,6 +7,12 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>選択候補の試行順、最初の成功値、候補間の巻き戻しと派生型への委譲を検証する。</summary>
 public class OrParserのテスト
 {
+    /// <summary>先頭の候補 abc を、短い候補 ab より優先する選択。</summary>
+    readonly OrParser<string> tested;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public OrParserのテスト() => tested = new(new WordParser("abc"), new WordParser("ab"));
+
     /// <summary>最初の候補が null を返して成功したら、後続の代替値ではなく null を保持する。</summary>
     [Fact]
     public void 一つ目の要素がnullで成功したら失敗と区別してその値を返します()
@@ -26,8 +32,6 @@ public class OrParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら成功です()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         tested.Parse(new Cursol("abc")).IsSuccess.Should().BeTrue();
     }
 
@@ -48,8 +52,6 @@ public class OrParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素の分だけカーソルが進みます()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         var cursol = tested.Parse(new Cursol("abc")).Cursol;
 
         cursol.Index.Should().Be("abc".Length);
@@ -59,8 +61,6 @@ public class OrParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗し二つ目の要素には成功したら成功です()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         tested.Parse(new Cursol("ab")).IsSuccess.Should().BeTrue();
     }
 
@@ -68,8 +68,6 @@ public class OrParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗し二つ目の要素のパースに成功したら二つ目の要素が返ります()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         tested.Parse(new Cursol("ab")).Parsed.Should().Be("ab");
     }
 
@@ -77,8 +75,6 @@ public class OrParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗し二つ目の要素には成功したら二つ目の要素の分だけカーソルが進みます()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         var cursol = tested.Parse(new Cursol("ab")).Cursol;
 
         cursol.Index.Should().Be("ab".Length);
@@ -88,8 +84,6 @@ public class OrParserのテスト
     [Fact]
     public void 二つとも失敗ならパースは失敗です()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeFalse();
     }
 
@@ -97,8 +91,6 @@ public class OrParserのテスト
     [Fact]
     public void 二つとも失敗ならカーソルは進みません()
     {
-        var tested = new OrParser<string>(new WordParser("abc"), new WordParser("ab"));
-
         var cursol = tested.Parse(new Cursol("a")).Cursol;
 
         cursol.Index.Should().Be(0);
@@ -154,13 +146,9 @@ public class OrParserのテスト
     public void 選択候補の末尾で空白規則を一度だけ適用します()
     {
         var calls = new List<int>();
-        var whiteSpace = new CallbackCharParser((current, index) =>
-        {
-            calls.Add(index);
-            return current == ' '
-                ? (true, current, 1)
-                : (false, current, 0);
-        });
+        var whiteSpace = CallbackCharParser.RecordPositions(
+            calls,
+            current => current == ' ' ? (true, current, 1) : (false, current, 0));
         var tested = new OrParser<(char, char)>(SequenceParser.Create(new CharParser('a'), new CharParser('b')))
             .WithWhiteSpace(whiteSpace);
 

@@ -7,6 +7,12 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>任意の子の成否を値の有無へ写す際のカーソルと、例外の扱いを検証する。</summary>
 public class OptionalParserのテスト
 {
+    /// <summary>負の符号があれば一文字読み取るパーサー。</summary>
+    readonly OptionalParser<char> tested;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public OptionalParserのテスト() => tested = new(new CharParser('-'));
+
     /// <summary>子が null で成功した場合は「値あり」、文字が一致しない場合は「不在」として成功する。</summary>
     [Fact]
     public void 子のnull成功値は不在と区別して保持します()
@@ -30,8 +36,6 @@ public class OptionalParserのテスト
     [Fact]
     public void 子が成功したら値が存在し子が消費した位置で成功します()
     {
-        var tested = new OptionalParser<char>(new CharParser('-'));
-
         var result = tested.Parse(new Cursol("-1"));
 
         result.IsSuccess.Should().BeTrue();
@@ -47,8 +51,6 @@ public class OptionalParserのテスト
     [InlineData("")]
     public void 子が入力を消費せず失敗したら不在の値で成功しカーソルは進みません(string text)
     {
-        var tested = new OptionalParser<char>(new CharParser('-'));
-
         var result = tested.Parse(new Cursol(text));
 
         result.IsSuccess.Should().BeTrue();

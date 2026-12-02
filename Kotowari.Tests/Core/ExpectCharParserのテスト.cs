@@ -7,6 +7,12 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>除外対象が一致しないときだけ開始位置から一文字読む否定パーサーを検証する。</summary>
 public class ExpectCharParserのテスト
 {
+    /// <summary>文字 a を除外して他の文字を読み取るパーサー。</summary>
+    readonly ExpectCharParser tested;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public ExpectCharParserのテスト() => tested = new(new CharParser('a'));
+
     /// <summary>反復内の否定パーサーでも派生型の大文字化を使い、終了を決める失敗時も呼び出す。</summary>
     [Fact]
     public void 組み合わせから呼んでも派生否定パーサーの処理と基底実装を使います()
@@ -25,9 +31,9 @@ public class ExpectCharParserのテスト
     [Fact]
     public void 否定対象が消費して失敗しても自身の開始位置から一文字だけ読みます()
     {
-        var tested = new ExpectCharParser(new ConsumingFailureCharParser());
+        var negatingConsumingFailure = new ExpectCharParser(new ConsumingFailureCharParser());
 
-        var result = tested.Parse(new Cursol("あb"));
+        var result = negatingConsumingFailure.Parse(new Cursol("あb"));
 
         result.Parsed.Should().Be('あ');
         result.Cursol.Index.Should().Be(1);
@@ -38,8 +44,6 @@ public class ExpectCharParserのテスト
     public void 指定していない文字の読み込みに成功します()
     {
         var cursol = new Cursol("public");
-        var tested = new ExpectCharParser(
-            new CharParser('a'));
 
         tested.Parse(cursol).IsSuccess.Should().BeTrue();
     }
@@ -49,8 +53,6 @@ public class ExpectCharParserのテスト
     public void 指定していない文字を読み込みます()
     {
         var cursol = new Cursol("public");
-        var tested = new ExpectCharParser(
-            new CharParser('a'));
 
         tested.Parse(cursol).Parsed.Should().Be('p');
     }
@@ -60,19 +62,15 @@ public class ExpectCharParserのテスト
     public void 指定した文字の読み込みに失敗します()
     {
         var cursol = new Cursol("public");
-        var tested = new ExpectCharParser(
-            new CharParser('p'));
+        var excludingP = new ExpectCharParser(new CharParser('p'));
 
-        tested.Parse(cursol).IsSuccess.Should().BeFalse();
+        excludingP.Parse(cursol).IsSuccess.Should().BeFalse();
     }
 
     /// <summary>除外対象でない文字を読んだ後のカーソルは一文字進む。</summary>
     [Fact]
     public void 読み込みに成功した場合にその分進んだカーソルを返します()
     {
-        var tested = new ExpectCharParser(
-            new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("public")).Cursol;
 
         cursol.Index.Should().Be(1);
@@ -82,9 +80,6 @@ public class ExpectCharParserのテスト
     [Fact]
     public void 読み込みに成功した場合に読み込んだ文字を返します()
     {
-        var tested = new ExpectCharParser(
-            new CharParser('a'));
-
         tested.Parse(new Cursol("public")).Parsed.Should().Be('p');
     }
 }

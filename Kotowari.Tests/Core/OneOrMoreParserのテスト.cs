@@ -7,13 +7,17 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>一回以上の反復が成立する条件、結果の順序と寿命、および反復の終了位置を検証する。</summary>
 public class OneOrMoreParserのテスト
 {
+    /// <summary>連続する a を一つ以上読み取るパーサー。</summary>
+    readonly OneOrMoreParser<char> tested;
+
+    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
+    public OneOrMoreParserのテスト() => tested = new(new CharParser('a'));
+
     /// <summary>子の成功値が null でも一要素として保持し、続く文字列と順に返す。</summary>
     [Fact]
     public void 子のnull成功値を列に保持します()
     {
-        var tested = new OneOrMoreParser<string?>(
-            new ParserConverter<char, string?>(
-                new ConditionalCharParser(char.IsLetter), it => it == 'a' ? null : it.ToString()));
+        var tested = new OneOrMoreParser<string?>(RepetitionTestData.NullableLetters(nullFor: 'a'));
 
         var result = tested.Parse(new Cursol("ab!"));
 
@@ -26,11 +30,7 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 最初の要素が入力を消費せず成功したら例外を投げます()
     {
-        var attempts = 0;
-        var tested = new OneOrMoreParser<char>(new CallbackCharParser((_, _) =>
-            ++attempts == 1
-                ? (true, 'a', 0)
-                : throw new NotSupportedException("反復が停止しませんでした")));
+        var tested = new OneOrMoreParser<char>(CallbackCharParser.SucceedWithoutConsumingOnce('a'));
         var parse = () => tested.Parse(new Cursol("a"));
 
         parse.Should().Throw<InvalidOperationException>();
@@ -46,11 +46,8 @@ public class OneOrMoreParserのテスト
     [InlineData(65)]
     public void 参照型の列の順序と終端位置を保ち再解析後も繰り返し列挙できます(int length)
     {
-        var text = new string(
-            [.. from index in Enumerable.Range(0, length) select "abあ"[index % 3]]);
-        var tested = new OneOrMoreParser<string>(
-            new ParserConverter<char, string>(
-                new ConditionalCharParser(char.IsLetter), it => it.ToString()));
+        var text = RepetitionTestData.CyclicText(length);
+        var tested = new OneOrMoreParser<string>(RepetitionTestData.LettersAsStrings());
 
         var result = tested.Parse(new Cursol(text + "!"));
         result.Parsed.Should().Equal(from character in text select character.ToString());
@@ -67,11 +64,7 @@ public class OneOrMoreParserのテスト
     public void 最初の要素が消費して失敗しても開始位置を返します()
     {
         var 呼び出し位置 = new List<int>();
-        var tested = new OneOrMoreParser<char>(new CallbackCharParser((current, index) =>
-        {
-            呼び出し位置.Add(index);
-            return (false, current, 1);
-        }));
+        var tested = new OneOrMoreParser<char>(CallbackCharParser.RecordPositions(呼び出し位置, current => (false, current, 1)));
         var start = new Cursol("a!b").GoFoward(1);
 
         var result = tested.Parse(start);
@@ -86,11 +79,7 @@ public class OneOrMoreParserのテスト
     public void 後続の要素が消費して失敗した位置を引き継ぎ列挙では子を呼びません()
     {
         var 呼び出し位置 = new List<int>();
-        var tested = new OneOrMoreParser<char>(new CallbackCharParser((current, index) =>
-        {
-            呼び出し位置.Add(index);
-            return (current == 'a', 'A', 1);
-        }));
+        var tested = new OneOrMoreParser<char>(CallbackCharParser.RecordPositions(呼び出し位置, current => (current == 'a', 'A', 1)));
 
         var result = tested.Parse(new Cursol("aa!b"));
 
@@ -108,15 +97,11 @@ public class OneOrMoreParserのテスト
     {
         var exception = new InvalidOperationException();
         var 例外を発生させる = true;
-        var tested = new OneOrMoreParser<char>(new CallbackCharParser((current, index) =>
-        {
-            if (例外を発生させる && index == 64)
-            {
-                throw exception;
-            }
-
-            return (current == 'a', current, 1);
-        }));
+        var child = CallbackCharParser.ThrowAt(
+            64,
+            () => 例外を発生させる ? exception : null,
+            current => (current == 'a', current, 1));
+        var tested = new OneOrMoreParser<char>(child);
         var text = new string('a', 65);
         var parse = () => tested.Parse(new Cursol(text + "!"));
 
@@ -130,8 +115,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに失敗したら失敗です()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         tested.Parse(new Cursol("b")).IsSuccess.Should().BeFalse();
     }
 
@@ -139,16 +122,12 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら成功です()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         tested.Parse(new Cursol("a")).IsSuccess.Should().BeTrue();
     }
     /// <summary>入力の a 一文字に対し、値 a だけを含む一要素の列を返す。</summary>
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素のみが得られます()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         var parsed = tested.Parse(new Cursol("a")).Parsed;
 
         parsed.Should().ContainSingle();
@@ -159,8 +138,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したらカーソルは進みます()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("a")).Cursol;
 
         cursol.Index.Should().Be("a".Length);
@@ -170,8 +147,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ分カーソルは進みます()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("aa")).Cursol;
 
         cursol.Index.Should().Be("aa".Length);
@@ -181,8 +156,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ目の要素もパースされます()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         var parsed = tested.Parse(new Cursol("aa")).Parsed;
 
         parsed.Count().Should().Be(2);
@@ -209,8 +182,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに失敗しても全体としては成功です()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         tested.Parse(new Cursol("ab")).IsSuccess.Should().BeTrue();
     }
 
@@ -218,8 +189,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに失敗したら一つ分カーソルは進みます()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         var cursol = tested.Parse(new Cursol("ab")).Cursol;
 
         cursol.Index.Should().Be("a".Length);
@@ -229,8 +198,6 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに失敗したらパース結果は一文字分です()
     {
-        var tested = new OneOrMoreParser<char>(new CharParser('a'));
-
         var parsed = tested.Parse(new Cursol("ab")).Parsed;
 
         parsed.Should().ContainSingle();
