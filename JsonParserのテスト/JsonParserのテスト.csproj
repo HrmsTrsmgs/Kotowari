@@ -11,14 +11,7 @@
     <RootNamespace>Marimo.Parser.Test</RootNamespace>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="AwesomeAssertions" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit.v3.mtp-v2" />
-    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
-    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
-    <PackageReference Include="coverlet.MTP" PrivateAssets="all" />
-  </ItemGroup>
+  <Import Project="..\TestPackages.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\JsonParser\JsonParser.csproj" />

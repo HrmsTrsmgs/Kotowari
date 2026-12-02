@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Xunit;
-using static Marimo.Parser.Test.Jsonリテラルの準備;
+using static Marimo.Parser.Test.共有.Jsonリテラルの準備;
 
-namespace Marimo.Parser.Test;
+namespace Marimo.Parser.Test.共有;
 
 /// <summary>JSONリテラルのCLR値の取得と表示文字列を確かめる。</summary>
 public class JsonLiteralのテスト

@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Xunit;
 
-namespace Marimo.Parser.Test;
+namespace Marimo.Parser.Test.共有;
 
 /// <summary>JSONオブジェクトと配列の要素の保持と操作を確かめる。</summary>
 public class Jsonコンテナーのテスト

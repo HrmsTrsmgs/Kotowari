@@ -1,6 +1,6 @@
-namespace Marimo.Parser.Test;
+namespace Marimo.Parser.Test.共有;
 
-/// <summary>同名の公開プロパティとフィールドを持つCLR型として、JSONの読み書きを検証する。</summary>
+/// <summary>JSONのキーと同名の公開プロパティとフィールドで、CLR値の読み書きを検証する。</summary>
 public sealed class MappingSample
 {
     /// <summary>文字列プロパティへの名前による割り当てを確認する。</summary>
