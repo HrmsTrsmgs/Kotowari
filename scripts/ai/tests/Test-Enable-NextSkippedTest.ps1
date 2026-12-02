@@ -48,12 +48,28 @@ try {
         Assert-Equal $result.Number 1
         Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Fact(Skip = "[空白責務分離 04] 後")] void A() {} [Fact] void B() {} }'
     }
+    Test-Case '改行を含む角括弧形式の理由からグループと番号を認識する' {
+        $path = Write-Fixture 'a.cs' 'using Xunit; public class T { [Fact(Skip = "[G 001] 前半\n後半")] public void A() {} [Fact(Skip = "[Other 001] 別")] public void B() {} }'
+        $result = & $scriptPath -Path $caseRoot -Group G
+        Assert-Equal $result.Group 'G'
+        Assert-Equal $result.Number 1
+        Assert-Equal $result.Reason "[G 001] 前半`n後半"
+        Assert-Equal ([IO.File]::ReadAllText($path)) 'using Xunit; public class T { [Fact] public void A() {} [Fact(Skip = "[Other 001] 別")] public void B() {} }'
+    }
     Test-Case '角括弧形式の無グループ番号にも対応する' {
         $path = Write-Fixture 'a.cs' 'class T { [Theory] [InlineData(2, Skip = "[002] 後")] [InlineData(1, Skip = "[001] 先")] void A(int n) {} }'
         $result = & $scriptPath -Path $caseRoot
         Assert-Equal $result.Group ''
         Assert-Equal $result.Number 1
         Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Theory] [InlineData(2, Skip = "[002] 後")] [InlineData(1)] void A(int n) {} }'
+    }
+    Test-Case '改行を含むコロン形式の理由からグループと番号を認識する' {
+        $path = Write-Fixture 'a.cs' 'using Xunit; public class T { [Fact(Skip = "G 001: 前半\n後半")] public void A() {} [Fact(Skip = "Other 001: 別")] public void B() {} }'
+        $result = & $scriptPath -Path $caseRoot -Group G
+        Assert-Equal $result.Group 'G'
+        Assert-Equal $result.Number 1
+        Assert-Equal $result.Reason "G 001: 前半`n後半"
+        Assert-Equal ([IO.File]::ReadAllText($path)) 'using Xunit; public class T { [Fact] public void A() {} [Fact(Skip = "Other 001: 別")] public void B() {} }'
     }
     Test-Case '角括弧とコロン形式で重複する番号も止める' {
         $source = 'class T { [Fact(Skip = "[G 01] A")] void A() {} [Fact(Skip = "G 01: B")] void B() {} }'

@@ -92,9 +92,9 @@ function Get-RemovalSpan($Items, $Item, $SingleSpan) {
 }
 
 function New-Candidate($Reason, $Node, $Span, $File, $Text, $Bytes, $Tree, $Kind) {
-    $match = [regex]::Match($Reason, '^\[(?:(?<group>.+?)\s+)?(?<number>[0-9]+)\]\s*(?<reason>.*)$')
+    $match = [regex]::Match($Reason, '^\[(?:(?<group>.+?)\s+)?(?<number>[0-9]+)\]\s*(?<reason>[\s\S]*)$')
     if (-not $match.Success) {
-        $match = [regex]::Match($Reason, '^(?:(?<group>.+?)\s+)?(?<number>[0-9]+):\s*(?<reason>.*)$')
+        $match = [regex]::Match($Reason, '^(?:(?<group>.+?)\s+)?(?<number>[0-9]+):\s*(?<reason>[\s\S]*)$')
     }
     $name = ''
     $number = $null
