@@ -38,6 +38,27 @@ public class RepeatParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>二要素の解析結果を保ち、反復の末尾の同じ位置で空白パーサーを一度だけ呼ぶことを確認します。</summary>
+    [Fact]
+    public void 固定二回の反復は末尾の同じ位置で空白パーサーを一度だけ呼びます()
+    {
+        var 呼び出し位置 = new List<int>();
+        var whiteSpace =
+            CallbackCharParser.RecordPositions(
+                呼び出し位置,
+                current => current == '_' ? (true, current, 1) : (false, current, 0));
+        var tested =
+            new RepeatParser<char>(new CharParser('a'), min: 2, max: 2)
+                .WithWhiteSpace(whiteSpace);
+
+        var result = tested.Parse(new Cursol("a_a!"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('a', 'a');
+        result.Cursol.Index.Should().Be(3);
+        呼び出し位置.Should().Equal(1, 2, 3);
+    }
+
     /// <summary>二回必要な反復が一回で途切れた場合、子が進んでいても反復の開始位置で失敗する。</summary>
     [Fact]
     public void 最小回数に届かなければ失敗して反復の開始位置に戻ります()
