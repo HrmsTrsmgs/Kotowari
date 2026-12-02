@@ -38,7 +38,7 @@ public abstract class Parser<T> : Parser
     /// <see cref="InvalidOperationException"/> が発生します。
     /// </remarks>
     public Parser<T> WithWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
-        => new TrailingWhiteSpaceParser<TWhiteSpace>(WhiteSpaceSource, whiteSpace);
+        => new TrailingWhiteSpaceParser<TWhiteSpace>(WhiteSpaceSource, whiteSpace, inherited: false);
 
     /// <summary>元のパーサー内部に空白規則を継承せず、そのまま解析するパーサーを返します。</summary>
     /// <returns>外側で指定した空白規則は、このパーサー全体の成功後に適用されます。</returns>
@@ -62,7 +62,9 @@ public abstract class Parser<T> : Parser
     /// <param name="whiteSpace">親から引き継ぐ空白規則。</param>
     /// <returns>親の規則を使うパーサー。既存の後置空白規則がある場合はその設定を保ちます。</returns>
     internal Parser<T> InheritWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
-        => HasTrailingWhiteSpace ? this : WithWhiteSpace(whiteSpace);
+        => HasTrailingWhiteSpace
+            ? this
+            : new TrailingWhiteSpaceParser<TWhiteSpace>(WhiteSpaceSource, whiteSpace, inherited: true);
 
     /// <summary>外側の空白規則を元のパーサーの内部に引き継がせないラッパーです。</summary>
     /// <param name="source">元の空白設定のまま解析するパーサー。</param>
@@ -80,7 +82,11 @@ public abstract class Parser<T> : Parser
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="source">空白を設定する前のパーサー。</param>
     /// <param name="whiteSpace">元の文法の内部と成功後に使用する空白規則。</param>
-    sealed class TrailingWhiteSpaceParser<TWhiteSpace>(Parser<T> source, Parser<TWhiteSpace> whiteSpace) : Parser<T>
+    /// <param name="inherited">親の規則として適用し、反復要素の進捗から除けるようにする場合は <see langword="true"/>。</param>
+    sealed class TrailingWhiteSpaceParser<TWhiteSpace>(
+        Parser<T> source,
+        Parser<TWhiteSpace> whiteSpace,
+        bool inherited) : Parser<T>
     {
         /// <summary>元の文法の子の間にも空白規則を伝えた解析用の文法。再指定にはこの文法を再利用しません。</summary>
         readonly Parser<T> parser = source.PrepareWhiteSpaceBeforeTrailing(whiteSpace);
@@ -96,10 +102,18 @@ public abstract class Parser<T> : Parser
         {
             if (!parser.TryParseCore(start, out next, out parsed))
             {
+                if (!inherited)
+                {
+                    next = next.RestoreInheritedWhiteSpaceFrom(start);
+                }
+
                 return false;
             }
 
-            next = WhiteSpaceSkipper.Skip(whiteSpace, next);
+            next =
+                inherited
+                    ? WhiteSpaceSkipper.SkipInherited(whiteSpace, next)
+                    : WhiteSpaceSkipper.Skip(whiteSpace, next).RestoreInheritedWhiteSpaceFrom(start);
             return true;
         }
     }

@@ -17,6 +17,9 @@ public readonly record struct Cursol
     /// <summary>先頭を 0 とする UTF-16 コード単位での位置。負の移動量で先頭より前に移動することもできます。</summary>
     public int Index { get; private init; }
 
+    /// <summary>現在の解析経路で継承した空白が進めた量。文書と位置の同一性には含めません。</summary>
+    int InheritedWhiteSpaceLength { get; init; }
+
     /// <summary>現在位置以降ではなく、文書全体の文字を返します。</summary>
     public ReadOnlySpan<char> Text => document is null ? default : document.Text;
 
@@ -37,6 +40,26 @@ public readonly record struct Cursol
     /// <summary>同じ文書の同じ位置を指すカーソルを返します。</summary>
     /// <returns>元と等価なカーソル。</returns>
     public Cursol Copy() => this with { };
+
+    /// <summary>この空白処理で進めた範囲を、開始時の継承空白の量へ加えます。</summary>
+    internal Cursol CountInheritedWhiteSpaceFrom(Cursol start)
+        => this with { InheritedWhiteSpaceLength = start.InheritedWhiteSpaceLength + Index - start.Index };
+
+    /// <summary>明示した空白の境界から戻るとき、呼び出し元で数えていた継承空白の量を引き継ぎます。</summary>
+    internal Cursol RestoreInheritedWhiteSpaceFrom(Cursol start)
+        => this with { InheritedWhiteSpaceLength = start.InheritedWhiteSpaceLength };
+
+    /// <summary>継承空白による移動を除き、要素が入力を消費したか判定します。</summary>
+    internal bool HasInputProgressFrom(Cursol start)
+        => Index != start.Index
+            && (!ReferenceEquals(document, start.document)
+                || Index - start.Index != InheritedWhiteSpaceLength - start.InheritedWhiteSpaceLength);
+
+    /// <summary>同じ文書の同じ位置を指すカーソルが等しいことを確認します。</summary>
+    public bool Equals(Cursol other) => ReferenceEquals(document, other.document) && Index == other.Index;
+
+    /// <summary>カーソルの文書と位置に対応するハッシュコードを返します。</summary>
+    public override int GetHashCode() => HashCode.Combine(document, Index);
 
     /// <summary>
     /// 入力文字列の読み取り・位置計算と、Cursol間で共有する文書の同一性を担う。

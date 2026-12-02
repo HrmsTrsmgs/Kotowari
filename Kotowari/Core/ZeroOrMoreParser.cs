@@ -3,7 +3,7 @@
 namespace Marimo.Kotowari.Core;
 
 /// <summary>子が失敗するまで成功値を順に集めます。最初から失敗しても空の列で成功し、停止した子のカーソルを返します。</summary>
-/// <param name="parser">反復するパーサー。成功した場合は入力位置を変える必要があります。</param>
+/// <param name="parser">反復するパーサー。成功した場合は、親から継承した空白以外の入力を消費する必要があります。</param>
 /// <typeparam name="T">反復して集める各成功値の型。</typeparam>
 public class ZeroOrMoreParser<T>(Parser<T> parser) : Parser<IEnumerable<T>>
 {
@@ -20,7 +20,7 @@ public class ZeroOrMoreParser<T>(Parser<T> parser) : Parser<IEnumerable<T>>
             : this;
 
     /// <summary>要素を繰り返し解析します。</summary>
-    /// <exception cref="InvalidOperationException">要素パーサーが入力位置を進めずに成功した場合にスローされます。</exception>
+    /// <exception cref="InvalidOperationException">親から継承した空白を除いて、要素が入力を消費せずに成功した場合にスローされます。</exception>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed)
         => repetition.TryParseCore(start, out next, out parsed);
 }

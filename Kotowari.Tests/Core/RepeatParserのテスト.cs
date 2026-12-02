@@ -222,6 +222,49 @@ public class RepeatParserのテスト
         parse.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>複合要素内で消費した親の空白は反復の進捗として扱われません。</summary>
+    [Fact]
+    public void 複合要素が親から継承した空白だけを消費したら例外を投げます()
+    {
+        var item = 空の単語の組み合わせ();
+        var tested =
+            new RepeatParser<(string, string)>(item, min: 1, max: 1)
+                .WithWhiteSpace(new CharParser('_'));
+
+        var parse = () => tested.Parse(new Cursol("_!"));
+
+        parse.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>要素が明示した規則による消費は、その規則を親でも指定した場合に進捗として扱われます。</summary>
+    [Fact]
+    public void 子が明示した空白を消費すると反復が進みます()
+    {
+        var whiteSpace = new CharParser('_');
+        var item = 空の単語の組み合わせ().WithWhiteSpace(whiteSpace);
+        var tested = new RepeatParser<(string, string)>(item, min: 1, max: 1).WithWhiteSpace(whiteSpace);
+        var start = new Cursol("_!");
+
+        var result = tested.Parse(start);
+
+        result.Parsed.Should().Equal(("", ""));
+        result.Cursol.Should().Be(start.GoFoward(1));
+    }
+
+    /// <summary>次の同じ文字を継承空白として読んでも、単語として読んだ下線は進捗になります。</summary>
+    [Fact]
+    public void 空白と同じ文字を字句として読むと反復が進みます()
+    {
+        var item = SequenceParser.Create(new WordParser("_"), new WordParser(""));
+        var tested = new RepeatParser<(string, string)>(item, min: 1, max: 1).WithWhiteSpace(new CharParser('_'));
+        var start = new Cursol("__!");
+
+        var result = tested.Parse(start);
+
+        result.Parsed.Should().Equal(("_", ""));
+        result.Cursol.Should().Be(start.GoFoward(2));
+    }
+
     /// <summary>空白付きの入口でも、派生型の解析を一度呼んで、その終了位置から空白を読み飛ばします。</summary>
     [Fact]
     public void 空白規則を指定しても派生パーサーの結果と後置空白を適用します()
@@ -237,6 +280,10 @@ public class RepeatParserのテスト
         result.Cursol.Should().Be(start.GoFoward(3));
         parser.呼び出し回数.Should().Be(1);
     }
+
+    /// <summary>二つの空の単語を続けて読む要素を作ります。</summary>
+    static SequenceParser<string, string> 空の単語の組み合わせ()
+        => SequenceParser.Create(new WordParser(""), new WordParser(""));
 
     /// <summary>下線を空白として読み、空白パーサーを呼んだ位置を記録します。</summary>
     static CallbackCharParser 下線の空白呼び出しを記録する(List<int> 呼び出し位置)
