@@ -1,30 +1,30 @@
-# 調査・引継ぎ記録
+# 再利用する調査記録
 
-チャット・GitHub Project・Git履歴から追えない再開条件や、再利用できる調査の根拠と資料の所在を残します。確定仕様・設計判断は[判断記録](../docs/development-context.md)、未確定事項は[開発候補](development-candidates.md)を参照してください。
+再利用できる調査の根拠と資料の所在を残します。進捗と再開地点はGitHub Projectの対象作業、確定仕様・設計判断は[判断記録](../docs/development-context.md)、未確定事項は[開発候補](development-candidates.md)を参照してください。
 
-## .NET 10→11のクラウド計時の再開条件
+## .NET 10→11のクラウド計時
 
-固定ペアは `6fc08f9` → `2c7bd11`、計測設定は `codex/dotnet-migration-benchmark` の `4127a7b`。初回の[実行](https://github.com/HrmsTrsmgs/Kotowari/actions/runs/45614610555)では .NET 10 側を1起動だけ計時した後、.NET 11 側で BenchmarkDotNet 0.15.8 が `GetRuntimeVersion not implemented for NotRecognized` を出して停止し、比較不成立。比較用の2版だけを同一の.NET 11対応BenchmarkDotNetで揃える案は未承認。この計時は [C#版の完成計画（Issue #10）](https://github.com/HrmsTrsmgs/Kotowari/issues/10) の着手条件ではない。
+比較条件、初回実行の結果、再開時の確認事項は [GitHub Project #1のクラウド計時の作業項目](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=317537777) に記録しています。
 
 ## エッジケース削除時のカバレッジ照合（2026-11-28）
 
-契約外・重複と判断した理由と差分は [PR #15](https://github.com/HrmsTrsmgs/Kotowari/pull/15) を参照。製品・上流参照の対象3 DLLが比較前後で同一のSHA-256であることを確認してから、Coverlet JSONをメソッド・ILオフセット・パスで対応付けた。新たに未到達になった行・分岐はなく、元から未到達だった箇所は削除の根拠にしていない。比較スクリプトは元のリポジトリ作業ツリーのローカル `artifacts/edge-audit-20261128-082951/Compare-EdgeCoverage.ps1`。生結果の記録先は比較用作業ツリーの `TestResults/edge-audit/{baseline-json,pruned-tests}` だったが、その作業ツリーは登録済み一覧に残っていない。
+契約外・重複と判断した理由と差分は [PR #15](https://github.com/HrmsTrsmgs/Kotowari/pull/15) を参照。製品・上流参照の対象3 DLLが比較前後で同一のSHA-256であることを確認してから、Coverlet JSONをメソッド・ILオフセット・パスで対応付けた。新たに未到達になった行・分岐はなく、元から未到達だった箇所は削除の根拠にしていない。比較スクリプトは `_ai-work-files/Kotowari/edge-audit-20261128-082951/Compare-EdgeCoverage.ps1`、生結果は `_ai-work-files/Kotowari/prune-unneeded-edge-cases/edge-audit/` にある。
 
 ## 全体リファクタリングで維持した比較条件（2026-11-25）
 
-JSONサンプルのCA1854は、上流実装と比較器の呼び出し回数を合わせるため修正対象にしなかった。上流原本も改変していない。この変更では性能を計時していない。取り込みは [PR #9](https://github.com/HrmsTrsmgs/Kotowari/pull/9)、厳格モードのApiCompatなどの検証ログとファイル一覧は元のリポジトリ作業ツリーのローカル `artifacts/refactor-review-20261125-162811/` にある。
+JSONサンプルのCA1854は、上流実装と比較器の呼び出し回数を合わせるため修正対象にしなかった。上流原本も改変していない。この変更では性能を計時していない。取り込みは [PR #9](https://github.com/HrmsTrsmgs/Kotowari/pull/9)、厳格モードのApiCompatなどの検証ログとファイル一覧は `_ai-work-files/Kotowari/refactor-review-20261125-162811/` にある。
 
 ## 以前の空白処理の調査記録
 
 空白処理の機能確認後の[巨大JSONによる旧版との性能比較](../Kotowari.Benchmarks/Results/2026-11-20-whitespace-redesign.md)に、再現用コミットと生ログの保存先を記録した。同一SHAでのクラウドA/A比較は未実施。
-* **結果型移行の検証資料：** 誤った非nullable成功とnullable成功値の無検査使用はコンパイラが拒否。対象は `d4d1acd` に結果型移行の差分を加えた版。変更一覧・ローカル診断・変更前差分は `artifacts/nullable-parse-protocol-2026-11-10/{red,green}/HANDOFF.md` と同Rootの退避パッチ。
+* **結果型移行の検証資料：** 誤った非nullable成功とnullable成功値の無検査使用はコンパイラが拒否。対象は `d4d1acd` に結果型移行の差分を加えた版。変更一覧・ローカル診断・変更前差分は `_ai-work-files/Kotowari/nullable-parse-protocol-2026-11-10/{red,green}/HANDOFF.md` と同Rootの退避パッチ。
 * **巨大JSONの機能確認：** 正規の4MB入力は現行と正確な変更前版の両方でParseException。空白のない最小入力とメモリ内でminifyした入力は両版とも成功し、既存の空白仕様の途中状態による失敗と切り分けた。入力ファイル・JSON文法は変更していない。`--validate`自体の終了0をKotowariの成功とは扱わず、元入力での速度比較は未成立。
-* **限定入力での性能比較：** 11日に同じminify入力で全文消費・結果一致を確認して比較した。結果はローカル `artifacts/json-minified-comparison-2026-11-11/{before-run-2,after-run}/`。平均は現行側が遅く、割り当てはほぼ同量だが、3起動ずつで起動間・計時中の変動も大きい。元の空白付き入力や定常状態の劣化量へ一般化しない。比較元を「HEADそのもの」としたチャット報告は誤り。測定プロジェクトの参照先と保存DLLを照合すると、元は `d4d1acd` に `pre-protocol.patch` を反映した直前のnullable版（構造体、Successのnull拒否なし）であり、現行との主な差は結果クラス化とbool/out経路への移行だった。
-* **型ガードとinlineの観測：** 製品コードは変更せず、既存traceをTraceEventの `TraceLog.CreateFromEventPipeDataFile` でETLX化してスタックを解決できた。前の「型ガード・inline差なし」という説明は誤りで、ZeroOrMoreのrequireFirst付き経路は前後でガード対象が異なり、boolなしの通常文字経路は双方inline済みだった。結果クラスの大量生成やカーソル・バッファ方式の変更はない。後続の現行API上の構造体付加実験は旧新移行の再現ではなく、追加15起動でも原因は特定していない。詳細はローカル `artifacts/incremental-perf-2026-11-11/proper-boundary/`。
-* **計測条件の監査：** 調査先はローカル `artifacts/cause-investigation-2026-11-11/`。`audit/measurement-audit.md` に当初BDNと後続probeのCPU固定・電源・GC・計時単位の違いを記録。`jit-audit/control-flow-audit.txt` は実際の成功/失敗経路と出力helperの位置を区別する。`paired/` のv2 runnerは元の比較DLLを非collectibleでロードし、同一入力・PGO有効/R2R無効・CPU固定・計時外GC・warmup/計時マーカーを揃えた。旧runnerのcollectible loadや16件AST保持を含むtraceは旧診断として分離。
+* **限定入力での性能比較：** 11日に同じminify入力で全文消費・結果一致を確認して比較した。結果はローカル `_ai-work-files/Kotowari/json-minified-comparison-2026-11-11/{before-run-2,after-run}/`。平均は現行側が遅く、割り当てはほぼ同量だが、3起動ずつで起動間・計時中の変動も大きい。元の空白付き入力や定常状態の劣化量へ一般化しない。比較元を「HEADそのもの」としたチャット報告は誤り。測定プロジェクトの参照先と保存DLLを照合すると、元は `d4d1acd` に `pre-protocol.patch` を反映した直前のnullable版（構造体、Successのnull拒否なし）であり、現行との主な差は結果クラス化とbool/out経路への移行だった。
+* **型ガードとinlineの観測：** 製品コードは変更せず、既存traceをTraceEventの `TraceLog.CreateFromEventPipeDataFile` でETLX化してスタックを解決できた。前の「型ガード・inline差なし」という説明は誤りで、ZeroOrMoreのrequireFirst付き経路は前後でガード対象が異なり、boolなしの通常文字経路は双方inline済みだった。結果クラスの大量生成やカーソル・バッファ方式の変更はない。後続の現行API上の構造体付加実験は旧新移行の再現ではなく、追加15起動でも原因は特定していない。詳細はローカル `_ai-work-files/Kotowari/incremental-perf-2026-11-11/proper-boundary/`。
+* **計測条件の監査：** 調査先はローカル `_ai-work-files/Kotowari/cause-investigation-2026-11-11/`。`audit/measurement-audit.md` に当初BDNと後続probeのCPU固定・電源・GC・計時単位の違いを記録。`jit-audit/control-flow-audit.txt` は実際の成功/失敗経路と出力helperの位置を区別する。`paired/` のv2 runnerは元の比較DLLを非collectibleでロードし、同一入力・PGO有効/R2R無効・CPU固定・計時外GC・warmup/計時マーカーを揃えた。旧runnerのcollectible loadや16件AST保持を含むtraceは旧診断として分離。
 * **同じ元DLLのペア計時：** `paired/timing/` に診断なし8組16新規プロセスの全ログ・process-runs.csv・paired-summary.csvを保存。各64暖機＋16バッチ×4解析、順序反転、全版同じ入力・結果。現行−旧版の壁時間差平均は+10.49ms/解析（ペア差95%区間−4.44〜+25.41）、主thread CPUは+2.32ms（−3.79〜+8.43）、process CPUは+4.27ms（−2.80〜+11.34）。8組で26%悪化や特定のCPU処理増加を確定できず。特にpair7は壁時間差約45.7msに対しprocess CPU差約12.7msで、プロセスがCPUを使っていない時間の増加もある。
 * **phase限定プロファイル：** `paired/traces/v2-*-analysis.txt` とconsoleログ。計時batch内の主threadスタック147/130件を全て解決、イベント損失0。Marimo.*のTier1ロードは暖機までで、計時中0件。64解析の完全GC停止は旧3,386.438ms、現行3,355.195msで、この採取では増加なし。TraceEvent公式GC trackerとも約2ms以内で整合。以前の24.5/26.2msは停止/再開手続きだけの時間であり停止全体ではない。workstation GCの実行は主thread CPUにも含まれ得るので、CPUと停止時間を加算したりparser単独CPUと扱わない。
-* **OS待機の有効記録：** ローカル `artifacts/cause-investigation-2026-11-11/kernel/run-02/`。最小profile（ProcessThread/CSwitch/ReadyThreadと測定marker、stack/SampledProfileなし）で記録処理だけHigh、runnerはMediumに分離し。ETLのイベント損失0、切り詰め・時刻逆転なし、両版各69markerの時計・PID/TIDが一致。全32batchをUnknown・遷移不整合0でRunning/Ready/Blockedへ分割できた。根拠と実行経緯は同dirの `HANDOFF.md`、解析の正本は `kernel-analysis/README.md` と `states-run02-with-gc.txt`。過去の7,718,492イベント欠落traceは無効のまま使用しない。
+* **OS待機の有効記録：** ローカル `_ai-work-files/Kotowari/cause-investigation-2026-11-11/kernel/run-02/`。最小profile（ProcessThread/CSwitch/ReadyThreadと測定marker、stack/SampledProfileなし）で記録処理だけHigh、runnerはMediumに分離し。ETLのイベント損失0、切り詰め・時刻逆転なし、両版各69markerの時計・PID/TIDが一致。全32batchをUnknown・遷移不整合0でRunning/Ready/Blockedへ分割できた。根拠と実行経緯は同dirの `HANDOFF.md`、解析の正本は `kernel-analysis/README.md` と `states-run02-with-gc.txt`。過去の7,718,492イベント欠落traceは無効のまま使用しない。
 * **GCと実行待ちの観測：** 同じ1CPUに制限された主threadのReady区間では、自processの.NET BGC threadが実際にCPUを占有していた。thread名とBackgroundGC StopのTIDの両方で照合した。全世代GC停止unionは両版とも計時区間の約47%で、Running/Ready/Blockedとの交差として集計し、CPUへ加算しない。今回の一組は現行が速かったが、一般的な優劣にはしない。GCの起動理由はAllocSmall、世代選択の詳細理由は未記録。停止CountとGC Start Countの単純一致による世代別停止時間は誤りのため使わない。GCの正本は `kernel-analysis/gc-run02/README.md`、以前の診断なし16processとの関連・限界は `paired/timing/gc-variance-audit.md`。製品コード・比較入力・元の比較DLLは変更していない。
 * **固定範囲の対照実験：** `affinity-control/timing-report.md` と同dirのログ・process-runs.csv・timing-results.json。同一の診断runnerで旧版/現行×プロセス全体1CPU固定/主threadだけ同じCPUへ固定を4block・16新規processで均衡順に実行。後者のBGC threadが20論理CPUを使えることを実際のmaskで検証し、PGO有効・診断なし・Medium・入力結果一致・版不変も確認した。API差・固定範囲の効果・交互作用の95%区間はいずれも0をまたぎ、固定変更だけで安定化するとは結論できない。GC世代回数は今回の全条件で同じ。n=4のCVは記述値にとどめ、この測定方法の採用は未決定。今回の診断資料・コードはすべてローカルの無視対象であり、コミットされていない。
 * **実行環境の未制御要因：** 計測終了後の `environment-control/` にLow/Mediumの読取probeと物理メモリのsnapshotを保存。同じPowerShell 7.6.10/.NET host 10.0.15ではGCの認識する総メモリ・閾値・GC設定・CPU数・優先度に両contextの差はなかった。このhostの値をbenchmarkのruntimeやGC状態とは同一扱いしない。12:14 UTCには物理メモリ使用率96%・空き約0.63GB、GCメモリ負荷が高負荷閾値を超えていた。12:17には89%・空き約1.74GB・閾値未満へ変動した。測定中の同時記録ではなく、過去の性能差の原因とは断定できない。上位process名とworking setは読取のみで、所有や用途を推測せず停止もしなかった。job制限と過去8pairの権限条件は未確認。
