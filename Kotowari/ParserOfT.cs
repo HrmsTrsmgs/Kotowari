@@ -31,8 +31,12 @@ public abstract class Parser<T> : Parser
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="whiteSpace">内部の字句境界とパーサー全体の成功後に使用する空白規則。</param>
     /// <returns>指定した空白規則を内部へ伝えて使用するパーサー。</returns>
-    /// <exception cref="InvalidOperationException">空白パーサーが入力位置を進めずに成功した場合にスローされます。</exception>
-    /// <remarks>字句内部を連続して読む場合は、対象を <see cref="Raw"/> で囲んでから空白規則を指定します。</remarks>
+    /// <remarks>
+    /// シーケンス、選択、反復では、組み合わせの内側にも規則を引き継ぎます。
+    /// 字句内部を連続して読む場合は、対象を <see cref="Raw"/> で囲んでから空白規則を指定します。
+    /// 戻り値のパーサーで解析するとき、空白パーサーが入力位置を変えずに成功すると
+    /// <see cref="InvalidOperationException"/> が発生します。
+    /// </remarks>
     public Parser<T> WithWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
         => CreateWithWhiteSpace(whiteSpace, requireProgressBeforeWhiteSpace: false);
 
