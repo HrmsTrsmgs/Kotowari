@@ -20,7 +20,7 @@ public class Parserのテスト
 
         result.IsSuccess.Should().BeTrue();
         result.Parsed.Should().Be(3);
-        (result.Cursol == start.GoFoward(3)).Should().BeTrue();
+        result.Cursol.Should().Be(start.GoFoward(3));
     }
 
     /// <summary>子が null で成功すると、派生パーサーからも null と子の終了位置を取得できます。</summary>
@@ -34,7 +34,7 @@ public class Parserのテスト
 
         result.IsSuccess.Should().BeTrue();
         result.Parsed.Should().BeNull();
-        (result.Cursol == start.GoFoward(1)).Should().BeTrue();
+        result.Cursol.Should().Be(start.GoFoward(1));
     }
 
     /// <summary>子が消費して失敗すると、その位置で失敗し、成功値にはアクセスできません。</summary>
@@ -47,7 +47,7 @@ public class Parserのテスト
         ParseResult<string?> result = tested.Parse(start);
 
         result.IsSuccess.Should().BeFalse();
-        (result.Cursol == start.GoFoward(1)).Should().BeTrue();
+        result.Cursol.Should().Be(start.GoFoward(1));
         var readParsed = () => result.Parsed;
         readParsed.Should().Throw<InvalidOperationException>();
     }

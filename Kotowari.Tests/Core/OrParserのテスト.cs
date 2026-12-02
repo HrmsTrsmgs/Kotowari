@@ -158,6 +158,35 @@ public class OrParserのテスト
         calls.Should().Equal(1, 2, 3);
     }
 
+    /// <summary>二文字進んで失敗した候補に続き、次の候補を元の文書の同じ位置から試します。</summary>
+    [Fact]
+    public void 候補が消費して失敗しても次の候補を開始位置から試します()
+    {
+        var tested = new OrParser<char>(new ConsumingFailureCharParser(), new CharParser('a'));
+        var start = new Cursol("_abc!").GoFoward(1);
+
+        var result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be('a');
+        result.Cursol.Should().Be(start.GoFoward(1));
+    }
+
+    /// <summary>すべての候補がそれぞれ入力を消費して失敗しても、選択の呼び出し位置で失敗します。</summary>
+    [Fact]
+    public void すべての候補が消費して失敗したら元の文書の開始位置を返します()
+    {
+        var tested = new OrParser<char>(
+            new CallbackCharParser((current, _) => (false, current, 1)),
+            new ConsumingFailureCharParser());
+        var start = new Cursol("_abc!").GoFoward(1);
+
+        var result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Cursol.Should().Be(start);
+    }
+
     /// <summary>最初のシーケンスが途中で失敗しても、次のシーケンスを同じ開始位置から照合する。</summary>
     [Fact]
     public void 文字列入力でシーケンスの途中失敗後も次の候補を開始位置から読めます()
@@ -186,7 +215,7 @@ public class OrParserのテスト
         var result = tested.Parse(start);
 
         result.IsSuccess.Should().BeFalse();
-        (result.Cursol == start).Should().BeTrue();
+        result.Cursol.Should().Be(start);
     }
 
     /// <summary>構築時に渡した配列の要素を差し替えると、同じ選択パーサーの次回の解析に反映される。</summary>

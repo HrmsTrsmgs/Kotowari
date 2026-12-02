@@ -31,37 +31,40 @@ public class DebugParserのテスト
         var result = tested.Parse(cursol);
         var expected = parser.Parse(cursol);
         result.IsSuccess.Should().Be(expected.IsSuccess);
-        (result.Cursol == expected.Cursol).Should().BeTrue();
+        result.Cursol.Should().Be(expected.Cursol);
         result.Parsed.Should().Be(expected.Parsed);
     }
-    /// <summary>子が失敗すると、同じ位置で失敗し、子と同様に解析値を取り出せない。</summary>
+    /// <summary>子が消費して失敗した位置を引き継ぎ、解析値は取得できません。</summary>
     [Fact]
-    public void 内部パーサーと同じように失敗します()
+    public void 子が消費した位置で失敗します()
     {
-        var cursol = new Cursol("public");
-        var parser = new CharParser('a');
-        var tested = new DebugParser<char>(parser, () => { });
-        var result = tested.Parse(cursol);
-        var expected = parser.Parse(cursol);
-        result.IsSuccess.Should().Be(expected.IsSuccess);
-        (result.Cursol == expected.Cursol).Should().BeTrue();
-        var readParsed = () => tested.Parse(new Cursol("public")).Parsed;
-        var readExpected = () => parser.Parse(new Cursol("public")).Parsed;
+        var document = new Cursol("_pub!");
+        var tested = new DebugParser<char>(new ConsumingFailureCharParser(), () => { });
+
+        var result = tested.Parse(document.GoFoward(1));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Cursol.Should().Be(document.GoFoward(3));
+        var readParsed = () => result.Parsed;
         readParsed.Should().Throw<InvalidOperationException>();
-        readExpected.Should().Throw<InvalidOperationException>();
     }
 
-    /// <summary>文字が一致しない解析でも指定アクションを呼び、生成時には呼ばない。</summary>
+    /// <summary>子が失敗する解析でも、コールバックを子の直前に一度だけ実行します。</summary>
     [Fact]
-    public void 指定したアクションを呼びます()
+    public void コールバックは解析時に子より先に一度だけ実行します()
     {
-        bool isActioned = false;
-        var cursol = new Cursol("public");
-        var parser = new CharParser('a');
-        var tested = new DebugParser<char>(parser, () => isActioned = true);
+        var calls = new List<string>();
+        var child = new CallbackCharParser((current, _) =>
+        {
+            calls.Add("子");
+            return (false, current, 0);
+        });
+        var tested = new DebugParser<char>(child, () => calls.Add("コールバック"));
 
-        isActioned.Should().BeFalse();
-        tested.Parse(cursol);
-        isActioned.Should().BeTrue();
+        calls.Should().BeEmpty();
+
+        tested.Parse(new Cursol("public"));
+
+        calls.Should().Equal("コールバック", "子");
     }
 }

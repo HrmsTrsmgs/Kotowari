@@ -10,19 +10,8 @@ public class CharParserのテスト
     /// <summary>小文字の p だけに一致する既定のパーサー。</summary>
     readonly CharParser tested;
 
-    /// <summary>小文字の p を大小文字の区別なしで読むパーサー。</summary>
-    readonly CharParser ignoreCaseLowercase;
-
-    /// <summary>大文字の P を大小文字の区別なしで読むパーサー。</summary>
-    readonly CharParser ignoreCaseUppercase;
-
-    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
-    public CharParserのテスト()
-    {
-        tested = new('p');
-        ignoreCaseLowercase = new('p', true);
-        ignoreCaseUppercase = new('P', true);
-    }
+    /// <summary>各テストに小文字の p を読むパーサーを用意します。</summary>
+    public CharParserのテスト() => tested = new('p');
 
     /// <summary>入力の先頭が指定文字 p なら解析に成功する。</summary>
     [Fact]
@@ -60,59 +49,47 @@ public class CharParserのテスト
         tested.Parse(cursol).Cursol.Index.Should().Be(1);
     }
 
-    /// <summary>通常の照合では小文字 p の指定に大文字 P は一致しない。</summary>
-    [Fact]
-    public void IgnoreCaseでない場合に小文字指定の場合に大文字を区別します()
+    /// <summary>大小文字の指定を省略すると、指定文字と大小が異なる入力には一致しません。</summary>
+    /// <param name="character">照合対象の大文字または小文字。</param>
+    /// <param name="input">大小が反対の文字から始まる入力。</param>
+    [Theory]
+    [InlineData('p', "Public")]
+    [InlineData('P', "public")]
+    public void 大文字小文字の指定を省略すると大小が異なる文字に一致しません(char character, string input)
     {
-        var cursol = new Cursol("Public");
+        var tested = new CharParser(character);
 
-        tested.Parse(cursol).IsSuccess.Should().BeFalse();
+        tested.Parse(new Cursol(input)).IsSuccess.Should().BeFalse();
     }
 
-    /// <summary>通常の照合では大文字 P の指定に小文字 p は一致しない。</summary>
-    [Fact]
-    public void IgnoreCaseでない場合に大文字指定の場合に小文字を区別します()
+    /// <summary>大小文字を区別しない場合は、指定文字と大小が異なる入力にも一致します。</summary>
+    /// <param name="character">照合対象の大文字または小文字。</param>
+    /// <param name="input">大小が反対の文字から始まる入力。</param>
+    [Theory]
+    [InlineData('p', "Public")]
+    [InlineData('P', "public")]
+    public void 大文字小文字を区別しないと大小が異なる文字にも一致します(char character, string input)
     {
-        var cursol = new Cursol("public");
-        var uppercase = new CharParser('P');
+        var tested = new CharParser(character, ignoreCase: true);
 
-        uppercase.Parse(cursol).IsSuccess.Should().BeFalse();
+        tested.Parse(new Cursol(input)).IsSuccess.Should().BeTrue();
     }
 
-    /// <summary>大小文字を区別しないときは小文字 p の指定で大文字 P に一致する。</summary>
-    [Fact]
-    public void IgnoreCaseで小文字指定でも大文字を識別します()
+    /// <summary>大小文字を区別せずに一致したときも、解析値は入力側の文字です。</summary>
+    /// <param name="character">照合対象の大文字または小文字。</param>
+    /// <param name="input">大小が反対の文字から始まる入力。</param>
+    /// <param name="expected">入力で実際に使われた文字。</param>
+    [Theory]
+    [InlineData('p', "Public", 'P')]
+    [InlineData('P', "public", 'p')]
+    public void 大文字小文字を区別しないときも入力側の表記を返します(
+        char character,
+        string input,
+        char expected)
     {
-        var cursol = new Cursol("Public");
+        var tested = new CharParser(character, ignoreCase: true);
 
-        ignoreCaseLowercase.Parse(cursol).IsSuccess.Should().BeTrue();
-    }
-
-    /// <summary>大小文字を区別しないときは大文字 P の指定で小文字 p に一致する。</summary>
-    [Fact]
-    public void IgnoreCaseで大文字指定でも小文字を識別します()
-    {
-        var cursol = new Cursol("public");
-
-        ignoreCaseUppercase.Parse(cursol).IsSuccess.Should().BeTrue();
-    }
-
-    /// <summary>小文字指定で大文字に一致した結果には、入力側の大文字を保持する。</summary>
-    [Fact]
-    public void IgnoreCaseで小文字指定の場合に実際に識別した文字を結果とします()
-    {
-        var cursol = new Cursol("Public");
-
-        ignoreCaseLowercase.Parse(cursol).Parsed.Should().Be('P');
-    }
-
-    /// <summary>大文字指定で小文字に一致した結果には、入力側の小文字を保持する。</summary>
-    [Fact]
-    public void IgnoreCaseで大文字指定の場合に実際に識別した文字を結果とします()
-    {
-        var cursol = new Cursol("public");
-
-        ignoreCaseUppercase.Parse(cursol).Parsed.Should().Be('p');
+        tested.Parse(new Cursol(input)).Parsed.Should().Be(expected);
     }
 
     /// <summary>ASCII・アクセント付き英字・ひらがなのいずれも先頭の一文字を返し、位置が一つ進む。</summary>

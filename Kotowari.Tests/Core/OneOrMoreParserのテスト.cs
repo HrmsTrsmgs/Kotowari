@@ -128,10 +128,7 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素のみが得られます()
     {
-        var parsed = tested.Parse(new Cursol("a")).Parsed;
-
-        parsed.Should().ContainSingle();
-        parsed.ElementAt(0).Should().Be('a');
+        tested.Parse(new Cursol("a")).Parsed.Should().Equal('a');
     }
 
     /// <summary>一文字だけが一致した入力では、結果の位置はその文字の直後になる。</summary>
@@ -156,11 +153,7 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ目の要素もパースされます()
     {
-        var parsed = tested.Parse(new Cursol("aa")).Parsed;
-
-        parsed.Count().Should().Be(2);
-        parsed.ElementAt(0).Should().Be('a');
-        parsed.ElementAt(1).Should().Be('a');
+        tested.Parse(new Cursol("aa")).Parsed.Should().Equal('a', 'a');
     }
 
     /// <summary>反復に指定した空白規則で文字間の空白を読み飛ばし、二つの文字と入力の末尾位置を返すことを確認します。</summary>
@@ -198,9 +191,39 @@ public class OneOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに失敗したらパース結果は一文字分です()
     {
-        var parsed = tested.Parse(new Cursol("ab")).Parsed;
+        tested.Parse(new Cursol("ab")).Parsed.Should().Equal('a');
+    }
 
-        parsed.Should().ContainSingle();
-        parsed.ElementAt(0).Should().Be('a');
+    /// <summary>空白付きの入口でも、派生型の解析を一度呼んで、その終了位置から空白を読み飛ばします。</summary>
+    [Fact]
+    public void 空白規則を指定しても派生パーサーの結果と後置空白を適用します()
+    {
+        var parser = new FixedValuesOneOrMoreParser();
+        var tested = parser.WithWhiteSpace(new CharParser('_'));
+        var start = new Cursol("aa_!");
+
+        var result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('X', 'Y');
+        result.Cursol.Should().Be(start.GoFoward(3));
+        parser.呼び出し回数.Should().Be(1);
+    }
+
+    /// <summary>二文字を消費し、基底の反復では得られない値を返す派生パーサーです。</summary>
+    sealed class FixedValuesOneOrMoreParser() : OneOrMoreParser<char>(new CharParser('a'))
+    {
+        /// <summary>派生型の解析処理に到達した回数。</summary>
+        internal int 呼び出し回数 { get; private set; }
+
+        /// <summary>派生型が呼ばれたことを、結果の値と呼び出し回数から確認できるようにします。</summary>
+        /// <inheritdoc/>
+        protected override bool TryParseCore(Cursol start, out Cursol next, out IEnumerable<char> parsed)
+        {
+            呼び出し回数++;
+            next = start.GoFoward(2);
+            parsed = ['X', 'Y'];
+            return true;
+        }
     }
 }

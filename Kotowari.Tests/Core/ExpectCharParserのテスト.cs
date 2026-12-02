@@ -75,11 +75,4 @@ public class ExpectCharParserのテスト
 
         cursol.Index.Should().Be(1);
     }
-
-    /// <summary>除外対象に一致しないとき、解析値には入力にある p 自身が入る。</summary>
-    [Fact]
-    public void 読み込みに成功した場合に読み込んだ文字を返します()
-    {
-        tested.Parse(new Cursol("public")).Parsed.Should().Be('p');
-    }
 }

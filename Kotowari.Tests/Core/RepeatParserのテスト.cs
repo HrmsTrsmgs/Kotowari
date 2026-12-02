@@ -132,4 +132,50 @@ public class RepeatParserのテスト
 
         parse.Should().Throw<InvalidOperationException>();
     }
+
+    /// <summary>子が入力を消費しない場合、親の空白は反復の進捗として扱われません。</summary>
+    [Fact]
+    public void 親の空白で子の無消費成功を補うことはできません()
+    {
+        var tested =
+            new RepeatParser<string>(new WordParser(""), min: 1, max: 1)
+                .WithWhiteSpace(new CharParser('_'));
+
+        var parse = () => tested.Parse(new Cursol("_!"));
+
+        parse.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>空白付きの入口でも、派生型の解析を一度呼んで、その終了位置から空白を読み飛ばします。</summary>
+    [Fact]
+    public void 空白規則を指定しても派生パーサーの結果と後置空白を適用します()
+    {
+        var parser = new FixedValuesRepeatParser();
+        var tested = parser.WithWhiteSpace(new CharParser('_'));
+        var start = new Cursol("aa_!");
+
+        var result = tested.Parse(start);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('A', 'B');
+        result.Cursol.Should().Be(start.GoFoward(3));
+        parser.呼び出し回数.Should().Be(1);
+    }
+
+    /// <summary>二文字を消費し、基底の反復では得られない値を返す派生パーサーです。</summary>
+    sealed class FixedValuesRepeatParser() : RepeatParser<char>(new CharParser('a'), min: 2, max: 2)
+    {
+        /// <summary>派生型の解析処理に到達した回数。</summary>
+        internal int 呼び出し回数 { get; private set; }
+
+        /// <summary>派生型が呼ばれたことを、結果の値と呼び出し回数から確認できるようにします。</summary>
+        /// <inheritdoc/>
+        protected override bool TryParseCore(Cursol start, out Cursol next, out IEnumerable<char> parsed)
+        {
+            呼び出し回数++;
+            next = start.GoFoward(2);
+            parsed = ['A', 'B'];
+            return true;
+        }
+    }
 }

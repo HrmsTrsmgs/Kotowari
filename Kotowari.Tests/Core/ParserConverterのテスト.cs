@@ -77,11 +77,6 @@ public class ParserConverterのテスト
     public ParserConverterのテスト()
         => Tested = ParserConverter.Create(new WordParser("123"), int.Parse);
 
-    /// <summary>単語 123 に対する変換付きの解析を例外なく呼び出せる。</summary>
-    [Fact]
-    public void パースします()
-        => Tested.Parse(new Cursol("123"));
-
     /// <summary>指定した単語 123 が一致した場合は、変換付きでも成功する。</summary>
     [Fact]
     public void 指定したパーサーと同じ条件で成功します()

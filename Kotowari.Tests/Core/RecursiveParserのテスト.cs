@@ -67,24 +67,22 @@ public class RecursiveParserのテスト
         var result = tested.Parse(cursol);
         var expected = parser.Parse(cursol);
         result.IsSuccess.Should().Be(expected.IsSuccess);
-        (result.Cursol == expected.Cursol).Should().BeTrue();
+        result.Cursol.Should().Be(expected.Cursol);
         result.Parsed.Should().Be(expected.Parsed);
     }
-    /// <summary>取得した子が失敗すれば、再帰パーサーも同じ位置で失敗し、解析値を取得できない。</summary>
+    /// <summary>子が消費して失敗した位置を引き継ぎ、解析値は取得できません。</summary>
     [Fact]
-    public void 内部パーサーと同じように失敗します()
+    public void 子が消費した位置で失敗します()
     {
-        var cursol = new Cursol("public");
-        var parser = new CharParser('a');
-        var tested = new RecursiveParser<char>(() => parser);
-        var result = tested.Parse(cursol);
-        var expected = parser.Parse(cursol);
-        result.IsSuccess.Should().Be(expected.IsSuccess);
-        (result.Cursol == expected.Cursol).Should().BeTrue();
-        var readParsed = () => tested.Parse(new Cursol("public")).Parsed;
-        var readExpected = () => parser.Parse(new Cursol("public")).Parsed;
+        var document = new Cursol("_pub!");
+        var tested = new RecursiveParser<char>(() => new ConsumingFailureCharParser());
+
+        var result = tested.Parse(document.GoFoward(1));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Cursol.Should().Be(document.GoFoward(3));
+        var readParsed = () => result.Parsed;
         readParsed.Should().Throw<InvalidOperationException>();
-        readExpected.Should().Throw<InvalidOperationException>();
     }
 
     /// <summary>反復では失敗する最後の試行も含め毎回再帰先を取得し、各位置で異なる子を使用できる。</summary>

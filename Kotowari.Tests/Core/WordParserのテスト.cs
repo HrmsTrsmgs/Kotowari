@@ -11,15 +11,8 @@ public class WordParserのテスト
     /// <summary>public を大小文字の区別ありで照合する既定のパーサー。</summary>
     readonly WordParser tested;
 
-    /// <summary>public を大小文字の区別なしで照合するパーサー。</summary>
-    readonly WordParser ignoreCase;
-
-    /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
-    public WordParserのテスト()
-    {
-        tested = new("public");
-        ignoreCase = new("public", true);
-    }
+    /// <summary>各テストに public を照合するパーサーを用意します。</summary>
+    public WordParserのテスト() => tested = new("public");
 
     /// <summary>定義と同じ単語 public を入力すれば照合に成功する。</summary>
     [Fact]
@@ -133,8 +126,10 @@ public class WordParserのテスト
     [Fact]
     public void 同じパーサーで失敗後にも別の入力を読み込めます()
     {
-        var failure = ignoreCase.Parse(new Cursol("publiX,"));
-        var success = ignoreCase.Parse(new Cursol("PUBLIC,"));
+        var tested = new WordParser("public", ignoreCase: true);
+
+        var failure = tested.Parse(new Cursol("publiX,"));
+        var success = tested.Parse(new Cursol("PUBLIC,"));
 
         failure.IsSuccess.Should().BeFalse();
         failure.Cursol.Index.Should().Be(0);
@@ -242,13 +237,6 @@ public class WordParserのテスト
         var tested = new WordParser("public", ignoreCase);
 
         tested.IgnoreCase.Should().Be(ignoreCase);
-    }
-
-    /// <summary>大小文字の区別を無効にして構築すると IgnoreCase は true になる。</summary>
-    [Fact]
-    public void IgnoreCaseは大文字小文字を無視する指定を返します()
-    {
-        ignoreCase.IgnoreCase.Should().BeTrue();
     }
 
     /// <summary>大小文字の設定を省略した単語では IgnoreCase は false になる。</summary>

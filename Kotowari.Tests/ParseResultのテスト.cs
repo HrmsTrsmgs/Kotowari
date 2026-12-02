@@ -17,7 +17,7 @@ public class ParseResultのテスト
         string parsed = result.Parsed;
 
         result.IsSuccess.Should().BeTrue();
-        (result.Cursol == cursol).Should().BeTrue();
+        result.Cursol.Should().Be(cursol);
         parsed.Should().Be("parsed");
     }
 
@@ -30,7 +30,7 @@ public class ParseResultのテスト
         var result = ParseResult<string>.Failure(cursol);
 
         result.IsSuccess.Should().BeFalse();
-        (result.Cursol == cursol).Should().BeTrue();
+        result.Cursol.Should().Be(cursol);
     }
 
     /// <summary>失敗結果の Parsed を読むと InvalidOperationException になる。</summary>
@@ -50,7 +50,7 @@ public class ParseResultのテスト
         var result = ParseResult<string?>.Success(cursol, null);
 
         result.IsSuccess.Should().BeTrue();
-        (result.Cursol == cursol).Should().BeTrue();
+        result.Cursol.Should().Be(cursol);
         result.Parsed.Should().BeNull();
     }
 }

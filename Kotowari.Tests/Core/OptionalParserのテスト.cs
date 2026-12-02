@@ -21,7 +21,8 @@ public class OptionalParserのテスト
             ParserConverter.Create<string?, char>(new CharParser('a'), _ => null));
 
         var present = tested.Parse(new Cursol("a!"));
-        var absent = tested.Parse(new Cursol("!"));
+        var withoutValue = new Cursol("!");
+        var absent = tested.Parse(withoutValue);
 
         present.IsSuccess.Should().BeTrue();
         present.Parsed.IsPresent.Should().BeTrue();
@@ -29,7 +30,7 @@ public class OptionalParserのテスト
         present.Cursol.Index.Should().Be(1);
         absent.IsSuccess.Should().BeTrue();
         absent.Parsed.IsPresent.Should().BeFalse();
-        absent.Cursol.Index.Should().Be(0);
+        absent.Cursol.Should().Be(withoutValue);
     }
 
     /// <summary>符号が一致したときはその符号を値ありとして返し、後続の数字を残す。</summary>
@@ -51,11 +52,13 @@ public class OptionalParserのテスト
     [InlineData("")]
     public void 子が入力を消費せず失敗したら不在の値で成功しカーソルは進みません(string text)
     {
-        var result = tested.Parse(new Cursol(text));
+        var start = new Cursol(text);
+
+        var result = tested.Parse(start);
 
         result.IsSuccess.Should().BeTrue();
         result.Parsed.IsPresent.Should().BeFalse();
-        result.Cursol.Index.Should().Be(0);
+        result.Cursol.Should().Be(start);
     }
 
     /// <summary>子が一文字進んで失敗しても不在として成功し、文書途中の呼び出し位置を返す。</summary>
@@ -69,7 +72,7 @@ public class OptionalParserのテスト
 
         result.IsSuccess.Should().BeTrue();
         result.Parsed.IsPresent.Should().BeFalse();
-        result.Cursol.Index.Should().Be(cursol.Index);
+        result.Cursol.Should().Be(cursol);
     }
 
     /// <summary>子の投げた例外は不在という結果に変換せず、同じ例外を呼び出し元へ渡す。</summary>

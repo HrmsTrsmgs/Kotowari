@@ -139,10 +139,7 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 一つ目の要素のパースに成功したら一つ目の要素のみが得られます()
     {
-        var parsed = tested.Parse(new Cursol("a")).Parsed;
-
-        parsed.Should().ContainSingle();
-        parsed.ElementAt(0).Should().Be('a');
+        tested.Parse(new Cursol("a")).Parsed.Should().Equal('a');
     }
 
     /// <summary>二文字続けて一致すれば、結果の位置は二文字の直後になる。</summary>
@@ -158,11 +155,7 @@ public class ZeroOrMoreParserのテスト
     [Fact]
     public void 二つ目の要素のパースに成功したら二つ目の要素もパースされます()
     {
-        var parsed = tested.Parse(new Cursol("aa")).Parsed;
-
-        parsed.Count().Should().Be(2);
-        parsed.ElementAt(0).Should().Be('a');
-        parsed.ElementAt(1).Should().Be('a');
+        tested.Parse(new Cursol("aa")).Parsed.Should().Equal('a', 'a');
     }
 
     /// <summary>子の派生型が返す変換済みの文字を保持し、次の試行で失敗時にも進んだ分を消費する。</summary>
