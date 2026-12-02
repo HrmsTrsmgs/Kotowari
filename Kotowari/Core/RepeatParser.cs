@@ -8,8 +8,10 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
 {
     /// <summary>各回の成功値を返す子。成功するたびに入力位置が変わることを確認します。</summary>
     readonly Parser<T> parser;
-    /// <summary>次の要素がある場合に継承した親空白を読み飛ばします。</summary>
+    /// <summary>要素の成功後に適用する、親から継承した空白規則。</summary>
     readonly Func<Cursol, Cursol>? skipWhiteSpaceBetweenItems;
+    /// <summary>上限に達した位置の後置空白を、この反復を直接包むパーサーに任せるかどうか。</summary>
+    readonly bool skipTrailingAtLimit;
     /// <summary>子の失敗位置を採用して結果を返すために必要な成功回数。</summary>
     readonly int min;
     /// <summary>次の子を呼ばずに反復を終える回数。上限なしの場合は null。</summary>
@@ -26,7 +28,12 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
     }
 
     /// <summary>親空白を子の間で読む処理を指定します。</summary>
-    RepeatParser(Parser<T> parser, Func<Cursol, Cursol>? skipWhiteSpaceBetweenItems, int min, int? max)
+    RepeatParser(
+        Parser<T> parser,
+        Func<Cursol, Cursol>? skipWhiteSpaceBetweenItems,
+        int min,
+        int? max,
+        bool skipTrailingAtLimit = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(min);
         if (max < min)
@@ -36,6 +43,7 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
 
         this.parser = parser;
         this.skipWhiteSpaceBetweenItems = skipWhiteSpaceBetweenItems;
+        this.skipTrailingAtLimit = skipTrailingAtLimit;
         this.min = min;
         this.max = max;
     }
@@ -43,23 +51,35 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
     /// <summary>子自身の後置空白を保ち、未設定なら親の規則を子の内部と要素間に適用します。</summary>
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="whiteSpace">継承する親の空白規則。</param>
+    /// <param name="skipTrailingAtLimit">回数上限での後置空白を外側に任せる場合は <see langword="true"/>。</param>
     /// <returns>要素の空白規則を設定した反復パーサー。</returns>
-    internal RepeatParser<T> WithWhiteSpaceBetweenItems<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+    internal RepeatParser<T> WithWhiteSpaceBetweenItems<TWhiteSpace>(
+        Parser<TWhiteSpace> whiteSpace,
+        bool skipTrailingAtLimit = false)
         => parser.HasTrailingWhiteSpace
             ? new(parser, skipWhiteSpaceBetweenItems: null, min, max)
             : new(
                 parser.PrepareWhiteSpace(whiteSpace),
                 current => WhiteSpaceSkipper.Skip(whiteSpace, current),
                 min,
-                max);
+                max,
+                skipTrailingAtLimit);
 
     /// <summary>基底型の場合は反復境界へ親の空白規則を渡します。</summary>
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="whiteSpace">反復要素の間に使用する空白規則。</param>
     /// <returns>構成し直した反復、または派生型の解析を保つこのパーサー。</returns>
     internal override Parser<IEnumerable<T>> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => PrepareWhiteSpace(whiteSpace, skipTrailingAtLimit: false);
+
+    /// <inheritdoc/>
+    internal override Parser<IEnumerable<T>> PrepareWhiteSpaceBeforeTrailing<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => PrepareWhiteSpace(whiteSpace, skipTrailingAtLimit: true);
+
+    /// <summary>派生型の解析を保ちながら、反復の要素に親の空白規則を渡します。</summary>
+    Parser<IEnumerable<T>> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace, bool skipTrailingAtLimit)
         => GetType() == typeof(RepeatParser<T>)
-            ? WithWhiteSpaceBetweenItems(whiteSpace)
+            ? WithWhiteSpaceBetweenItems(whiteSpace, skipTrailingAtLimit)
             : this;
 
     /// <summary>
@@ -97,9 +117,9 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
 
                 current = childNext;
                 parseds.Add(childParsed);
-                if (parseds.Count != max)
+                if (skipWhiteSpaceBetweenItems is not null && (!skipTrailingAtLimit || parseds.Count != max))
                 {
-                    current = skipWhiteSpaceBetweenItems?.Invoke(current) ?? current;
+                    current = skipWhiteSpaceBetweenItems(current);
                 }
             }
 

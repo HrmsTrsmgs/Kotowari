@@ -55,6 +55,24 @@ public class RepeatParserのテスト
         呼び出し位置.Should().Equal(1, 2, 3);
     }
 
+    /// <summary>反復の変換関数が、要素間と末尾の空白の試行をすべて観測できることを確認します。</summary>
+    [Fact]
+    public void 固定二回の反復は結果を変換する前に末尾の空白まで読み飛ばします()
+    {
+        var 空白の呼び出し位置 = new List<int>();
+        var tested =
+            ParserConverter.Create(
+                new RepeatParser<char>(new CharParser('a'), min: 2, max: 2),
+                _ => 空白の呼び出し位置.Count)
+                .WithWhiteSpace(下線の空白呼び出しを記録する(空白の呼び出し位置));
+
+        var result = tested.Parse(new Cursol("a_a_!"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Cursol.Index.Should().Be(4);
+        result.Parsed.Should().Be(4);
+    }
+
     /// <summary>最後の要素を含め、各要素のシーケンス内部と要素間の空白を読み飛ばします。</summary>
     [Fact]
     public void 複合要素を二回繰り返すと最後の要素の内部でも空白を読み飛ばします()

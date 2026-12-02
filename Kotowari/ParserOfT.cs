@@ -50,6 +50,10 @@ public abstract class Parser<T> : Parser
     /// <summary>子の間にも空白を適用する文法を組み立てます。内部に適用箇所がなければ元のパーサーを返します。</summary>
     internal virtual Parser<T> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace) => this;
 
+    /// <summary>このパーサーの直後に同じ空白規則を適用する前提で、内部の文法を準備します。</summary>
+    internal virtual Parser<T> PrepareWhiteSpaceBeforeTrailing<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => PrepareWhiteSpace(whiteSpace);
+
     /// <summary>このパーサー全体の成功後に適用する空白規則を持つかどうか。親の規則を引き継ぐときに既存の規則を保ちます。</summary>
     internal virtual bool HasTrailingWhiteSpace => false;
 
@@ -79,7 +83,7 @@ public abstract class Parser<T> : Parser
     sealed class TrailingWhiteSpaceParser<TWhiteSpace>(Parser<T> source, Parser<TWhiteSpace> whiteSpace) : Parser<T>
     {
         /// <summary>元の文法の子の間にも空白規則を伝えた解析用の文法。再指定にはこの文法を再利用しません。</summary>
-        readonly Parser<T> parser = source.PrepareWhiteSpace(whiteSpace);
+        readonly Parser<T> parser = source.PrepareWhiteSpaceBeforeTrailing(whiteSpace);
 
         /// <summary>空白を付加する前の文法を返し、再指定が前の規則を置き換えるようにします。</summary>
         private protected override Parser<T> WhiteSpaceSource => source;
