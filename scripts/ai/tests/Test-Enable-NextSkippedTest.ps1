@@ -17,6 +17,15 @@ function Write-Fixture([string] $Name, [string] $Content, [bool] $Bom = $false) 
     return $path
 }
 
+function Invoke-SkipFixture([string] $Source, [hashtable] $Selection = @{}) {
+    $path = Write-Fixture 'a.cs' $Source
+    $result = & $scriptPath -Path $caseRoot @Selection
+    [pscustomobject]@{
+        Result = $result
+        Source = [IO.File]::ReadAllText($path)
+    }
+}
+
 function Assert-Fails([scriptblock] $Action, [string] $Message) {
     $caught = $false
     try { & $Action | Out-Null } catch {
@@ -49,27 +58,24 @@ try {
         Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Fact(Skip = "[空白責務分離 04] 後")] void A() {} [Fact] void B() {} }'
     }
     Test-Case '改行を含む角括弧形式の理由からグループと番号を認識する' {
-        $path = Write-Fixture 'a.cs' 'using Xunit; public class T { [Fact(Skip = "[G 001] 前半\n後半")] public void A() {} [Fact(Skip = "[Other 001] 別")] public void B() {} }'
-        $result = & $scriptPath -Path $caseRoot -Group G
-        Assert-Equal $result.Group 'G'
-        Assert-Equal $result.Number 1
-        Assert-Equal $result.Reason "[G 001] 前半`n後半"
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'using Xunit; public class T { [Fact] public void A() {} [Fact(Skip = "[Other 001] 別")] public void B() {} }'
+        $fixture = Invoke-SkipFixture 'using Xunit; public class T { [Fact(Skip = "[G 001] 前半\n後半")] public void A() {} [Fact(Skip = "[Other 001] 別")] public void B() {} }' @{ Group = 'G' }
+        Assert-Equal $fixture.Result.Group 'G'
+        Assert-Equal $fixture.Result.Number 1
+        Assert-Equal $fixture.Result.Reason "[G 001] 前半`n後半"
+        Assert-Equal $fixture.Source 'using Xunit; public class T { [Fact] public void A() {} [Fact(Skip = "[Other 001] 別")] public void B() {} }'
     }
     Test-Case '角括弧形式の無グループ番号にも対応する' {
-        $path = Write-Fixture 'a.cs' 'class T { [Theory] [InlineData(2, Skip = "[002] 後")] [InlineData(1, Skip = "[001] 先")] void A(int n) {} }'
-        $result = & $scriptPath -Path $caseRoot
-        Assert-Equal $result.Group ''
-        Assert-Equal $result.Number 1
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Theory] [InlineData(2, Skip = "[002] 後")] [InlineData(1)] void A(int n) {} }'
+        $fixture = Invoke-SkipFixture 'class T { [Theory] [InlineData(2, Skip = "[002] 後")] [InlineData(1, Skip = "[001] 先")] void A(int n) {} }'
+        Assert-Equal $fixture.Result.Group ''
+        Assert-Equal $fixture.Result.Number 1
+        Assert-Equal $fixture.Source 'class T { [Theory] [InlineData(2, Skip = "[002] 後")] [InlineData(1)] void A(int n) {} }'
     }
     Test-Case '改行を含むコロン形式の理由からグループと番号を認識する' {
-        $path = Write-Fixture 'a.cs' 'using Xunit; public class T { [Fact(Skip = "G 001: 前半\n後半")] public void A() {} [Fact(Skip = "Other 001: 別")] public void B() {} }'
-        $result = & $scriptPath -Path $caseRoot -Group G
-        Assert-Equal $result.Group 'G'
-        Assert-Equal $result.Number 1
-        Assert-Equal $result.Reason "G 001: 前半`n後半"
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'using Xunit; public class T { [Fact] public void A() {} [Fact(Skip = "Other 001: 別")] public void B() {} }'
+        $fixture = Invoke-SkipFixture 'using Xunit; public class T { [Fact(Skip = "G 001: 前半\n後半")] public void A() {} [Fact(Skip = "Other 001: 別")] public void B() {} }' @{ Group = 'G' }
+        Assert-Equal $fixture.Result.Group 'G'
+        Assert-Equal $fixture.Result.Number 1
+        Assert-Equal $fixture.Result.Reason "G 001: 前半`n後半"
+        Assert-Equal $fixture.Source 'using Xunit; public class T { [Fact] public void A() {} [Fact(Skip = "Other 001: 別")] public void B() {} }'
     }
     Test-Case '角括弧とコロン形式で重複する番号も止める' {
         $source = 'class T { [Fact(Skip = "[G 01] A")] void A() {} [Fact(Skip = "G 01: B")] void B() {} }'
@@ -90,11 +96,10 @@ try {
         Assert-Equal ([IO.File]::ReadAllText($other)) 'class T { [Fact(Skip = "Other 01: 別")] void C() {} }'
     }
     Test-Case 'グループ省略時は無グループの番号付きから選ぶ' {
-        $path = Write-Fixture 'a.cs' 'class T { [Fact(Skip = "Named 01: 別")] void A() {} [Fact(Skip = "02: 後")] void B() {} [Fact(Skip = "01: 先")] void C() {} [Fact(Skip = "従来の理由")] void D() {} }'
-        $result = & $scriptPath -Path $caseRoot
-        Assert-Equal $result.Group ''
-        Assert-Equal $result.Number 1
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Fact(Skip = "Named 01: 別")] void A() {} [Fact(Skip = "02: 後")] void B() {} [Fact] void C() {} [Fact(Skip = "従来の理由")] void D() {} }'
+        $fixture = Invoke-SkipFixture 'class T { [Fact(Skip = "Named 01: 別")] void A() {} [Fact(Skip = "02: 後")] void B() {} [Fact(Skip = "01: 先")] void C() {} [Fact(Skip = "従来の理由")] void D() {} }'
+        Assert-Equal $fixture.Result.Group ''
+        Assert-Equal $fixture.Result.Number 1
+        Assert-Equal $fixture.Source 'class T { [Fact(Skip = "Named 01: 別")] void A() {} [Fact(Skip = "02: 後")] void B() {} [Fact] void C() {} [Fact(Skip = "従来の理由")] void D() {} }'
     }
     Test-Case '番号なしはファイル名と出現順で選び次回は次へ進む' {
         $b = Write-Fixture 'b.cs' 'class T { [Fact(Skip = "B")] void B() {} }'
@@ -128,35 +133,29 @@ try {
         Assert-Equal ([IO.File]::ReadAllText($path)) $source
     }
     Test-Case 'InlineDataの一行だけ解除し他の引数を保つ' {
-        $path = Write-Fixture 'a.cs' 'class T { [Theory] [InlineData(1, Skip = "G 01: A")] [InlineData(2, Skip = "G 02: B")] void A(int value) {} }'
-        & $scriptPath -Path $caseRoot -Group G | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Theory] [InlineData(1)] [InlineData(2, Skip = "G 02: B")] void A(int value) {} }'
+        $fixture = Invoke-SkipFixture 'class T { [Theory] [InlineData(1, Skip = "G 01: A")] [InlineData(2, Skip = "G 02: B")] void A(int value) {} }' @{ Group = 'G' }
+        Assert-Equal $fixture.Source 'class T { [Theory] [InlineData(1)] [InlineData(2, Skip = "G 02: B")] void A(int value) {} }'
     }
     Test-Case 'Theoryの他の名前付き引数を保つ' {
-        $path = Write-Fixture 'a.cs' 'class T { [Theory(Skip = "A", DisplayName = "名前")] void A(int n) {} }'
-        & $scriptPath -Path $caseRoot | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Theory( DisplayName = "名前")] void A(int n) {} }'
+        $fixture = Invoke-SkipFixture 'class T { [Theory(Skip = "A", DisplayName = "名前")] void A(int n) {} }'
+        Assert-Equal $fixture.Source 'class T { [Theory( DisplayName = "名前")] void A(int n) {} }'
     }
     Test-Case 'MemberDataの参照先を保つ' {
-        $path = Write-Fixture 'a.cs' 'class T { [Theory] [MemberData(nameof(Data), Skip = "A")] void A(int n) {} }'
-        & $scriptPath -Path $caseRoot | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { [Theory] [MemberData(nameof(Data))] void A(int n) {} }'
+        $fixture = Invoke-SkipFixture 'class T { [Theory] [MemberData(nameof(Data), Skip = "A")] void A(int n) {} }'
+        Assert-Equal $fixture.Source 'class T { [Theory] [MemberData(nameof(Data))] void A(int n) {} }'
     }
     Test-Case 'TheoryDataRowのSkipプロパティだけ解除する' {
-        $path = Write-Fixture 'a.cs' 'class T { object Data => new TheoryDataRow<int>(1) { Skip = "G 01: A", Label = "保持" }; }'
-        & $scriptPath -Path $caseRoot -Group G | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { object Data => new TheoryDataRow<int>(1) {  Label = "保持" }; }'
+        $fixture = Invoke-SkipFixture 'class T { object Data => new TheoryDataRow<int>(1) { Skip = "G 01: A", Label = "保持" }; }' @{ Group = 'G' }
+        Assert-Equal $fixture.Source 'class T { object Data => new TheoryDataRow<int>(1) {  Label = "保持" }; }'
     }
     Test-Case 'TheoryDataRowの初期化子にSkipだけがあれば末尾のカンマも除く' {
-        $path = Write-Fixture 'a.cs' 'using Xunit; public class T { public TheoryDataRow<int> Row => new TheoryDataRow<int>(1) { Skip = "[G 001] test", }; }'
-        $result = & $scriptPath -Path $caseRoot -Group G
-        Assert-Equal $result.Number 1
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'using Xunit; public class T { public TheoryDataRow<int> Row => new TheoryDataRow<int>(1) {  }; }'
+        $fixture = Invoke-SkipFixture 'using Xunit; public class T { public TheoryDataRow<int> Row => new TheoryDataRow<int>(1) { Skip = "[G 001] test", }; }' @{ Group = 'G' }
+        Assert-Equal $fixture.Result.Number 1
+        Assert-Equal $fixture.Source 'using Xunit; public class T { public TheoryDataRow<int> Row => new TheoryDataRow<int>(1) {  }; }'
     }
     Test-Case '型が明示されたデータ列のtarget-typed newにも対応する' {
-        $path = Write-Fixture 'a.cs' 'class T { TheoryDataRow<int>[] Data => [new(1) { Skip = "01: A" }]; }'
-        & $scriptPath -Path $caseRoot | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { TheoryDataRow<int>[] Data => [new(1) {  }]; }'
+        $fixture = Invoke-SkipFixture 'class T { TheoryDataRow<int>[] Data => [new(1) { Skip = "01: A" }]; }'
+        Assert-Equal $fixture.Source 'class T { TheoryDataRow<int>[] Data => [new(1) {  }]; }'
     }
     Test-Case 'TheoryDataRowのデータとして作る別の型のSkipは解除しない' {
         $source = @'
@@ -175,15 +174,13 @@ public sealed class Options
     public string? Skip { get; init; }
 }
 '@
-        $path = Write-Fixture 'a.cs' $source
-        $result = & $scriptPath -Path $caseRoot -Group G
-        Assert-Equal $result.Number 2
-        Assert-Equal ([IO.File]::ReadAllText($path)) ($source.Replace('[Fact(Skip = "[G 002] test")]', '[Fact]'))
+        $fixture = Invoke-SkipFixture $source @{ Group = 'G' }
+        Assert-Equal $fixture.Result.Number 2
+        Assert-Equal $fixture.Source ($source.Replace('[Fact(Skip = "[G 002] test")]', '[Fact]'))
     }
     Test-Case 'WithSkipだけ解除しデータと他のメタデータを保つ' {
-        $path = Write-Fixture 'a.cs' 'class T { object Data => new TheoryDataRow<int>(1).WithSkip("G 01: A").WithLabel("保持"); }'
-        & $scriptPath -Path $caseRoot -Group G | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { object Data => new TheoryDataRow<int>(1).WithLabel("保持"); }'
+        $fixture = Invoke-SkipFixture 'class T { object Data => new TheoryDataRow<int>(1).WithSkip("G 01: A").WithTimeout(500); }' @{ Group = 'G' }
+        Assert-Equal $fixture.Source 'class T { object Data => new TheoryDataRow<int>(1).WithTimeout(500); }'
     }
     Test-Case 'TheoryDataRowから別の型を返す呼び出しのWithSkipは解除しない' {
         $source = @'
@@ -207,10 +204,9 @@ internal sealed record Options(string? Skip = null)
     public Options WithSkip(string reason) => new(reason);
 }
 '@
-        $path = Write-Fixture 'a.cs' $source
-        $result = & $scriptPath -Path $caseRoot -Group G
-        Assert-Equal $result.Number 2
-        Assert-Equal ([IO.File]::ReadAllText($path)) ($source.Replace('[Fact(Skip = "[G 002] test")]', '[Fact]'))
+        $fixture = Invoke-SkipFixture $source @{ Group = 'G' }
+        Assert-Equal $fixture.Result.Number 2
+        Assert-Equal $fixture.Source ($source.Replace('[Fact(Skip = "[G 002] test")]', '[Fact]'))
     }
     Test-Case '文字列・コメント内とテスト以外のSkipは変更しない' {
         $source = @'
@@ -221,9 +217,8 @@ class T {
     [Fact(Skip = "本物")] void A() {}
 }
 '@
-        $path = Write-Fixture 'a.cs' $source
-        & $scriptPath -Path $caseRoot | Out-Null
-        Assert-Equal ([IO.File]::ReadAllText($path)) ($source.Replace('[Fact(Skip = "本物")]', '[Fact]'))
+        $fixture = Invoke-SkipFixture $source
+        Assert-Equal $fixture.Source ($source.Replace('[Fact(Skip = "本物")]', '[Fact]'))
     }
     Test-Case 'UTF-8 BOMとCRLFを維持する' {
         $source = "class T {`r`n    [Fact(Skip = @`"未対応`")]`r`n    void A() {}`r`n}`r`n"
@@ -243,6 +238,44 @@ class T {
         $source = 'class T { [Fact(Skip = "A")] void A() {'
         $path = Write-Fixture 'a.cs' $source
         Assert-Fails { & $scriptPath -Path $caseRoot } '*C#構文エラー*'
+        Assert-Equal ([IO.File]::ReadAllText($path)) $source
+    }
+    Test-Case '三つのSkip構文でnullを候補にしない' {
+        $source = @'
+using Xunit;
+
+public class T
+{
+    private TheoryDataRow<int> InitializedRow => new TheoryDataRow<int>(1) { Skip = null };
+    private TheoryDataRow<int> FluentRow => new TheoryDataRow<int>(2).WithSkip(null);
+
+    [Fact(Skip = null)]
+    public void A() {}
+
+    [Fact(Skip = "対象")]
+    public void B() {}
+}
+'@
+        $fixture = Invoke-SkipFixture $source
+        Assert-Equal $fixture.Result.Reason '対象'
+        Assert-Equal $fixture.Source ($source.Replace('[Fact(Skip = "対象")]', '[Fact]'))
+    }
+    Test-Case '解除後に構文エラーが生じる場合は変更しない' {
+        $source = @'
+using Xunit;
+
+public class T
+{
+    [Theory(
+#if true
+        Skip = "対象"
+#endif
+        , DisplayName = "保持")]
+    public void A(int value) {}
+}
+'@
+        $path = Write-Fixture 'a.cs' $source
+        Assert-Fails { & $scriptPath -Path $caseRoot } '*解除後のC#構文*'
         Assert-Equal ([IO.File]::ReadAllText($path)) $source
     }
     Test-Case '外側のTheoryでSkipされたデータの解除は止める' {

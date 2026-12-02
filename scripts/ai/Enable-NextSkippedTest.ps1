@@ -91,7 +91,9 @@ function Get-RemovalSpan($Items, $Item, $SingleSpan) {
     return [Microsoft.CodeAnalysis.Text.TextSpan]::FromBounds($Items.GetSeparator($index - 1).Span.Start, $Item.Span.End)
 }
 
-function New-Candidate($Reason, $Node, $Span, $File, $Text, $Bytes, $Tree, $Kind) {
+function New-Candidate($Expression, $Node, $Span, $File, $Text, $Bytes, $Tree, $Kind) {
+    if ($Expression.ToString() -eq 'null') { return }
+    $reason = Get-LiteralReason $Expression
     $match = [regex]::Match($Reason, '^\[(?:(?<group>.+?)\s+)?(?<number>[0-9]+)\]\s*(?<reason>[\s\S]*)$')
     if (-not $match.Success) {
         $match = [regex]::Match($Reason, '^(?:(?<group>.+?)\s+)?(?<number>[0-9]+):\s*(?<reason>[\s\S]*)$')
@@ -130,29 +132,23 @@ $candidates = @(
                     $null -eq $node.ArgumentList) { continue }
                 foreach ($argument in $node.ArgumentList.Arguments) {
                     if ($argument.NameEquals.Name.Identifier.ValueText -ne 'Skip') { continue }
-                    if ($argument.Expression.ToString() -eq 'null') { continue }
-                    $reason = Get-LiteralReason $argument.Expression
                     $span = Get-RemovalSpan $node.ArgumentList.Arguments $argument $node.ArgumentList.Span
-                    New-Candidate $reason $node $span $file $text $bytes $tree $name
+                    New-Candidate $argument.Expression $node $span $file $text $bytes $tree $name
                 }
             } elseif ($node -is [Microsoft.CodeAnalysis.CSharp.Syntax.AssignmentExpressionSyntax] -and
                 $node.Left.ToString() -eq 'Skip' -and
                 $node.Parent -is [Microsoft.CodeAnalysis.CSharp.Syntax.InitializerExpressionSyntax] -and
                 (Test-TheoryDataRow $node.Parent.Parent)) {
-                if ($node.Right.ToString() -eq 'null') { continue }
-                $reason = Get-LiteralReason $node.Right
                 $span = Get-RemovalSpan $node.Parent.Expressions $node $node.Span
-                New-Candidate $reason $node $span $file $text $bytes $tree 'TheoryDataRow'
+                New-Candidate $node.Right $node $span $file $text $bytes $tree 'TheoryDataRow'
             } elseif ($node -is [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -and
                 $node.Expression -is [Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax] -and
                 $node.Expression.Name.Identifier.ValueText -eq 'WithSkip') {
                 $receiver = $node.Expression.Expression
                 if (-not (Test-TheoryDataRow $receiver)) { continue }
                 if ($node.ArgumentList.Arguments.Count -ne 1) { throw "WithSkipの引数を確認してください: $file" }
-                if ($node.ArgumentList.Arguments[0].Expression.ToString() -eq 'null') { continue }
-                $reason = Get-LiteralReason $node.ArgumentList.Arguments[0].Expression
                 $span = [Microsoft.CodeAnalysis.Text.TextSpan]::FromBounds($receiver.Span.End, $node.Span.End)
-                New-Candidate $reason $node $span $file $text $bytes $tree 'WithSkip'
+                New-Candidate $node.ArgumentList.Arguments[0].Expression $node $span $file $text $bytes $tree 'WithSkip'
             }
         }
     }
