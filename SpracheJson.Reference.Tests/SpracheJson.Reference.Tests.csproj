@@ -6,7 +6,6 @@
     <IsPackable>false</IsPackable>
     <AssemblyName>SpracheJson.Reference.Tests</AssemblyName>
     <RootNamespace>Marimo.Parser.Test</RootNamespace>
-    <DefineConstants>$(DefineConstants);SPRACHE_JSON_REFERENCE</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,8 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpracheJson.Reference\SpracheJson.Reference.csproj" />
-    <Compile Include="..\JsonParserのテスト\Jsonのテスト.cs" Link="Jsonのテスト.cs" />
-    <Compile Include="..\JsonParserのテスト\MappingSample.cs" Link="MappingSample.cs" />
+    <Compile Include="..\JsonParserのテスト\共有\*.cs" Link="共有\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
