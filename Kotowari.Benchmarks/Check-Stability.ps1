@@ -27,7 +27,8 @@ function Get-Statistics([double[]]$Values) {
 }
 
 $paths = @($ReportPath | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
-if (@($paths | Select-Object -Unique).Count -ne $paths.Count) {
+$reportHashes = @($paths | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash })
+if (@($reportHashes | Select-Object -Unique).Count -ne $reportHashes.Count) {
     throw 'A report was supplied more than once; do not duplicate launches.'
 }
 $groups = @{}
@@ -40,6 +41,12 @@ foreach ($path in $paths) {
         if (!$groups.ContainsKey($key)) {
             $groups[$key] = [Collections.Generic.List[object]]::new()
         }
+        $workload = @($benchmark.Measurements | Where-Object { $_.IterationMode -eq 'Workload' })
+        foreach ($launchStage in $workload | Group-Object LaunchIndex, IterationStage) {
+            if (@($launchStage.Group | Group-Object IterationIndex | Where-Object Count -gt 1).Count -gt 0) {
+                throw 'Duplicate iteration index in a launch and stage.'
+            }
+        }
         $results = @($benchmark.Measurements | Where-Object {
             $_.IterationMode -eq 'Workload' -and $_.IterationStage -eq 'Result'
         })
@@ -50,6 +57,10 @@ foreach ($path in $paths) {
             throw "Missing or excluded Result iterations in $path"
         }
         foreach ($launch in $results | Group-Object LaunchIndex) {
+            $actualCount = @($actual | Where-Object { $_.LaunchIndex -eq [int]$launch.Name }).Count
+            if ($launch.Count -ne $actualCount) {
+                throw "Missing or excluded Result iterations in $path"
+            }
             $values = @($launch.Group | ForEach-Object { $_.Nanoseconds / $_.Operations })
             $statistics = Get-Statistics $values
             $groups[$key].Add([pscustomobject]@{
