@@ -112,13 +112,13 @@ public class 要素を2つ持つSequenceParserのテスト
     [Fact]
     public void 各子の派生処理を一度ずつ呼びその成功値を返します()
     {
-        var first = new UpperCaseCharParser();
-        var second = new UpperCaseCharParser();
+        var first = new UpperCaseCharParser('a');
+        var second = new UpperCaseCharParser('b');
         var tested = new SequenceParser<char, char>(first, second);
 
-        var result = tested.Parse(new Cursol("_aa!").GoFoward(1));
+        var result = tested.Parse(new Cursol("_ab!").GoFoward(1));
 
-        result.Parsed.Should().Be(('A', 'A'));
+        result.Parsed.Should().Be(('A', 'B'));
         result.Cursol.Index.Should().Be(3);
         first.呼び出し回数.Should().Be(1);
         second.呼び出し回数.Should().Be(1);

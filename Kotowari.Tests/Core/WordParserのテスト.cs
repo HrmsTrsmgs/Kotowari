@@ -122,6 +122,36 @@ public class WordParserのテスト
         action.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("whiteSpace");
     }
 
+    /// <summary>単語と空白パーサーを取るコンストラクターでも、空白パーサーに null は指定できない。</summary>
+    [Fact]
+    public void 単語と空白パーサーを指定する場合も空白パーサーにnullは指定できません()
+    {
+        var action = () => new WordParser("public", whiteSpace: null!);
+
+        action.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("whiteSpace");
+    }
+
+    /// <summary>単語と空白パーサーを指定すると、照合時に大小文字を区別する。</summary>
+    [Fact]
+    public void 単語と空白パーサーを指定した場合は大小文字を区別します()
+    {
+        var tested = new WordParser("Public", new CharParser(' '));
+
+        tested.Parse(new Cursol("public")).IsSuccess.Should().BeFalse();
+    }
+
+    /// <summary>コンストラクターに空白パーサーを指定しても、単語直後の空白は入力に残る。</summary>
+    [Fact]
+    public void 単語と空白パーサーを指定した場合も単語の直後に空白を残します()
+    {
+        var tested = new WordParser("public", new CharParser(' '));
+        var start = new Cursol("public ");
+
+        var result = tested.Parse(start);
+
+        result.Cursol.Should().Be(start.GoFoward(6));
+    }
+
     /// <summary>照合に失敗したパーサーを再利用しても、次の入力の大文字表記を得られる。</summary>
     [Fact]
     public void 同じパーサーで失敗後にも別の入力を読み込めます()

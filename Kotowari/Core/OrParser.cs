@@ -29,6 +29,7 @@ public class OrParser<T>(params Parser<T>[] parsers) : Parser<T>
     {
         foreach (var parser in Parsers)
         {
+            // 試す直前の準備なら候補配列の差し替えを反映でき、準備も最初の成功で打ち切れる。
             var candidate = prepareWhiteSpace is { } prepare ? prepare(parser) : parser;
 
             if (candidate.TryParseCore(start, out next, out parsed))

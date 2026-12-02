@@ -9,7 +9,7 @@
 public class SequenceParser<T1, T2>(Parser<T1> parser1, Parser<T2> parser2) : Parser<(T1, T2)>
 {
     /// <summary>実行順に保持する二つの子。後の子には先の子が成功した位置を渡します。</summary>
-    (Parser<T1>, Parser<T2>) Parsers { get; } = (parser1, parser2);
+    (Parser<T1> First, Parser<T2> Last) Parsers { get; } = (parser1, parser2);
 
     /// <summary>先頭の子の成功後と、末尾の子の内部にある境界に空白規則を適用します。</summary>
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
@@ -20,18 +20,18 @@ public class SequenceParser<T1, T2>(Parser<T1> parser1, Parser<T2> parser2) : Pa
         if (GetType() != typeof(SequenceParser<T1, T2>)) return this;
 
         return SequenceParser.Create(
-            Parsers.Item1.InheritWhiteSpace(whiteSpace),
-            Parsers.Item2.PrepareWhiteSpace(whiteSpace));
+            Parsers.First.InheritWhiteSpace(whiteSpace),
+            Parsers.Last.PrepareWhiteSpace(whiteSpace));
     }
 
     /// <inheritdoc/>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, out (T1, T2) parsed)
     {
-        if (Parsers.Item1.TryParseCore(start, out var next1, out var parsed1)
-            && Parsers.Item2.TryParseCore(next1, out var next2, out var parsed2))
+        if (Parsers.First.TryParseCore(start, out var afterFirst, out var first)
+            && Parsers.Last.TryParseCore(afterFirst, out var afterLast, out var last))
         {
-            next = next2;
-            parsed = (parsed1, parsed2);
+            next = afterLast;
+            parsed = (first, last);
             return true;
         }
 

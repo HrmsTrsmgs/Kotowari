@@ -22,13 +22,10 @@ public readonly record struct Cursol
 
     /// <summary>新しい文書の先頭に位置するカーソルを作ります。同じ文字列から別々に作った文書は区別されます。</summary>
     /// <param name="text">読み取る文字列。</param>
-    public Cursol(string text) : this(text, 0)
-    { }
-    /// <summary>指定位置を持つ新しい文書を作ります。移動時はこのコンストラクターを使わず、文書を共有します。</summary>
-    Cursol(string text, int index)
+    public Cursol(string text)
     {
         document = new(text);
-        Index = index;
+        Index = 0;
     }
 
     /// <summary>元のカーソルを変更せず、同じ文書内を相対移動します。</summary>

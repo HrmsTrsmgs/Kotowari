@@ -35,14 +35,18 @@ public class OrParserのテスト
         tested.Parse(new Cursol("abc")).IsSuccess.Should().BeTrue();
     }
 
-    /// <summary>先頭の単語が一致したら短い後続候補は試さず、最初の単語を返す。</summary>
-    [Fact]
-    public void 一つ目の要素のパースに成功したら後続候補を試さず一つ目の要素を返します()
+    /// <summary>先頭の単語が一致したら、空白規則の有無にかかわらず短い後続候補は試さず、最初の単語を返す。</summary>
+    /// <param name="withWhiteSpace">選択に空白規則を指定する場合は true。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 一つ目の要素のパースに成功したら後続候補を試さず一つ目の要素を返します(bool withWhiteSpace)
     {
         var secondWasTried = false;
-        var tested = new OrParser<string>(
+        var choice = new OrParser<string>(
             new WordParser("abc"),
             new DebugParser<string>(new WordParser("ab"), () => secondWasTried = true));
+        var tested = withWhiteSpace ? choice.WithWhiteSpace(new CharParser(' ')) : choice;
 
         tested.Parse(new Cursol("abc")).Parsed.Should().Be("abc");
         secondWasTried.Should().BeFalse();
@@ -114,17 +118,18 @@ public class OrParserのテスト
         result.Parsed.Should().Be(('a', 'c'));
     }
 
-    /// <summary>空白規則を指定した後の候補配列の差し替えを次の解析へ反映することを確認します。</summary>
+    /// <summary>候補を差し替えた後の解析では、新しい候補の文字間にも選択の空白規則を適用する。</summary>
     [Fact]
     public void 空白規則を指定した選択でも候補配列の差し替えを反映します()
     {
-        Parser<char>[] parsers = [new CharParser('a')];
-        var tested = new OrParser<char>(parsers).WithWhiteSpace(new CharParser(' '));
+        var first = new CharParser('a');
+        Parser<(char, char)>[] parsers = [SequenceParser.Create(first, new CharParser('b'))];
+        var tested = new OrParser<(char, char)>(parsers).WithWhiteSpace(new CharParser(' '));
 
-        tested.Parse(new Cursol("a")).Parsed.Should().Be('a');
-        parsers[0] = new CharParser('b');
+        tested.Parse(new Cursol("a b")).Parsed.Should().Be(('a', 'b'));
+        parsers[0] = SequenceParser.Create(first, new CharParser('c'));
 
-        tested.Parse(new Cursol("b")).Parsed.Should().Be('b');
+        tested.Parse(new Cursol("a c")).Parsed.Should().Be(('a', 'c'));
     }
 
     /// <summary>空白規則を指定しても派生選択の独自処理を維持することを確認します。</summary>

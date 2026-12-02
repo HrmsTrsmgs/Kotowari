@@ -33,9 +33,7 @@ public class DelimitedSequenceParser<T, U>(Parser<T> sequence, Parser<U> delimit
                 var beforeSequence = current;
                 if (!Sequence.TryParseCore(current, out var sequenceNext, out var sequenceParsed))
                 {
-                    next = beforeDelimiter;
-                    parsed = parseds.ToArray();
-                    return true;
+                    break;
                 }
 
                 current = sequenceNext;
@@ -43,9 +41,7 @@ public class DelimitedSequenceParser<T, U>(Parser<T> sequence, Parser<U> delimit
                 beforeDelimiter = current;
                 if (!Delimiter.TryParseCore(current, out var delimiterNext, out _))
                 {
-                    next = beforeDelimiter;
-                    parsed = parseds.ToArray();
-                    return true;
+                    break;
                 }
 
                 current = delimiterNext;
@@ -54,6 +50,10 @@ public class DelimitedSequenceParser<T, U>(Parser<T> sequence, Parser<U> delimit
                     throw new InvalidOperationException("反復する要素と区切りパーサーが入力を消費せず成功しました。");
                 }
             }
+
+            next = beforeDelimiter;
+            parsed = parseds.ToArray();
+            return true;
         }
         finally
         {

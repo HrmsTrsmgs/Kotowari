@@ -2,8 +2,9 @@
 
 namespace Marimo.Kotowari.Tests.Core;
 
-/// <summary>指定文字 a に一致した値を大文字にし、組み合わせが派生型の解析を呼ぶことを観測する。</summary>
-internal sealed class UpperCaseCharParser() : CharParser('a')
+/// <summary>指定文字に一致した値を大文字にし、組み合わせが派生型の解析を呼ぶことを観測する。</summary>
+/// <param name="character">照合する文字。既定値は a。</param>
+internal sealed class UpperCaseCharParser(char character = 'a') : CharParser(character)
 {
     /// <summary>失敗した試行も含め、派生型の解析処理が実際に呼ばれた回数。</summary>
     public int 呼び出し回数 { get; private set; }

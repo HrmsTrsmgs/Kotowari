@@ -49,11 +49,7 @@ ref struct ParsedValueBuffer<T>
     /// <summary>借りた配列だけを返し、値の件数と格納領域への参照をリセットします。</summary>
     internal void Dispose()
     {
-        if (rented is not null)
-        {
-            ArrayPool<T>.Shared.Return(rented, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
-        }
-
+        ReturnRentedArray();
         rented = null;
         buffer = default;
         count = 0;
@@ -70,12 +66,17 @@ ref struct ParsedValueBuffer<T>
 
         var next = ArrayPool<T>.Shared.Rent(capacity);
         buffer.CopyTo(next);
+        ReturnRentedArray();
+        rented = next;
+        buffer = next;
+    }
+
+    /// <summary>現在の借用配列をプールへ返し、参照を含む場合は配列全体をクリアします。</summary>
+    readonly void ReturnRentedArray()
+    {
         if (rented is not null)
         {
             ArrayPool<T>.Shared.Return(rented, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
         }
-
-        rented = next;
-        buffer = next;
     }
 }
