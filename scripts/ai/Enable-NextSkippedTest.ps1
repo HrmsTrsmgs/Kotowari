@@ -79,7 +79,12 @@ function Test-TheoryDataRow($Creation) {
 
 function Get-RemovalSpan($Items, $Item, $SingleSpan) {
     $index = $Items.IndexOf($Item)
-    if ($Items.Count -eq 1) { return $SingleSpan }
+    if ($Items.Count -eq 1) {
+        if ($Items.SeparatorCount -gt 0) {
+            return [Microsoft.CodeAnalysis.Text.TextSpan]::FromBounds($Item.Span.Start, $Items.GetSeparator(0).Span.End)
+        }
+        return $SingleSpan
+    }
     if ($index -lt $Items.Count - 1) {
         return [Microsoft.CodeAnalysis.Text.TextSpan]::FromBounds($Item.Span.Start, $Items.GetSeparator($index).Span.End)
     }

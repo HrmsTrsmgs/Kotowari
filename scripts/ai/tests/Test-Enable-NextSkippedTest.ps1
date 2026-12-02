@@ -131,6 +131,12 @@ try {
         & $scriptPath -Path $caseRoot -Group G | Out-Null
         Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { object Data => new TheoryDataRow<int>(1) {  Label = "保持" }; }'
     }
+    Test-Case 'TheoryDataRowの初期化子にSkipだけがあれば末尾のカンマも除く' {
+        $path = Write-Fixture 'a.cs' 'using Xunit; public class T { public TheoryDataRow<int> Row => new TheoryDataRow<int>(1) { Skip = "[G 001] test", }; }'
+        $result = & $scriptPath -Path $caseRoot -Group G
+        Assert-Equal $result.Number 1
+        Assert-Equal ([IO.File]::ReadAllText($path)) 'using Xunit; public class T { public TheoryDataRow<int> Row => new TheoryDataRow<int>(1) {  }; }'
+    }
     Test-Case '型が明示されたデータ列のtarget-typed newにも対応する' {
         $path = Write-Fixture 'a.cs' 'class T { TheoryDataRow<int>[] Data => [new(1) { Skip = "01: A" }]; }'
         & $scriptPath -Path $caseRoot | Out-Null
