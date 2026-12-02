@@ -4,6 +4,7 @@ param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$checkStability = "$PSScriptRoot/../../../Kotowari.Benchmarks/Check-Stability.ps1"
 
 function Write-StabilityReport(
     [string]$Path,
@@ -26,7 +27,7 @@ function Write-StabilityReport(
                     IterationStage = $stage
                     IterationIndex = $iteration
                     Operations = 1
-                    Nanoseconds = 1000000
+                    Nanoseconds = if ($stage -eq 'Result') { 1000000 } else { 2000000 }
                 }
             }
         }
@@ -44,7 +45,6 @@ function Write-StabilityReport(
 }
 
 function Assert-StabilityReportIsRejected([string[]]$ReportPath, [int]$MinimumLaunches, [string]$ExpectedError) {
-    $checkStability = "$PSScriptRoot/../../../Kotowari.Benchmarks/Check-Stability.ps1"
     try {
         $summary = & $checkStability -ReportPath $ReportPath -MinimumLaunches $MinimumLaunches
         $exitCode = $LASTEXITCODE
@@ -57,6 +57,19 @@ function Assert-StabilityReportIsRejected([string[]]$ReportPath, [int]$MinimumLa
     }
 
     throw "Expected error '$ExpectedError'. Got $($summary.Launches) launches, Passed=$($summary.Passed), exit code $exitCode."
+}
+
+function Test-StabilityUsesResultIterationsOncePerLaunch([string]$FixturePath) {
+    $report = Join-Path $FixturePath 'valid-two-launches-report-full.json'
+    Write-StabilityReport $report
+
+    $summary = & $checkStability -ReportPath $report -MinimumLaunches 2
+    $exitCode = $LASTEXITCODE
+
+    if ($exitCode -ne 0 -or !$summary.Passed -or $summary.Launches -ne 2 -or
+        ($summary.LaunchResults.Iterations -join ',') -ne '2,2' -or $summary.MeanMs -ne 1) {
+        throw "Expected two launches averaging 1 ms from two Result iterations each. Got exit code $exitCode, $($summary | ConvertTo-Json -Compress)."
+    }
 }
 
 function Test-CopiedReportIsRejected([string]$FixturePath) {
@@ -87,6 +100,7 @@ function Test-ReportWithDuplicateResultIterationIndexIsRejected([string]$Fixture
 
 $fixture = [IO.Directory]::CreateTempSubdirectory('kotowari-stability-')
 try {
+    Test-StabilityUsesResultIterationsOncePerLaunch $fixture.FullName
     Test-CopiedReportIsRejected $fixture.FullName
     Test-ReportWithUnmatchedLaunchIterationsIsRejected $fixture.FullName
     Test-ReportWithDuplicateResultIterationIndexIsRejected $fixture.FullName

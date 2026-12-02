@@ -17,8 +17,37 @@ function Invoke-LoggedDotnet([string] $Log, [string[]] $Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "dotnet exited with ${LASTEXITCODE}: see $Log" }
 }
 
-function Get-CheckoutEvidence([string] $Root, [string] $Label) {
-    $logs = (New-Item -ItemType Directory -Path (Join-Path $output $Label)).FullName
+function Invoke-CheckoutProbe(
+    [string] $Root,
+    [string] $Source,
+    [string] $InputPath,
+    [string] $ResultPath,
+    [string] $Log
+) {
+    # The file-based app resolves its project reference against the checkout under test.
+    $probe = Join-Path $Root 'VerifyJson.cs'
+    Push-Location -LiteralPath $Root
+    try {
+        [IO.File]::Copy($Source, $probe, $false)
+        try {
+            Invoke-LoggedDotnet $Log @('run', '--file', $probe, '-c', 'Release', '--', $InputPath, $ResultPath)
+        } finally {
+            Remove-Item -LiteralPath $probe
+        }
+    } finally {
+        Pop-Location
+    }
+    Get-Content -Raw -LiteralPath $ResultPath | ConvertFrom-Json
+}
+
+function Get-CheckoutEvidence(
+    [string] $Root,
+    [string] $Label,
+    [string] $Project,
+    [string] $ProbeSource,
+    [string] $ResultsDirectory
+) {
+    $logs = (New-Item -ItemType Directory -Path (Join-Path $ResultsDirectory $Label)).FullName
     Push-Location -LiteralPath $Root
     try {
         $sha = git rev-parse --verify 'HEAD^{commit}'
@@ -26,8 +55,8 @@ function Get-CheckoutEvidence([string] $Root, [string] $Label) {
         $sdk = dotnet --version
         if ($LASTEXITCODE -ne 0) { throw "Could not resolve the SDK in $Root" }
         Invoke-LoggedDotnet "$logs/dotnet-info.txt" @('--info')
-        Invoke-LoggedDotnet "$logs/build.log" @('build', $project, '-c', 'Release')
-        $framework = dotnet msbuild $project -getProperty:TargetFramework
+        Invoke-LoggedDotnet "$logs/build.log" @('build', $Project, '-c', 'Release')
+        $framework = dotnet msbuild $Project -getProperty:TargetFramework
         if ($LASTEXITCODE -ne 0 -or $framework -notmatch '^net\d+\.\d+$') { throw "Cannot determine target framework in $Root" }
         $bin = "Kotowari.Benchmarks/bin/Release/$framework"
 
@@ -37,28 +66,20 @@ function Get-CheckoutEvidence([string] $Root, [string] $Label) {
             throw "Unexpected sample SHA-256 in ${Label}: $hash. Use the archived Windows (CRLF) sample."
         }
         Copy-Item -LiteralPath "$bin/Marimo.Kotowari.Benchmarks.deps.json" -Destination "$logs/dependencies.json"
-        # The file-based app must resolve its project reference against this revision, not the control checkout.
-        $probe = Join-Path $Root 'VerifyJson.cs'
-        [IO.File]::Copy((Join-Path $PSScriptRoot 'VerifyJson.cs'), $probe, $false)
-        try {
-            Invoke-LoggedDotnet "$logs/verify.log" @(
-                'run', '--file', $probe, '-c', 'Release', '--', $inputPath, "$logs/verification.json"
-            )
-        } finally {
-            Remove-Item -LiteralPath $probe
-        }
-        $verified = Get-Content -Raw -LiteralPath "$logs/verification.json" | ConvertFrom-Json
-        if ($verified.Consumed -ne $verified.Characters -or $verified.Nodes -le 0 -or
-            $verified.TreeHash -notmatch '^[0-9a-f]{64}$') { throw "Invalid verification for $Label" }
-        [ordered]@{
-            Sha = $sha; Sdk = $sdk; Framework = $framework; InputBytes = (Get-Item -LiteralPath $inputPath).Length; InputHash = $hash
-            HarnessHash = (Get-FileHash -LiteralPath 'Kotowari.Benchmarks/JsonParserBenchmarks.cs').Hash
-            EntryPointHash = (Get-FileHash -LiteralPath 'Kotowari.Benchmarks/Program.cs').Hash
-            Characters = $verified.Characters; Consumed = $verified.Consumed
-            Nodes = $verified.Nodes; TreeHash = $verified.TreeHash
-        }
     } finally {
         Pop-Location
+    }
+
+    $verified = Invoke-CheckoutProbe -Root $Root -Source $ProbeSource -InputPath $inputPath `
+        -ResultPath "$logs/verification.json" -Log "$logs/verify.log"
+    if ($verified.Consumed -ne $verified.Characters -or $verified.Nodes -le 0 -or
+        $verified.TreeHash -notmatch '^[0-9a-f]{64}$') { throw "Invalid verification for $Label" }
+    [ordered]@{
+        Sha = $sha; Sdk = $sdk; Framework = $framework; InputBytes = (Get-Item -LiteralPath $inputPath).Length; InputHash = $hash
+        HarnessHash = (Get-FileHash -LiteralPath (Join-Path $Root 'Kotowari.Benchmarks/JsonParserBenchmarks.cs')).Hash
+        EntryPointHash = (Get-FileHash -LiteralPath (Join-Path $Root 'Kotowari.Benchmarks/Program.cs')).Hash
+        Characters = $verified.Characters; Consumed = $verified.Consumed
+        Nodes = $verified.Nodes; TreeHash = $verified.TreeHash
     }
 }
 
@@ -67,14 +88,18 @@ $roots = @{ baseline = (Resolve-Path -LiteralPath $Baseline).Path; candidate = (
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 if (Test-Path -LiteralPath $output) { throw "Choose a new results directory: $output" }
 $null = New-Item -ItemType Directory -Path $output
-$project = 'Kotowari.Benchmarks/Marimo.Kotowari.Benchmarks.csproj'
+$checkoutEvidenceArguments = @{
+    Project = 'Kotowari.Benchmarks/Marimo.Kotowari.Benchmarks.csproj'
+    ProbeSource = Join-Path $PSScriptRoot 'VerifyJson.cs'
+    ResultsDirectory = $output
+}
 $allowed = [Diagnostics.Process]::GetCurrentProcess().ProcessorAffinity.ToInt64()
 $mask = if ($allowed -band 4) { 4 } else { $allowed -band (-$allowed) }
 if ($mask -le 0) { throw "Cannot select a shared CPU from affinity mask $allowed" }
 $evidence = [ordered]@{
     RunnerImage = "$env:ImageOS $env:ImageVersion".Trim(); Affinity = $mask
-    Baseline = Get-CheckoutEvidence $roots.baseline 'baseline'
-    Candidate = Get-CheckoutEvidence $roots.candidate 'candidate'
+    Baseline = Get-CheckoutEvidence -Root $roots.baseline -Label 'baseline' @checkoutEvidenceArguments
+    Candidate = Get-CheckoutEvidence -Root $roots.candidate -Label 'candidate' @checkoutEvidenceArguments
 }
 $evidence | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$output/comparison.json"
 foreach ($key in $evidence.Baseline.Keys) {
