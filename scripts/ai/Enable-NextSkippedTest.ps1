@@ -63,6 +63,7 @@ function Test-TheoryDataRow($Creation) {
     }
     if ($Creation -is [Microsoft.CodeAnalysis.CSharp.Syntax.ImplicitObjectCreationExpressionSyntax]) {
         foreach ($ancestor in $Creation.Ancestors()) {
+            if ($ancestor -is [Microsoft.CodeAnalysis.CSharp.Syntax.ArgumentSyntax]) { break }
             $type = if ($ancestor -is [Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax] -or
                 $ancestor -is [Microsoft.CodeAnalysis.CSharp.Syntax.VariableDeclarationSyntax]) {
                 $ancestor.Type

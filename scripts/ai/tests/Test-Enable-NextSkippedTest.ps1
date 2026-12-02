@@ -136,6 +136,28 @@ try {
         & $scriptPath -Path $caseRoot | Out-Null
         Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { TheoryDataRow<int>[] Data => [new(1) {  }]; }'
     }
+    Test-Case 'TheoryDataRowのデータとして作る別の型のSkipは解除しない' {
+        $source = @'
+using Xunit;
+
+public class T
+{
+    public TheoryDataRow<Options> Row => new(new() { Skip = "[G 001] config" });
+
+    [Fact(Skip = "[G 002] test")]
+    public void A() {}
+}
+
+public sealed class Options
+{
+    public string? Skip { get; init; }
+}
+'@
+        $path = Write-Fixture 'a.cs' $source
+        $result = & $scriptPath -Path $caseRoot -Group G
+        Assert-Equal $result.Number 2
+        Assert-Equal ([IO.File]::ReadAllText($path)) ($source.Replace('[Fact(Skip = "[G 002] test")]', '[Fact]'))
+    }
     Test-Case 'WithSkipだけ解除しデータと他のメタデータを保つ' {
         $path = Write-Fixture 'a.cs' 'class T { object Data => new TheoryDataRow<int>(1).WithSkip("G 01: A").WithLabel("保持"); }'
         & $scriptPath -Path $caseRoot -Group G | Out-Null
