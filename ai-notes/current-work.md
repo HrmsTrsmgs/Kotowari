@@ -4,7 +4,9 @@
 
 ## .NET 10→11のクラウド計時の再開条件
 
-固定ペアは `6fc08f9` → `2c7bd11`、計測設定は `codex/dotnet-migration-benchmark` の `4127a7b`。初回の[実行](https://github.com/HrmsTrsmgs/Kotowari/actions/runs/45614610555)では .NET 10 側を1起動だけ計時した後、.NET 11 側で BenchmarkDotNet 0.15.8 が `GetRuntimeVersion not implemented for NotRecognized` を出して停止し、比較不成立。比較用の2版だけを同一の.NET 11対応BenchmarkDotNetで揃える案は未承認。この計時は [C#版の完成計画（Issue #10）](https://github.com/HrmsTrsmgs/Kotowari/issues/10) の着手条件ではない。
+固定ペアは `6fc08f9` → `2c7bd11`、計測設定は `codex/dotnet-migration-benchmark` の `4127a7b`。初回の[実行](https://github.com/HrmsTrsmgs/Kotowari/actions/runs/45614610555)では .NET 10 側を1起動だけ計時した後、.NET 11 側で BenchmarkDotNet 0.15.8 が `GetRuntimeVersion not implemented for NotRecognized` を出して停止し、比較不成立。この計時は [C#版の完成計画（Issue #10）](https://github.com/HrmsTrsmgs/Kotowari/issues/10) の着手条件には含まれない。
+
+**2026-12-03の再開方針。** 計測用プロジェクトの両版に同じ.NET 11対応の安定版を適用できるまで計時を保留する。候補の `0.16.0-preview.2` は.NET 11対応変更を含むが、プレリリースで、Perfolizerも `0.6.1` から `0.7.5` に変わるため現時点で採用しない。版・依存・ライセンスを確認して更新を了承された後、両版で生成された実行ファイルの実ランタイム、入力の全文消費と木、エクスポート項目を計時前に照合する。[.NET 11対応の変更](https://github.com/dotnet/BenchmarkDotNet/pull/2911)・[候補版の依存関係](https://www.nuget.org/packages/BenchmarkDotNet/0.16.0-preview.2)
 
 ## エッジケース削除時のカバレッジ照合（2026-11-28）
 
