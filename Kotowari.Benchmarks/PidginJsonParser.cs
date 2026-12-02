@@ -11,12 +11,11 @@ internal static class PidginJsonParser
     /// <summary>文字列とキーの開始・終了を区切る二重引用符。</summary>
     static readonly Parser<char, char> Quote = Pidgin.Parser.Char('"');
     /// <summary>引用符またはバックスラッシュを含まない文字列を読み、外側の引用符を除く。</summary>
-    static readonly Parser<char, string> String = Pidgin.Parser<char>.Token(c => c != '"' && c != '\\')
-        .ManyString()
-        .Between(Quote);
+    static readonly Parser<char, string> String =
+        Pidgin.Parser<char>.Token(BenchmarkJsonLexemes.IsStringCharacter).ManyString().Between(Quote);
     /// <summary>数字・符号・小数点・指数記号の1文字以上の並びを、数値に変換せず保持する。</summary>
-    static readonly Parser<char, string> Number = Pidgin.Parser<char>.Token(c => char.IsDigit(c) || c is '-' or '+' or '.' or 'e' or 'E')
-        .AtLeastOnceString();
+    static readonly Parser<char, string> Number =
+        Pidgin.Parser<char>.Token(BenchmarkJsonLexemes.IsNumberCharacter).AtLeastOnceString();
 
     /// <summary>文字列の内容を、型を区別できる比較用の葉ノードにする。</summary>
     static readonly Parser<char, BenchmarkJson> JsonString = String.Select<BenchmarkJson>(x => new BenchmarkJsonString(x));

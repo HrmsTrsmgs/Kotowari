@@ -13,11 +13,12 @@ internal static class SpracheJsonParser
     /// <summary>文字列とキーの開始・終了を区切る二重引用符。</summary>
     static readonly Sprache.Parser<char> Quote = Sprache.Parse.Char('"');
     /// <summary>引用符またはバックスラッシュを含まない文字列を読み、外側の引用符を除く。前後の空白はトークンの一部として読み捨てる。</summary>
-    static readonly Sprache.Parser<string> String = Sprache.Parse.Char(c => c != '"' && c != '\\', "string character")
-        .Many().Text().Contained(Quote, Quote).Token();
+    static readonly Sprache.Parser<string> String =
+        Sprache.Parse.Char(BenchmarkJsonLexemes.IsStringCharacter, "string character")
+            .Many().Text().Contained(Quote, Quote).Token();
     /// <summary>数字・符号・小数点・指数記号の1文字以上の並びを、数値に変換せず保持する。</summary>
-    static readonly Sprache.Parser<string> Number = Sprache.Parse.Char(c => char.IsDigit(c) || c is '-' or '+' or '.' or 'e' or 'E', "number")
-        .AtLeastOnce().Text().Token();
+    static readonly Sprache.Parser<string> Number =
+        Sprache.Parse.Char(BenchmarkJsonLexemes.IsNumberCharacter, "number").AtLeastOnce().Text().Token();
     /// <summary>文字列の内容を、型を区別できる比較用の葉ノードにする。</summary>
     static readonly Sprache.Parser<BenchmarkJson> JsonString = String.Select(x => (BenchmarkJson)new BenchmarkJsonString(x));
     /// <summary>取得した数値の字句をそのまま比較用の葉ノードにする。</summary>

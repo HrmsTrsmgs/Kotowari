@@ -15,3 +15,9 @@ if (-not ($validation.Output -cmatch '^Kotowari: FAILED - ')) {
 if (-not ($validation.Output -cmatch '^SpracheJsonPackage: FAILED - ')) {
     throw 'Expected --validate to report a SpracheJsonPackage failure when non-whitespace input remains.'
 }
+$missingRejections = @('Pidgin', 'Sprache', 'Superpower').Where({
+    -not ($validation.Output -cmatch "^$($_): FAILED - (?!System\.Text\.Json reference parsing failed\.)")
+})
+if ($missingRejections.Count -ne 0) {
+    throw "Expected these parsers to reject trailing input before reference comparison: $($missingRejections -join ', ')."
+}
