@@ -43,13 +43,9 @@ public class RepeatParserのテスト
     public void 固定二回の反復は末尾の同じ位置で空白パーサーを一度だけ呼びます()
     {
         var 呼び出し位置 = new List<int>();
-        var whiteSpace =
-            CallbackCharParser.RecordPositions(
-                呼び出し位置,
-                current => current == '_' ? (true, current, 1) : (false, current, 0));
         var tested =
             new RepeatParser<char>(new CharParser('a'), min: 2, max: 2)
-                .WithWhiteSpace(whiteSpace);
+                .WithWhiteSpace(下線の空白呼び出しを記録する(呼び出し位置));
 
         var result = tested.Parse(new Cursol("a_a!"));
 
@@ -57,6 +53,40 @@ public class RepeatParserのテスト
         result.Parsed.Should().Equal('a', 'a');
         result.Cursol.Index.Should().Be(3);
         呼び出し位置.Should().Equal(1, 2, 3);
+    }
+
+    /// <summary>最後の要素を含め、各要素のシーケンス内部と要素間の空白を読み飛ばします。</summary>
+    [Fact]
+    public void 複合要素を二回繰り返すと最後の要素の内部でも空白を読み飛ばします()
+    {
+        var item = SequenceParser.Create(new CharParser('a'), new CharParser('b'));
+        var tested =
+            new RepeatParser<(char, char)>(item, min: 2, max: 2)
+                .WithWhiteSpace(new CharParser('_'));
+
+        var result = tested.Parse(new Cursol("a_b_a_b!"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal(('a', 'b'), ('a', 'b'));
+        result.Cursol.Index.Should().Be(7);
+    }
+
+    /// <summary>要素自身の後置空白を使い、親の空白規則は反復全体の成功後にだけ呼びます。</summary>
+    [Fact]
+    public void 要素に後置空白を明示すると親の空白規則は反復全体の成功後にだけ呼ばれます()
+    {
+        var 親の空白の呼び出し位置 = new List<int>();
+        var item = new CharParser('a').WithWhiteSpace(new CharParser('-'));
+        var tested =
+            new RepeatParser<char>(item, min: 2, max: 2)
+                .WithWhiteSpace(下線の空白呼び出しを記録する(親の空白の呼び出し位置));
+
+        var result = tested.Parse(new Cursol("a-a-_!"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Equal('a', 'a');
+        result.Cursol.Index.Should().Be(5);
+        親の空白の呼び出し位置.Should().Equal(4, 5);
     }
 
     /// <summary>二回必要な反復が一回で途切れた場合、子が進んでいても反復の開始位置で失敗する。</summary>
@@ -189,6 +219,12 @@ public class RepeatParserのテスト
         result.Cursol.Should().Be(start.GoFoward(3));
         parser.呼び出し回数.Should().Be(1);
     }
+
+    /// <summary>下線を空白として読み、空白パーサーを呼んだ位置を記録します。</summary>
+    static CallbackCharParser 下線の空白呼び出しを記録する(List<int> 呼び出し位置)
+        => CallbackCharParser.RecordPositions(
+            呼び出し位置,
+            current => current == '_' ? (true, current, 1) : (false, current, 0));
 
     /// <summary>二文字を消費し、基底の反復では得られない値を返す派生パーサーです。</summary>
     sealed class FixedValuesRepeatParser() : RepeatParser<char>(new CharParser('a'), min: 2, max: 2)
