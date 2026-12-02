@@ -50,8 +50,9 @@ public class ZeroOrMoreParserのテスト
     public void 文字列で列の順序と終端位置を保ち再解析しても結果は変わりません(int length)
     {
         var text = RepetitionTestData.CyclicText(length);
-        var tested = new ZeroOrMoreParser<char>(
-            new OrParser<char>(new CharParser('a'), new CharParser('b'), new CharParser('あ')));
+        var tested =
+            new ZeroOrMoreParser<char>(
+                new OrParser<char>(new CharParser('a'), new CharParser('b'), new CharParser('あ')));
 
         var result = tested.Parse(new Cursol(text + "!"));
         tested.Parse(new Cursol(new string('b', length) + "!"));
@@ -72,8 +73,12 @@ public class ZeroOrMoreParserのテスト
         var result = tested.Parse(new Cursol(text + "!"));
         tested.Parse(new Cursol(new string('z', text.Length) + "!"));
 
-        result.Parsed.Should().Equal(from character in text select character.ToString());
-        result.Parsed.Should().Equal(from character in text select character.ToString());
+        result.Parsed.Should().Equal(
+            from character in text
+            select character.ToString());
+        result.Parsed.Should().Equal(
+            from character in text
+            select character.ToString());
     }
 
     /// <summary>長い反復の途中で投げた例外がそのまま伝わり、再利用時には全要素を読める。</summary>
@@ -82,10 +87,11 @@ public class ZeroOrMoreParserのテスト
     {
         var exception = new InvalidOperationException();
         var 例外を発生させる = true;
-        var child = CallbackCharParser.ThrowAt(
-            65,
-            () => 例外を発生させる ? exception : null,
-            current => (current == 'a', current, 1));
+        var child =
+            CallbackCharParser.ThrowAt(
+                65,
+                () => 例外を発生させる ? exception : null,
+                current => (current == 'a', current, 1));
         var tested = new ZeroOrMoreParser<char>(child);
         var text = new string('a', 100);
         Action parse = () => tested.Parse(new Cursol(text + "!"));
@@ -204,8 +210,9 @@ public class ZeroOrMoreParserのテスト
     public void シーケンス末尾の親空白設定でも派生反復パーサーの処理を使います()
     {
         var parser = new UpperCaseZeroOrMoreParser();
-        var tested = new SequenceParser<char, IEnumerable<char>>(new CharParser('!'), parser)
-            .WithWhiteSpace(new CharParser(' '));
+        var tested =
+            new SequenceParser<char, IEnumerable<char>>(new CharParser('!'), parser)
+                .WithWhiteSpace(new CharParser(' '));
 
         var result = tested.Parse(new Cursol("! aa"));
 

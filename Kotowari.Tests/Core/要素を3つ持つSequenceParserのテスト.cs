@@ -11,10 +11,11 @@ public class 要素を3つ持つSequenceParserのテスト
     [Fact]
     public void 間の子がnullで成功しても前後の値とともに保持します()
     {
-        var tested = SequenceParser.Create(
-            new CharParser('a'),
-            ParserConverter.Create<string?, char>(new CharParser('b'), _ => null),
-            new CharParser('c'));
+        var tested =
+            SequenceParser.Create(
+                new CharParser('a'),
+                ParserConverter.Create<string?, char>(new CharParser('b'), _ => null),
+                new CharParser('c'));
 
         var result = tested.Parse(new Cursol("abc!"));
 
@@ -63,15 +64,20 @@ public class 要素を3つ持つSequenceParserのテスト
     {
         var 呼び出し = new List<(int 順番, int 位置)>();
         var 子パーサー = SequenceTestData.FailingChildren(失敗箇所, 呼び出し, step: 1);
-        var tested = new SequenceParser<char, char, char>(
-            子パーサー(1), 子パーサー(2), 子パーサー(3));
+        var tested =
+            new SequenceParser<char, char, char>(
+                子パーサー(1),
+                子パーサー(2),
+                子パーサー(3));
         var start = new Cursol("_abc!").GoFoward(1);
 
         var result = tested.Parse(start);
 
         result.IsSuccess.Should().BeFalse();
         result.Cursol.Should().Be(start);
-        呼び出し.Should().Equal(from it in Enumerable.Range(1, 失敗箇所) select (it, it));
+        呼び出し.Should().Equal(
+            from it in Enumerable.Range(1, 失敗箇所)
+            select (it, it));
     }
 
     /// <summary>三つのうちどの子が例外を投げても同じ例外を伝え、それ以降の子を呼ばない。</summary>
@@ -85,8 +91,11 @@ public class 要素を3つ持つSequenceParserのテスト
         var exception = new InvalidOperationException();
         var 呼び出し = new List<int>();
         var 子パーサー = SequenceTestData.ThrowingChildren(例外箇所, exception, 呼び出し, step: 1);
-        var tested = new SequenceParser<char, char, char>(
-            子パーサー(1), 子パーサー(2), 子パーサー(3));
+        var tested =
+            new SequenceParser<char, char, char>(
+                子パーサー(1),
+                子パーサー(2),
+                子パーサー(3));
 
         var parse = () => tested.Parse(new Cursol("abc!"));
 

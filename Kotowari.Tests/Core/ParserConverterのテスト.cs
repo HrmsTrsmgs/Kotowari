@@ -11,9 +11,10 @@ public class ParserConverterのテスト
     [Fact]
     public void 子のnull成功値を変換関数に渡します()
     {
-        var tested = ParserConverter.Create<string, string?>(
-            ParserConverter.Create<string?, char>(new CharParser('a'), _ => null),
-            it => it is null ? "null" : it);
+        var tested =
+            ParserConverter.Create<string, string?>(
+                ParserConverter.Create<string?, char>(new CharParser('a'), _ => null),
+                it => it is null ? "null" : it);
 
         var result = tested.Parse(new Cursol("a!"));
 
@@ -56,11 +57,12 @@ public class ParserConverterのテスト
     {
         var parser = new IncrementingParserConverter();
         var getter呼び出し回数 = 0;
-        var tested = new ZeroOrMoreParser<int>(new RecursiveParser<int>(() =>
-        {
-            getter呼び出し回数++;
-            return parser;
-        }));
+        var tested =
+            new ZeroOrMoreParser<int>(new RecursiveParser<int>(() =>
+            {
+                getter呼び出し回数++;
+                return parser;
+            }));
 
         var result = tested.Parse(new Cursol("aa!"));
 

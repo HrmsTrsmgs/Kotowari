@@ -39,11 +39,13 @@ if (!rootTree.Bytes.AsSpan().SequenceEqual(publicTree.Bytes))
     throw new InvalidOperationException("Json.Parse and the root parser returned different trees.");
 
 var treeHash = Convert.ToHexString(SHA256.HashData(rootTree.Bytes));
-var output = JsonSerializer.Serialize(
-    new { Characters = text.Length, Consumed = consumed, Nodes = rootTree.Nodes, TreeHash = treeHash },
-    new JsonSerializerOptions { WriteIndented = true });
-var outputDirectory = Path.GetDirectoryName(resultPath)
-    ?? throw new InvalidOperationException("The result path has no parent directory.");
+var output =
+    JsonSerializer.Serialize(
+        new { Characters = text.Length, Consumed = consumed, Nodes = rootTree.Nodes, TreeHash = treeHash },
+        new JsonSerializerOptions { WriteIndented = true });
+var outputDirectory =
+    Path.GetDirectoryName(resultPath)
+        ?? throw new InvalidOperationException("The result path has no parent directory.");
 Directory.CreateDirectory(outputDirectory);
 using var outputWriter = new StreamWriter(File.Open(resultPath, FileMode.CreateNew, FileAccess.Write));
 outputWriter.WriteLine(output);
@@ -52,8 +54,9 @@ outputWriter.WriteLine(output);
 static Parser<JsonObject> GetRootParser()
 {
     const BindingFlags ParserFieldFlags = BindingFlags.Static | BindingFlags.NonPublic;
-    var field = typeof(Json).GetField("Document", ParserFieldFlags)
-        ?? typeof(Json).GetField("JObject", ParserFieldFlags);
+    var field =
+        typeof(Json).GetField("Document", ParserFieldFlags)
+            ?? typeof(Json).GetField("JObject", ParserFieldFlags);
     return field?.GetValue(null) as Parser<JsonObject>
         ?? throw new InvalidOperationException($"Kotowari root parser field '{field?.Name ?? "JObject"}' was not found.");
 }

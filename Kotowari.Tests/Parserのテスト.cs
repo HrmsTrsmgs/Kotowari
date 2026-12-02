@@ -60,8 +60,9 @@ public class Parserのテスト
     [Fact]
     public void 子と後置空白がnullで成功しても子の値と空白の消費を保ちます()
     {
-        var tested = ParserConverter.Create<string?, char>(new CharParser('a'), _ => null)
-            .WithWhiteSpace(ParserConverter.Create<string?, char>(new CharParser('_'), _ => null));
+        var tested =
+            ParserConverter.Create<string?, char>(new CharParser('a'), _ => null)
+                .WithWhiteSpace(ParserConverter.Create<string?, char>(new CharParser('_'), _ => null));
 
         var result = tested.Parse(new Cursol("a__!"));
 
@@ -74,10 +75,11 @@ public class Parserのテスト
     [Fact]
     public void 親に指定した空白規則を未指定の子が引き継ぎます()
     {
-        var tested = SequenceParser.Create(
-            new WordParser("public"),
-            new WordParser("static"))
-            .WithWhiteSpace(new CharParser('_'));
+        var tested =
+            SequenceParser.Create(
+                new WordParser("public"),
+                new WordParser("static"))
+                .WithWhiteSpace(new CharParser('_'));
 
         var result = tested.Parse(new Cursol("public__static_!"));
 
@@ -344,12 +346,13 @@ public class Parserのテスト
     public void 子が入力を消費して失敗したら後置空白は読みません()
     {
         var 空白の呼び出し回数 = 0;
-        var tested = new CallbackCharParser((_, _) => (false, '?', 1))
-            .WithWhiteSpace(new CallbackCharParser((current, _) =>
-            {
-                ++空白の呼び出し回数;
-                return (current == '_', current, 1);
-            }));
+        var tested =
+            new CallbackCharParser((_, _) => (false, '?', 1))
+                .WithWhiteSpace(new CallbackCharParser((current, _) =>
+                {
+                    ++空白の呼び出し回数;
+                    return (current == '_', current, 1);
+                }));
 
         var result = tested.Parse(new Cursol("あ_!"));
 
@@ -425,16 +428,46 @@ public class Parserのテスト
                 new SequenceParser<char, char, char, char, char, (char, char)>(child, child, child, child, child, last)),
             7 => Observe(
                 new SequenceParser<char, char, char, char, char, char, (char, char)>(
-                    child, child, child, child, child, child, last)),
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    last)),
             8 => Observe(
                 new SequenceParser<char, char, char, char, char, char, char, (char, char)>(
-                    child, child, child, child, child, child, child, last)),
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    last)),
             9 => Observe(
                 new SequenceParser<char, char, char, char, char, char, char, char, (char, char)>(
-                    child, child, child, child, child, child, child, child, last)),
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    last)),
             10 => Observe(
                 new SequenceParser<char, char, char, char, char, char, char, char, char, (char, char)>(
-                    child, child, child, child, child, child, child, child, child, last)),
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    child,
+                    last)),
             _ => throw new ArgumentOutOfRangeException(nameof(count))
         };
 
@@ -486,10 +519,12 @@ public class Parserのテスト
     [Fact]
     public void 入れ子の未指定の子は最も近い親の空白規則を引き継ぎます()
     {
-        var nested = SequenceParser.Create(new WordParser("public"), new WordParser("static"))
-            .WithWhiteSpace(new CharParser('_'));
-        var tested = SequenceParser.Create(nested, new WordParser("int"))
-            .WithWhiteSpace(new CharParser('-'));
+        var nested =
+            SequenceParser.Create(new WordParser("public"), new WordParser("static"))
+                .WithWhiteSpace(new CharParser('_'));
+        var tested =
+            SequenceParser.Create(nested, new WordParser("int"))
+                .WithWhiteSpace(new CharParser('-'));
 
         var result = tested.Parse(new Cursol("public_static_int-!"));
 
@@ -556,9 +591,10 @@ public class Parserのテスト
     [Fact]
     public void 組み合わせたパーサーの空白規則の再指定は子にも後の規則を使います()
     {
-        var tested = SequenceParser.Create(new WordParser("public"), new WordParser("static"))
-            .WithWhiteSpace(new CharParser('_'))
-            .WithWhiteSpace(new CharParser('-'));
+        var tested =
+            SequenceParser.Create(new WordParser("public"), new WordParser("static"))
+                .WithWhiteSpace(new CharParser('_'))
+                .WithWhiteSpace(new CharParser('-'));
 
         var result = tested.Parse(new Cursol("public-static-!"));
 
@@ -572,17 +608,19 @@ public class Parserのテスト
     public void 共有する子を異なる空白規則の親で再利用しても他の利用箇所を変えません()
     {
         var shared = new WordParser("public");
-        var underscores = SequenceParser.Create(shared, new WordParser("static"))
-            .WithWhiteSpace(new CharParser('_'));
-        var hyphens = SequenceParser.Create(shared, new WordParser("static"))
-            .WithWhiteSpace(new CharParser('-'));
+        var underscores =
+            SequenceParser.Create(shared, new WordParser("static"))
+                .WithWhiteSpace(new CharParser('_'));
+        var hyphens =
+            SequenceParser.Create(shared, new WordParser("static"))
+                .WithWhiteSpace(new CharParser('-'));
 
         ParseResult<(string, string)>[] parentResults =
-        [
-            underscores.Parse(new Cursol("public_static_!")),
-            hyphens.Parse(new Cursol("public-static-!")),
-            underscores.Parse(new Cursol("public_static_!"))
-        ];
+            [
+                underscores.Parse(new Cursol("public_static_!")),
+                hyphens.Parse(new Cursol("public-static-!")),
+                underscores.Parse(new Cursol("public_static_!"))
+            ];
         var original = shared.Parse(new Cursol("public_!"));
 
         parentResults.Should().AllSatisfy(result =>

@@ -42,9 +42,11 @@ public class RepeatParserのテスト
     [Fact]
     public void 最小回数に届かなければ失敗して反復の開始位置に戻ります()
     {
-        var tested = new RepeatParser<char>(
-            new CallbackCharParser((current, _) => (current == 'a', current, 1)),
-            min: 2, max: 3);
+        var tested =
+            new RepeatParser<char>(
+                new CallbackCharParser((current, _) => (current == 'a', current, 1)),
+                min: 2,
+                max: 3);
         var start = new Cursol("#a!b").GoFoward(1);
 
         var result = tested.Parse(start);
@@ -76,11 +78,12 @@ public class RepeatParserのテスト
     public void 固定零回は子を呼ばず空の列で成功して開始位置を返します()
     {
         var 呼び出し回数 = 0;
-        var parser = new CallbackCharParser((current, _) =>
-        {
-            呼び出し回数++;
-            return (current == 'a', current, 1);
-        });
+        var parser =
+            new CallbackCharParser((current, _) =>
+            {
+                呼び出し回数++;
+                return (current == 'a', current, 1);
+            });
         var tested = new RepeatParser<char>(parser, min: 0, max: 0);
         var start = new Cursol("#a!").GoFoward(1);
 
@@ -96,9 +99,11 @@ public class RepeatParserのテスト
     [Fact]
     public void 上限なしは最小回数を超えて成功値を順に集め子が失敗した位置を返します()
     {
-        var tested = new RepeatParser<char>(
-            new CallbackCharParser((current, _) => (char.IsLetter(current), current, 1)),
-            min: 2, max: null);
+        var tested =
+            new RepeatParser<char>(
+                new CallbackCharParser((current, _) => (char.IsLetter(current), current, 1)),
+                min: 2,
+                max: null);
 
         var result = tested.Parse(new Cursol("abc!x"));
 
@@ -124,9 +129,11 @@ public class RepeatParserのテスト
     [Fact]
     public void 固定一回でも子が入力を消費せず成功したら例外を投げます()
     {
-        var tested = new RepeatParser<char>(
-            new CallbackCharParser((current, _) => (true, current, 0)),
-            min: 1, max: 1);
+        var tested =
+            new RepeatParser<char>(
+                new CallbackCharParser((current, _) => (true, current, 0)),
+                min: 1,
+                max: 1);
 
         var parse = () => tested.Parse(new Cursol("a"));
 

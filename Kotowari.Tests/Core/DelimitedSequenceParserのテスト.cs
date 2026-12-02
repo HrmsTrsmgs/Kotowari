@@ -17,9 +17,10 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 要素と区切りのnull成功値を失敗と区別します()
     {
-        var tested = new DelimitedSequenceParser<string?, string?>(
-            RepetitionTestData.NullableLetters(nullFor: 'a'),
-            ParserConverter.Create<string?, char>(new CharParser(','), _ => null));
+        var tested =
+            new DelimitedSequenceParser<string?, string?>(
+                RepetitionTestData.NullableLetters(nullFor: 'a'),
+                ParserConverter.Create<string?, char>(new CharParser(','), _ => null));
 
         var result = tested.Parse(new Cursol("a,b!"));
 
@@ -32,9 +33,10 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 要素と区切りの一巡で入力を消費せず成功したら例外を投げます()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CallbackCharParser((_, _) => (true, 'a', 0)),
-            CallbackCharParser.SucceedWithoutConsumingOnce(','));
+        var tested =
+            new DelimitedSequenceParser<char, char>(
+                new CallbackCharParser((_, _) => (true, 'a', 0)),
+                CallbackCharParser.SucceedWithoutConsumingOnce(','));
         var parse = () => tested.Parse(new Cursol("a"));
 
         parse.Should().Throw<InvalidOperationException>();
@@ -44,9 +46,10 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 要素が空でも区切りが入力を消費すれば反復を続けます()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CallbackCharParser((_, _) => (true, 'a', 0)),
-            new CharParser(','));
+        var tested =
+            new DelimitedSequenceParser<char, char>(
+                new CallbackCharParser((_, _) => (true, 'a', 0)),
+                new CharParser(','));
 
         var result = tested.Parse(new Cursol(",!"));
 
@@ -59,9 +62,10 @@ public class DelimitedSequenceParserのテスト
     [Fact]
     public void 区切りが空でも要素が入力を消費すれば反復を続けます()
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CharParser('a'),
-            new CallbackCharParser((_, _) => (true, ',', 0)));
+        var tested =
+            new DelimitedSequenceParser<char, char>(
+                new CharParser('a'),
+                new CallbackCharParser((_, _) => (true, ',', 0)));
 
         var result = tested.Parse(new Cursol("aa!"));
 
@@ -81,11 +85,14 @@ public class DelimitedSequenceParserのテスト
     [InlineData(65)]
     public void 参照型の列の順序と終端位置を保ち再解析後も繰り返し列挙できます(int length)
     {
-        var values = from character in RepetitionTestData.CyclicText(length) select character.ToString();
+        var values =
+            from character in RepetitionTestData.CyclicText(length)
+            select character.ToString();
         var text = string.Join(",", values);
-        var tested = new DelimitedSequenceParser<string, char>(
-            RepetitionTestData.LettersAsStrings(),
-            new CharParser(','));
+        var tested =
+            new DelimitedSequenceParser<string, char>(
+                RepetitionTestData.LettersAsStrings(),
+                new CharParser(','));
 
         var result = tested.Parse(new Cursol(text + ",!"));
         result.Parsed.Should().Equal(values);
@@ -104,9 +111,10 @@ public class DelimitedSequenceParserのテスト
     [InlineData("a!")]
     public void 要素や区切り子が消費して失敗しても最後の要素の直後を返します(string input)
     {
-        var tested = new DelimitedSequenceParser<char, char>(
-            new CallbackCharParser((current, _) => (current == 'a', 'A', 1)),
-            new CallbackCharParser((current, _) => (current == ',', current, 1)));
+        var tested =
+            new DelimitedSequenceParser<char, char>(
+                new CallbackCharParser((current, _) => (current == 'a', 'A', 1)),
+                new CallbackCharParser((current, _) => (current == ',', current, 1)));
 
         var result = tested.Parse(new Cursol(input));
 
@@ -121,13 +129,15 @@ public class DelimitedSequenceParserのテスト
     {
         var exception = new InvalidOperationException();
         var 例外を発生させる = true;
-        var child = CallbackCharParser.ThrowAt(
-            128,
-            () => 例外を発生させる ? exception : null,
-            current => (current == 'a', current, 1));
-        var tested = new DelimitedSequenceParser<char, char>(
-            child,
-            new CharParser(','));
+        var child =
+            CallbackCharParser.ThrowAt(
+                128,
+                () => 例外を発生させる ? exception : null,
+                current => (current == 'a', current, 1));
+        var tested =
+            new DelimitedSequenceParser<char, char>(
+                child,
+                new CharParser(','));
         var text = string.Join(",", Enumerable.Repeat("a", 65));
         var parse = () => tested.Parse(new Cursol(text + "!"));
 

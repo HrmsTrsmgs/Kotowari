@@ -11,8 +11,10 @@ public class DebugParserのテスト
     [Fact]
     public void 子のnull成功値を返します()
     {
-        var tested = new DebugParser<string?>(
-            ParserConverter.Create<string?, char>(new CharParser('a'), _ => null), () => { });
+        var tested =
+            new DebugParser<string?>(
+                ParserConverter.Create<string?, char>(new CharParser('a'), _ => null),
+                () => { });
 
         var result = tested.Parse(new Cursol("a!"));
 
@@ -54,11 +56,12 @@ public class DebugParserのテスト
     public void コールバックは解析時に子より先に一度だけ実行します()
     {
         var calls = new List<string>();
-        var child = new CallbackCharParser((current, _) =>
-        {
-            calls.Add("子");
-            return (false, current, 0);
-        });
+        var child =
+            new CallbackCharParser((current, _) =>
+            {
+                calls.Add("子");
+                return (false, current, 0);
+            });
         var tested = new DebugParser<char>(child, () => calls.Add("コールバック"));
 
         calls.Should().BeEmpty();

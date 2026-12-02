@@ -21,9 +21,10 @@ internal sealed class StackBufferWordParser(string word, bool ignoreCase, Parser
     protected override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out string parsed)
     {
         var current = SkipWhiteSpace(start);
-        Span<char> returnValue = Parsers.Length <= StackBufferLimit
-            ? stackalloc char[Parsers.Length]
-            : new char[Parsers.Length];
+        Span<char> returnValue =
+            Parsers.Length <= StackBufferLimit
+                ? stackalloc char[Parsers.Length]
+                : new char[Parsers.Length];
         var index = 0;
         foreach (var parser in Parsers)
         {

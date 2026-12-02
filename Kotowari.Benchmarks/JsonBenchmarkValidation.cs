@@ -21,13 +21,15 @@ internal static class JsonBenchmarkValidation
         // 先に失敗した方式があっても、残りの方式をすべて実行して報告する。
         allSucceeded &= ReportComparison(nameof(benchmarks.Pidgin), benchmarks.Pidgin);
         allSucceeded &= ReportComparison(nameof(benchmarks.Sprache), benchmarks.Sprache);
-        allSucceeded &= Report(
-            nameof(benchmarks.SpracheJsonPackage),
-            () => CountFullyConsumed(benchmarks.SpracheJsonPackage, () => SprachePackageConsumedInput(input)));
+        allSucceeded &=
+            Report(
+                nameof(benchmarks.SpracheJsonPackage),
+                () => CountFullyConsumed(benchmarks.SpracheJsonPackage, () => SprachePackageConsumedInput(input)));
         allSucceeded &= ReportComparison(nameof(benchmarks.Superpower), benchmarks.Superpower);
-        allSucceeded &= Report(
-            nameof(benchmarks.SystemTextJson),
-            () => reference.Failure is null ? CountNodes(reference.Root) : throw reference.Failure);
+        allSucceeded &=
+            Report(
+                nameof(benchmarks.SystemTextJson),
+                () => reference.Failure is null ? CountNodes(reference.Root) : throw reference.Failure);
         return allSucceeded;
 
         bool ReportComparison(string name, Func<object> parse)
@@ -104,9 +106,10 @@ internal static class JsonBenchmarkValidation
     static bool SprachePackageConsumedInput(string input)
     {
         // 固定版では初期化済みのこのフィールドからしかルートパーサーを取得できない。
-        var parserField = typeof(SpracheJSON.JSON).Assembly.GetType("SpracheJSON.JSONParser")?
-            .GetField("JObject", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("SpracheJSON root parser field was not found.");
+        var parserField =
+            typeof(SpracheJSON.JSON).Assembly.GetType("SpracheJSON.JSONParser")?
+                .GetField("JObject", BindingFlags.Static | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("SpracheJSON root parser field was not found.");
         if (parserField.FieldType != typeof(Sprache.Parser<SpracheJSON.IJSONValue>))
         {
             throw new InvalidOperationException("SpracheJSON root parser field has an unexpected type.");

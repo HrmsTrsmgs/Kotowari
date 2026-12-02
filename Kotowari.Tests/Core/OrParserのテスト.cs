@@ -17,9 +17,10 @@ public class OrParserのテスト
     [Fact]
     public void 一つ目の要素がnullで成功したら失敗と区別してその値を返します()
     {
-        var tested = new OrParser<string?>(
-            ParserConverter.Create<string?, string>(new WordParser("abc"), _ => null),
-            ParserConverter.Create<string?, string>(new WordParser("abc"), _ => "fallback"));
+        var tested =
+            new OrParser<string?>(
+                ParserConverter.Create<string?, string>(new WordParser("abc"), _ => null),
+                ParserConverter.Create<string?, string>(new WordParser("abc"), _ => "fallback"));
 
         var result = tested.Parse(new Cursol("abc!"));
 
@@ -43,9 +44,10 @@ public class OrParserのテスト
     public void 一つ目の要素のパースに成功したら後続候補を試さず一つ目の要素を返します(bool withWhiteSpace)
     {
         var secondWasTried = false;
-        var choice = new OrParser<string>(
-            new WordParser("abc"),
-            new DebugParser<string>(new WordParser("ab"), () => secondWasTried = true));
+        var choice =
+            new OrParser<string>(
+                new WordParser("abc"),
+                new DebugParser<string>(new WordParser("ab"), () => secondWasTried = true));
         var tested = withWhiteSpace ? choice.WithWhiteSpace(new CharParser(' ')) : choice;
 
         tested.Parse(new Cursol("abc")).Parsed.Should().Be("abc");
@@ -151,11 +153,13 @@ public class OrParserのテスト
     public void 選択候補の末尾で空白規則を一度だけ適用します()
     {
         var calls = new List<int>();
-        var whiteSpace = CallbackCharParser.RecordPositions(
-            calls,
-            current => current == ' ' ? (true, current, 1) : (false, current, 0));
-        var tested = new OrParser<(char, char)>(SequenceParser.Create(new CharParser('a'), new CharParser('b')))
-            .WithWhiteSpace(whiteSpace);
+        var whiteSpace =
+            CallbackCharParser.RecordPositions(
+                calls,
+                current => current == ' ' ? (true, current, 1) : (false, current, 0));
+        var tested =
+            new OrParser<(char, char)>(SequenceParser.Create(new CharParser('a'), new CharParser('b')))
+                .WithWhiteSpace(whiteSpace);
 
         var result = tested.Parse(new Cursol("a b"));
 
@@ -181,9 +185,10 @@ public class OrParserのテスト
     [Fact]
     public void すべての候補が消費して失敗したら元の文書の開始位置を返します()
     {
-        var tested = new OrParser<char>(
-            new CallbackCharParser((current, _) => (false, current, 1)),
-            new ConsumingFailureCharParser());
+        var tested =
+            new OrParser<char>(
+                new CallbackCharParser((current, _) => (false, current, 1)),
+                new ConsumingFailureCharParser());
         var start = new Cursol("_abc!").GoFoward(1);
 
         var result = tested.Parse(start);
@@ -196,9 +201,10 @@ public class OrParserのテスト
     [Fact]
     public void 文字列入力でシーケンスの途中失敗後も次の候補を開始位置から読めます()
     {
-        var tested = new OrParser<(char, char)>(
-            SequenceParser.Create(new CharParser('あ'), new CharParser('x')),
-            SequenceParser.Create(new CharParser('あ'), new CharParser('é')));
+        var tested =
+            new OrParser<(char, char)>(
+                SequenceParser.Create(new CharParser('あ'), new CharParser('x')),
+                SequenceParser.Create(new CharParser('あ'), new CharParser('é')));
         var start = new Cursol("前あéb").GoFoward(1);
 
         var result = tested.Parse(start);
@@ -212,9 +218,10 @@ public class OrParserのテスト
     [Fact]
     public void 文字列入力で全シーケンスが途中失敗すると元の文書と開始位置を返します()
     {
-        var tested = new OrParser<(char, char)>(
-            SequenceParser.Create(new CharParser('あ'), new CharParser('x')),
-            SequenceParser.Create(new CharParser('あ'), new CharParser('é')));
+        var tested =
+            new OrParser<(char, char)>(
+                SequenceParser.Create(new CharParser('あ'), new CharParser('x')),
+                SequenceParser.Create(new CharParser('あ'), new CharParser('é')));
         var start = new Cursol("前あいb").GoFoward(1);
 
         var result = tested.Parse(start);

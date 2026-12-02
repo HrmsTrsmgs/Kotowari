@@ -115,8 +115,9 @@ public class CharParserのテスト
     public void 組み合わせから呼んでも派生文字パーサーの処理と基底実装を使います()
     {
         var parser = new UpperCaseCharParser();
-        var tested = new ZeroOrMoreParser<char>(
-            new OrParser<char>(parser, new CharParser('b')));
+        var tested =
+            new ZeroOrMoreParser<char>(
+                new OrParser<char>(parser, new CharParser('b')));
 
         var result = tested.Parse(new Cursol("ab!"));
 

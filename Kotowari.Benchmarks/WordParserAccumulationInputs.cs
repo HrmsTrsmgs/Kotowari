@@ -17,22 +17,23 @@ internal static class WordParserAccumulationInputs
     /// <returns>照合する語、後続のコンマを含む入力、期待する成否。</returns>
     internal static (string Word, string Text, bool Succeeds) Get(WordParserAccumulationCase @case)
     {
-        var (word, candidate, succeeds) = @case switch
-        {
-            WordParserAccumulationCase.False5Success => Success(FalseWord),
-            WordParserAccumulationCase.False5FirstFailure => FirstFailure(FalseWord),
-            WordParserAccumulationCase.False5LastFailure => LastFailure(FalseWord),
-            WordParserAccumulationCase.True4Success => Success(TrueWord),
-            WordParserAccumulationCase.True4FirstFailure => FirstFailure(TrueWord),
-            WordParserAccumulationCase.True4LastFailure => LastFailure(TrueWord),
-            WordParserAccumulationCase.Long32Success => Success(Long32),
-            WordParserAccumulationCase.Long32FirstFailure => FirstFailure(Long32),
-            WordParserAccumulationCase.Long32LastFailure => LastFailure(Long32),
-            WordParserAccumulationCase.Long128Success => Success(Long128),
-            WordParserAccumulationCase.Long128FirstFailure => FirstFailure(Long128),
-            WordParserAccumulationCase.Long128LastFailure => LastFailure(Long128),
-            _ => throw new ArgumentOutOfRangeException(nameof(@case))
-        };
+        var (word, candidate, succeeds) =
+            @case switch
+            {
+                WordParserAccumulationCase.False5Success => Success(FalseWord),
+                WordParserAccumulationCase.False5FirstFailure => FirstFailure(FalseWord),
+                WordParserAccumulationCase.False5LastFailure => LastFailure(FalseWord),
+                WordParserAccumulationCase.True4Success => Success(TrueWord),
+                WordParserAccumulationCase.True4FirstFailure => FirstFailure(TrueWord),
+                WordParserAccumulationCase.True4LastFailure => LastFailure(TrueWord),
+                WordParserAccumulationCase.Long32Success => Success(Long32),
+                WordParserAccumulationCase.Long32FirstFailure => FirstFailure(Long32),
+                WordParserAccumulationCase.Long32LastFailure => LastFailure(Long32),
+                WordParserAccumulationCase.Long128Success => Success(Long128),
+                WordParserAccumulationCase.Long128FirstFailure => FirstFailure(Long128),
+                WordParserAccumulationCase.Long128LastFailure => LastFailure(Long128),
+                _ => throw new ArgumentOutOfRangeException(nameof(@case))
+            };
         return (word, candidate + ",", succeeds);
     }
 

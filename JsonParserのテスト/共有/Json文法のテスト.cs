@@ -144,34 +144,38 @@ public class Json文法のテスト
 
         var tested = Json.Parse(text);
 
-        tested.Should().BeEquivalentTo(new JsonObject
-        {
-            Pairs =
+        tested.Should().BeEquivalentTo(
+            new JsonObject
             {
-                ["ascii"] = new JsonLiteral("plain", LiteralType.String),
-                ["名前"] = new JsonLiteral("éあ", LiteralType.String),
-                ["nested"] = new JsonObject
+                Pairs =
                 {
-                    Pairs =
-                    {
-                        ["values"] = new JsonArray
+                    ["ascii"] = new JsonLiteral("plain", LiteralType.String),
+                    ["名前"] = new JsonLiteral("éあ", LiteralType.String),
+                    ["nested"] =
+                        new JsonObject
                         {
-                            Elements =
-                            [
-                                new JsonLiteral("12", LiteralType.Number),
-                                new JsonLiteral("true", LiteralType.Boolean),
-                                new JsonLiteral("false", LiteralType.Boolean),
-                                リテラル(null, LiteralType.Null),
-                                new JsonObject
-                                {
-                                    Pairs = { ["文字"] = new JsonLiteral("中", LiteralType.String) }
-                                }
-                            ]
+                            Pairs =
+                            {
+                                ["values"] =
+                                    new JsonArray
+                                    {
+                                        Elements =
+                                            [
+                                                new JsonLiteral("12", LiteralType.Number),
+                                                new JsonLiteral("true", LiteralType.Boolean),
+                                                new JsonLiteral("false", LiteralType.Boolean),
+                                                リテラル(null, LiteralType.Null),
+                                                new JsonObject
+                                                {
+                                                    Pairs = { ["文字"] = new JsonLiteral("中", LiteralType.String) }
+                                                }
+                                            ]
+                                    }
+                            }
                         }
-                    }
                 }
-            }
-        }, it => it.PreferringRuntimeMemberTypes().WithStrictOrdering());
+            },
+            it => it.PreferringRuntimeMemberTypes().WithStrictOrdering());
     }
 
     /// <summary>数値は手前の空白を除き、欠けている数字を補わず入力時の綴りを保持する。</summary>
@@ -244,8 +248,9 @@ public class Json文法のテスト
     [Fact]
     public void キーの内部空白を保持します()
     {
-        var tested = Json.Parse("""{" a b ":1}""")[" a b "]
-            .Should().BeOfType<JsonLiteral>().Which;
+        var tested =
+            Json.Parse("""{" a b ":1}""")[" a b "]
+                .Should().BeOfType<JsonLiteral>().Which;
 
         tested.Value.Should().Be("1");
     }
@@ -420,14 +425,15 @@ public class Json文法のテスト
     public void 四種類の空白が混在しても構造と値を読み込みます()
     {
         const string whitespace = " \t\r\n";
-        var text = $$"""
-            {{whitespace}}{
-                {{whitespace}}"a"{{whitespace}}:{{whitespace}}[
-                    {{whitespace}}"b"{{whitespace}},{{whitespace}}12{{whitespace}},
-                    {{whitespace}}true{{whitespace}},{{whitespace}}null{{whitespace}}
-                ]{{whitespace}}
-            }
-            """;
+        var text =
+            $$"""
+                {{whitespace}}{
+                    {{whitespace}}"a"{{whitespace}}:{{whitespace}}[
+                        {{whitespace}}"b"{{whitespace}},{{whitespace}}12{{whitespace}},
+                        {{whitespace}}true{{whitespace}},{{whitespace}}null{{whitespace}}
+                    ]{{whitespace}}
+                }
+                """;
         var expected =
             new JsonObject
             {

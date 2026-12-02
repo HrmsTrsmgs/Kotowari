@@ -17,8 +17,9 @@ public class OptionalParserのテスト
     [Fact]
     public void 子のnull成功値は不在と区別して保持します()
     {
-        var tested = OptionalParser.Create(
-            ParserConverter.Create<string?, char>(new CharParser('a'), _ => null));
+        var tested =
+            OptionalParser.Create(
+                ParserConverter.Create<string?, char>(new CharParser('a'), _ => null));
 
         var present = tested.Parse(new Cursol("a!"));
         var withoutValue = new Cursol("!");

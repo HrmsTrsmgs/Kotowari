@@ -50,11 +50,15 @@ public class OneOrMoreParserのテスト
         var tested = new OneOrMoreParser<string>(RepetitionTestData.LettersAsStrings());
 
         var result = tested.Parse(new Cursol(text + "!"));
-        result.Parsed.Should().Equal(from character in text select character.ToString());
+        result.Parsed.Should().Equal(
+            from character in text
+            select character.ToString());
         tested.Parse(new Cursol(new string('z', length) + "!"));
 
         result.IsSuccess.Should().BeTrue();
-        result.Parsed.Should().Equal(from character in text select character.ToString());
+        result.Parsed.Should().Equal(
+            from character in text
+            select character.ToString());
         result.Cursol.Index.Should().Be(text.Length);
         result.Cursol.Current.Should().Be('!');
     }
@@ -97,10 +101,11 @@ public class OneOrMoreParserのテスト
     {
         var exception = new InvalidOperationException();
         var 例外を発生させる = true;
-        var child = CallbackCharParser.ThrowAt(
-            64,
-            () => 例外を発生させる ? exception : null,
-            current => (current == 'a', current, 1));
+        var child =
+            CallbackCharParser.ThrowAt(
+                64,
+                () => 例外を発生させる ? exception : null,
+                current => (current == 'a', current, 1));
         var tested = new OneOrMoreParser<char>(child);
         var text = new string('a', 65);
         var parse = () => tested.Parse(new Cursol(text + "!"));

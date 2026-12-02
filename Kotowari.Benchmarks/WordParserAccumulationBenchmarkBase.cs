@@ -23,8 +23,9 @@ public abstract class WordParserAccumulationBenchmarkBase
         var (word, text, succeeds) = WordParserAccumulationInputs.Get(Case);
         this.text = text;
         var cursol = new Cursol(text);
-        parsers = [.. Enum.GetValues<WordParserAccumulationStrategy>()
-            .Select(it => WordParserAccumulationCandidates.Create(it, word, true))];
+        parsers =
+            [.. Enum.GetValues<WordParserAccumulationStrategy>()
+                .Select(it => WordParserAccumulationCandidates.Create(it, word, true))];
 
         var expected = succeeds ? cursol.GoFoward(word.Length) : cursol;
         foreach (var parser in parsers)

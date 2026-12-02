@@ -11,9 +11,10 @@ public class 要素を2つ持つSequenceParserのテスト
     [Fact]
     public void 二つの子のnull成功値を保持します()
     {
-        var tested = SequenceParser.Create(
-            ParserConverter.Create<string?, char>(new CharParser('a'), _ => null),
-            ParserConverter.Create<int?, char>(new CharParser('b'), _ => null));
+        var tested =
+            SequenceParser.Create(
+                ParserConverter.Create<string?, char>(new CharParser('a'), _ => null),
+                ParserConverter.Create<int?, char>(new CharParser('b'), _ => null));
 
         var result = tested.Parse(new Cursol("ab!"));
 
@@ -87,7 +88,9 @@ public class 要素を2つ持つSequenceParserのテスト
 
         result.IsSuccess.Should().BeFalse();
         result.Cursol.Should().Be(start);
-        呼び出し.Should().Equal(from it in Enumerable.Range(1, 失敗箇所) select (it, it));
+        呼び出し.Should().Equal(
+            from it in Enumerable.Range(1, 失敗箇所)
+            select (it, it));
     }
 
     /// <summary>最初または二番目の子が投げた例外をそのまま伝え、それ以降の子には到達しない。</summary>

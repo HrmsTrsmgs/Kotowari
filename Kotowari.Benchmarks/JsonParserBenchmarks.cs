@@ -16,8 +16,9 @@ public class JsonParserBenchmarks
     /// <exception cref="IOException">測定入力を読み込めない場合。</exception>
     [GlobalSetup]
     public void Setup()
-        => json = File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "Data", "test.json"));
+        => json =
+            File.ReadAllText(
+                Path.Combine(AppContext.BaseDirectory, "Data", "test.json"));
 
     /// <summary>計時に使う入力を読み込み、6方式の結果を計時外で個別に検証して報告します。</summary>
     /// <returns>すべての方式がそれぞれの検証に通った場合はtrue。</returns>
