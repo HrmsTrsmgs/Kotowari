@@ -141,6 +141,33 @@ try {
         & $scriptPath -Path $caseRoot -Group G | Out-Null
         Assert-Equal ([IO.File]::ReadAllText($path)) 'class T { object Data => new TheoryDataRow<int>(1).WithLabel("保持"); }'
     }
+    Test-Case 'TheoryDataRowから別の型を返す呼び出しのWithSkipは解除しない' {
+        $source = @'
+using Xunit;
+
+public class T
+{
+    private Options Config => new TheoryDataRow<int>(1).AsOptions().WithSkip("[G 001] config");
+
+    [Fact(Skip = "[G 002] test")]
+    public void A() {}
+}
+
+internal static class TheoryDataRowExtensions
+{
+    public static Options AsOptions(this TheoryDataRow<int> row) => new();
+}
+
+internal sealed record Options(string? Skip = null)
+{
+    public Options WithSkip(string reason) => new(reason);
+}
+'@
+        $path = Write-Fixture 'a.cs' $source
+        $result = & $scriptPath -Path $caseRoot -Group G
+        Assert-Equal $result.Number 2
+        Assert-Equal ([IO.File]::ReadAllText($path)) ($source.Replace('[Fact(Skip = "[G 002] test")]', '[Fact]'))
+    }
     Test-Case '文字列・コメント内とテスト以外のSkipは変更しない' {
         $source = @'
 class T {

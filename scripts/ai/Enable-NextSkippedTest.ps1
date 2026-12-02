@@ -141,12 +141,7 @@ $candidates = @(
                 $node.Expression -is [Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax] -and
                 $node.Expression.Name.Identifier.ValueText -eq 'WithSkip') {
                 $receiver = $node.Expression.Expression
-                $creation = $receiver
-                while ($creation -is [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax] -and
-                    $creation.Expression -is [Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax]) {
-                    $creation = $creation.Expression.Expression
-                }
-                if (-not (Test-TheoryDataRow $creation)) { continue }
+                if (-not (Test-TheoryDataRow $receiver)) { continue }
                 if ($node.ArgumentList.Arguments.Count -ne 1) { throw "WithSkipの引数を確認してください: $file" }
                 if ($node.ArgumentList.Arguments[0].Expression.ToString() -eq 'null') { continue }
                 $reason = Get-LiteralReason $node.ArgumentList.Arguments[0].Expression
