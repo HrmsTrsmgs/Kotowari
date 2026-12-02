@@ -29,9 +29,9 @@
 * CPU: Intel Core i7-13700H。OS: Windows 11 10.0.26200.9711 / 25H2。SDK 10.0.401、.NET 10.0.12 (10.0.1226.42308)、x64 RyuJIT、Release、Concurrent Workstation GC。
 * BenchmarkDotNet 0.15.8。`Short`, LaunchCount=3, WarmupCount=4, IterationCount=5, IterationTime=250 ms, UnrollFactor=1, affinity=4, OutlierMode=DontRemove。`DOTNET_TieredPGO=1`, `DOTNET_ReadyToRun=0` を測定子プロセスへ設定。両版同じ条件。
 * BDNは電源プラン変更に失敗した旨を表示。CPU名等のCIM情報は取得不能でBDNの環境表記がUnknownとなった。OS・CPUはPowerShellから別途確認。測定中、他のビルド・重い開発作業は実行していない。
-* BenchmarkDotNetの生JSONと起動ログ、一時snapshot/hostはローカル `artifacts/json-speed-snapshots-2026-11-05/` に保存。snapshotはgit archiveで作成し、Git履歴を書き換えていない。本体・既存ベンチマークソースは変更していない。
+* BenchmarkDotNetの生JSONと起動ログ、一時snapshot/hostはローカル `_ai-work-files/Kotowari/json-speed-snapshots-2026-11-05/` に保存。snapshotはgit archiveで作成し、Git履歴を書き換えていない。本体・既存ベンチマークソースは変更していない。
 
-各起動の反復値、平均・ばらつきは `artifacts/json-speed-snapshots-2026-11-05/ae69e2a/artifacts/run-ae69e2a/results/` と `artifacts/json-speed-snapshots-2026-11-05/cd1d294/artifacts/run-cd1d294/results/` の完全JSONを参照。MiBは1,048,576 bytes。
+各起動の反復値、平均・ばらつきは `_ai-work-files/Kotowari/json-speed-snapshots-2026-11-05/ae69e2a/artifacts/run-ae69e2a/results/` と `_ai-work-files/Kotowari/json-speed-snapshots-2026-11-05/cd1d294/artifacts/run-cd1d294/results/` の完全JSONを参照。MiBは1,048,576 bytes。
 
 ## 最新SpracheJsonとの比較
 
@@ -62,4 +62,4 @@
 * CPU: 13th Gen Intel Core i7-13700H（レジストリから確認。CIMアクセスは不可）。OS: Windows 11 10.0.26200.9711 / 25H2。SDK 10.0.401、.NET 10.0.12 (10.0.1226.42308)、x64 RyuJIT、Release、Concurrent Workstation GC。
 * BenchmarkDotNet 0.15.8。`Short-3x5`, LaunchCount=3, WarmupCount=4, IterationCount=5, IterationTime=250 ms, UnrollFactor=1, affinity mask=4, OutlierMode=DontRemove。測定子プロセスに `DOTNET_TieredPGO=1`, `DOTNET_ReadyToRun=0` を設定。順にKotowari、SpracheJsonを測定し、同時に重い処理は行っていない。
 * BDNは電源プラン変更に失敗し、CIMからCPU情報を取得できず環境表のCPUはUnknown。CPU名・OSは個別確認した。外部脆弱性DBへのアクセスを避けるため一時ホストの復元ではNuGetAuditを無効化。新しい依存は追加せず、既存のSprache 3.0.0-develop-00049とBenchmarkDotNet 0.15.8を参照した。固定snapshot内の既存Release DLLとSpracheJson参照DLLを使い、本体・固定原本・ベンチマーク本体のソースは変更していない。
-* 成功した測定ログとCSV・HTMLはローカル `artifacts/json-speed-snapshots-2026-11-05/artifacts/compare-json-latest/` に保存。準備中のBDN build/setup失敗試行ログも同ディレクトリにあり、いずれも workload measurements は0件で本結果に含めていない。MiBは1,048,576 bytes。
+* 成功した測定ログとCSV・HTMLはローカル `_ai-work-files/Kotowari/json-speed-snapshots-2026-11-05/artifacts/compare-json-latest/` に保存。準備中のBDN build/setup失敗試行ログも同ディレクトリにあり、いずれも workload measurements は0件で本結果に含めていない。MiBは1,048,576 bytes。

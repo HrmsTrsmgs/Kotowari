@@ -6,7 +6,7 @@
 
 ## 運用と記録の置き場所
 
-仕様を必要時に質問し、重要な合意を記録する。中断時の着手点はチャットで共有する。
+仕様を必要時に質問し、重要な合意を記録する。中断時の再開地点はGitHub Projectの対象作業に追記する。
 更新の基準と事実・推測の区別は、[共通指示の「仕様・判断と再開記録」](ai-instructions/common.md#仕様判断と再開記録)に従う。
 
 | 残す内容 | 置き場所 |
@@ -15,8 +15,8 @@
 | 振る舞いの具体例・境界条件 | 既存テスト。説明が必要な意図や理由だけを補い、ケース一覧を複製しない |
 | 設計判断・理由・不採用案 | 既存の責務コメント・設計資料・測定報告を優先。置き場所がなければ下の「判断記録」に短い項目を追加 |
 | 未確定仕様・検討事項 | [既存TDD手順](ai-instructions/tdd-context/run.md)に従う。テスト化していない事項は必要時に[開発候補一覧](../ai-notes/development-candidates.md)へ記録する |
-| 通常の進捗・レビュー待ち・次の作業 | チャット。作業項目の状態はGitHub Project、取り込みの経緯はPR・Git履歴 |
-| 再利用できる調査結果・他から追えない引継ぎ情報 | [調査・引継ぎ記録](../ai-notes/current-work.md) |
+| 進捗・レビュー待ち・次の作業 | GitHub Projectの対象作業。取り込みの経緯はPR・Git履歴 |
+| 再利用できる調査結果 | [調査記録](../ai-notes/current-work.md) |
 
 ### 軽量AI-DLCの適用範囲
 
@@ -201,6 +201,6 @@ JSON規格に合わせていた旧期待8ケースは、今回の明示指示と
 
 整理後の確認は両実装各98件、計196件成功（失敗・Skip・error 0）。一時診断で値・型・配列順序の異常は検出し、キー順序だけの違いは許容することを確認した。Release非増分solution解析ビルドと変更テスト限定formatは成功し、7プロジェクトのSARIFに新規診断はなかった。Core268件はコード・設定・依存不変の前回成功を引き継いだので、一括実行したとは扱わない。全仕様の網羅的な同等性や、既存箇所・無改変の原本を含む全体formatの成功は保証しない。
 
-途中のテスト整理・診断修正の経過は `cd1d294` 時点の本書のGit履歴に保存されている。詳細検証はローカル `artifacts/json-upstream-sync-approved-2026-11-05/{red,green}/HANDOFF.md`、`artifacts/json-test-diagnostic-fix-2026-11-05/green/HANDOFF.md`、`artifacts/json-common-tests-2026-11-05/red/HANDOFF.md`、`artifacts/json-test-spec-fix-2026-11-05/red/HANDOFF.md` 等を参照する。これらはGit対象外であり、別環境に存在するとは限らない。
+途中のテスト整理・診断修正の経過は `cd1d294` 時点の本書のGit履歴に保存されている。詳細検証はローカル `_ai-work-files/Kotowari/json-upstream-sync-approved-2026-11-05/{red,green}/HANDOFF.md`、`_ai-work-files/Kotowari/json-test-diagnostic-fix-2026-11-05/green/HANDOFF.md`、`_ai-work-files/Kotowari/json-common-tests-2026-11-05/red/HANDOFF.md`、`_ai-work-files/Kotowari/json-test-spec-fix-2026-11-05/red/HANDOFF.md` 等を参照する。これらはGit対象外であり、別環境に存在するとは限らない。
 
 **性能比較の条件変更：** 同期前 `ae69e2a` と同期後 `cd1d294` では文法と生成ノード数が変わった。ユーザー了承済みであり、前後の速度差を同じ仕事量による純粋な性能差とは扱わない。同期後と固定最新版原本については、測定入力の全消費・構造と値の一致を確認した。入力・版・反復値・検証と限界は `8a411b8` の[測定記録](../Kotowari.Benchmarks/Results/2026-11-05-json-sync-speed.md)を正本とする。
