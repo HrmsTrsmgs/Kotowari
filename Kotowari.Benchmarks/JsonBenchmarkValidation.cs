@@ -13,59 +13,72 @@ internal static class JsonBenchmarkValidation
     /// <returns>参照解析を含むすべての検証が成功した場合はtrue。</returns>
     internal static bool Run(JsonParserBenchmarks benchmarks, string input)
     {
-        // 参照値を一度だけ取得する。ここで失敗しても、参照値を使わない方式の検証は続ける。
-        JsonElement reference = default;
-        Exception? referenceFailure = null;
+        var reference = ReadReference(benchmarks);
+        var allSucceeded =
+            Report(
+                nameof(benchmarks.Kotowari),
+                () => CountFullyConsumed(benchmarks.Kotowari, () => KotowariConsumedInput(input)));
+        // 先に失敗した方式があっても、残りの方式をすべて実行して報告する。
+        allSucceeded &= ReportComparison(nameof(benchmarks.Pidgin), benchmarks.Pidgin);
+        allSucceeded &= ReportComparison(nameof(benchmarks.Sprache), benchmarks.Sprache);
+        allSucceeded &=
+            Report(
+                nameof(benchmarks.SpracheJsonPackage),
+                () => CountFullyConsumed(benchmarks.SpracheJsonPackage, () => SprachePackageConsumedInput(input)));
+        allSucceeded &= ReportComparison(nameof(benchmarks.Superpower), benchmarks.Superpower);
+        allSucceeded &=
+            Report(
+                nameof(benchmarks.SystemTextJson),
+                () => reference.Failure is null ? CountNodes(reference.Root) : throw reference.Failure);
+        return allSucceeded;
+
+        bool ReportComparison(string name, Func<object> parse)
+            => Report(name, () => CountMatchingNodes(parse, reference), "; matches SystemTextJson");
+    }
+
+    /// <summary>参照解析を一度だけ実行し、失敗時も各方式を検証できるよう例外を返す。</summary>
+    static (JsonElement Root, Exception? Failure) ReadReference(JsonParserBenchmarks benchmarks)
+    {
         try
         {
-            reference = benchmarks.SystemTextJson();
+            return (benchmarks.SystemTextJson(), null);
         }
         catch (Exception exception)
         {
-            referenceFailure = exception;
+            return (default, exception);
+        }
+    }
+
+    /// <summary>比較用アダプターを解析して結果を照合し、一致した木のノード数を返す。</summary>
+    static int CountMatchingNodes(Func<object> parse, (JsonElement Root, Exception? Failure) reference)
+    {
+        var result = parse();
+        if (reference.Failure is not null)
+        {
+            throw new InvalidOperationException("System.Text.Json reference parsing failed.", reference.Failure);
         }
 
-        var allSucceeded = true;
-        Report(nameof(benchmarks.Kotowari),
-            () => CountFullyConsumed(benchmarks.Kotowari, () => KotowariConsumedInput(input)));
-        CompareWithReference(nameof(benchmarks.Pidgin), benchmarks.Pidgin);
-        CompareWithReference(nameof(benchmarks.Sprache), benchmarks.Sprache);
-        Report(nameof(benchmarks.SpracheJsonPackage),
-            () => CountFullyConsumed(benchmarks.SpracheJsonPackage, () => SprachePackageConsumedInput(input)));
-        CompareWithReference(nameof(benchmarks.Superpower), benchmarks.Superpower);
-        Report(nameof(benchmarks.SystemTextJson),
-            () => referenceFailure is null ? CountNodes(reference) : throw referenceFailure);
-        return allSucceeded;
-
-        void CompareWithReference(string name, Func<object> parse) =>
-            Report(name, () =>
-            {
-                var result = parse();
-                if (referenceFailure is not null)
-                {
-                    throw new InvalidOperationException("System.Text.Json reference parsing failed.", referenceFailure);
-                }
-
-                var tree = (BenchmarkJson)result;
-                if (!MatchesSystemTextJson(tree, reference))
-                {
-                    throw new InvalidOperationException("Result does not match System.Text.Json.");
-                }
-
-                return CountNodes(tree);
-            }, "; matches SystemTextJson");
-
-        void Report(string name, Func<int> validate, string matchDescription = "")
+        var tree = (BenchmarkJson)result;
+        if (!BenchmarkJsonTreeComparer.MatchesSystemTextJson(tree, reference.Root))
         {
-            try
-            {
-                Console.WriteLine($"{name}: OK ({validate():N0} nodes{matchDescription})");
-            }
-            catch (Exception exception)
-            {
-                allSucceeded = false;
-                Console.WriteLine($"{name}: FAILED - {exception.Message}");
-            }
+            throw new InvalidOperationException("Result does not match System.Text.Json.");
+        }
+
+        return CountNodes(tree);
+    }
+
+    /// <summary>1方式の検証結果を表示し、続く方式の検証を妨げず成否を返す。</summary>
+    static bool Report(string name, Func<int> validate, string matchDescription = "")
+    {
+        try
+        {
+            Console.WriteLine($"{name}: OK ({validate():N0} nodes{matchDescription})");
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"{name}: FAILED - {exception.Message}");
+            return false;
         }
     }
 
@@ -93,9 +106,10 @@ internal static class JsonBenchmarkValidation
     static bool SprachePackageConsumedInput(string input)
     {
         // 固定版では初期化済みのこのフィールドからしかルートパーサーを取得できない。
-        var parserField = typeof(SpracheJSON.JSON).Assembly.GetType("SpracheJSON.JSONParser")?
-            .GetField("JObject", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("SpracheJSON root parser field was not found.");
+        var parserField =
+            typeof(SpracheJSON.JSON).Assembly.GetType("SpracheJSON.JSONParser")?
+                .GetField("JObject", BindingFlags.Static | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("SpracheJSON root parser field was not found.");
         if (parserField.FieldType != typeof(Sprache.Parser<SpracheJSON.IJSONValue>))
         {
             throw new InvalidOperationException("SpracheJSON root parser field has an unexpected type.");
@@ -133,24 +147,5 @@ internal static class JsonBenchmarkValidation
         JsonValueKind.Object => 1 + element.EnumerateObject().Sum(property => CountNodes(property.Value)),
         JsonValueKind.Array => 1 + element.EnumerateArray().Sum(CountNodes),
         _ => 1
-    };
-
-    /// <summary>キーと値の対応、配列順、葉の型と値を再帰的に照合する。数値は値変換せず元の字句で比較する。</summary>
-    static bool MatchesSystemTextJson(BenchmarkJson result, JsonElement expected) => result switch
-    {
-        BenchmarkJsonObject value => expected.ValueKind == JsonValueKind.Object
-            && value.Members.Count == expected.EnumerateObject().Count()
-            && value.Members.All(member => expected.TryGetProperty(member.Key, out var expectedValue)
-                && MatchesSystemTextJson(member.Value, expectedValue)),
-        BenchmarkJsonArray value => expected.ValueKind == JsonValueKind.Array
-            && value.Elements.Count == expected.GetArrayLength()
-            && value.Elements.Select((element, index) => MatchesSystemTextJson(element, expected[index])).All(it => it),
-        BenchmarkJsonBoolean value => expected.ValueKind is JsonValueKind.True or JsonValueKind.False
-            && value.Value == expected.GetBoolean(),
-        BenchmarkJsonNull => expected.ValueKind == JsonValueKind.Null,
-        BenchmarkJsonNumber value => expected.ValueKind == JsonValueKind.Number
-            && string.Equals(value.Value, expected.GetRawText(), StringComparison.Ordinal),
-        BenchmarkJsonString value => expected.ValueKind == JsonValueKind.String
-            && string.Equals(value.Value, expected.GetString(), StringComparison.Ordinal)
     };
 }

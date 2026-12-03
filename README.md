@@ -54,7 +54,7 @@ The following command writes TRX test reports and Cobertura coverage reports for
 dotnet test --solution Kotowari.sln -c Release --results-directory TestResults --results-directory-layout per-module --report-xunit-trx --report-xunit-trx-filename results.trx --coverlet --coverlet-output-format cobertura
 ```
 
-The test projects use xUnit v3 and Fluent Assertions. Fluent Assertions 8 is free for open-source and non-commercial use. Commercial use requires a paid license. See the [Fluent Assertions license](https://fluentassertions.com/introduction#licensing).
+The test projects use xUnit v3 and AwesomeAssertions.
 
 ## Benchmarks
 

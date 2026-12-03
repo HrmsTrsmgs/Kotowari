@@ -8,33 +8,43 @@ namespace Marimo.Kotowari.Tests.Core;
 /// <summary>単語の照合結果と位置、空白やNULの扱い、および大小文字照合の条件を検証する。</summary>
 public class WordParserのテスト
 {
+    /// <summary>public を大小文字の区別ありで照合する既定のパーサー。</summary>
+    readonly WordParser tested;
+
+    /// <summary>既定の単語に一致する開始カーソル。</summary>
+    readonly Cursol start;
+
+    /// <summary>語末だけが足りない既定単語の入力。</summary>
+    readonly Cursol incomplete = new("publi");
+
+    /// <summary>コンストラクターに渡す単一の空白規則。</summary>
+    readonly CharParser space = new(' ');
+
+    /// <summary>各テストに public を照合するパーサーを用意します。</summary>
+    public WordParserのテスト()
+    {
+        tested = new("public");
+        start = new("public");
+    }
+
     /// <summary>定義と同じ単語 public を入力すれば照合に成功する。</summary>
     [Fact]
     public void 指定した単語の読み込みに成功します()
     {
-        var cursol = new Cursol("public");
-        var tested = new WordParser("public");
-
-        tested.Parse(cursol).IsSuccess.Should().BeTrue();
+        tested.Parse(start).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>定義した単語の末尾が入力に足りなければ照合に失敗する。</summary>
     [Fact]
     public void 指定していない単語の読み込みに失敗します()
     {
-        var cursol = new Cursol("publi");
-        var tested = new WordParser("public");
-
-        tested.Parse(cursol).IsSuccess.Should().BeFalse();
+        tested.Parse(incomplete).IsSuccess.Should().BeFalse();
     }
     /// <summary>全体が一致した単語 public を解析値として返す。</summary>
     [Fact]
     public void 指定した単語を読み込みます()
     {
-        var cursol = new Cursol("public");
-        var tested = new WordParser("public");
-
-        tested.Parse(cursol).Parsed.Should().Be("public");
+        tested.Parse(start).Parsed.Should().Be("public");
     }
 
     /// <summary>四文字の単語 void が一致すると、結果の位置は4になる。</summary>
@@ -51,10 +61,7 @@ public class WordParserのテスト
     [Fact]
     public void 読み込みに失敗した場合には進んでいないカーソルを返します()
     {
-        var cursol = new Cursol("publi");
-        var tested = new WordParser("public");
-
-        tested.Parse(cursol).Cursol.Index.Should().Be(0);
+        tested.Parse(incomplete).Cursol.Index.Should().Be(0);
     }
 
     /// <summary>空白を含まない設定語は、入力の先頭に空白があると開始位置で失敗する。</summary>
@@ -62,7 +69,6 @@ public class WordParserのテスト
     public void 指定文字列の前に空白があると一致せず入力を消費しません()
     {
         var cursol = new Cursol(" public");
-        var tested = new WordParser("public");
 
         var result = tested.Parse(cursol);
 
@@ -75,7 +81,6 @@ public class WordParserのテスト
     public void 指定文字列に一致しても後ろの空白は消費しません()
     {
         var cursol = new Cursol("public ");
-        var tested = new WordParser("public");
 
         var result = tested.Parse(cursol);
 
@@ -122,11 +127,41 @@ public class WordParserのテスト
         action.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("whiteSpace");
     }
 
+    /// <summary>単語と空白パーサーを取るコンストラクターでも、空白パーサーに null は指定できない。</summary>
+    [Fact]
+    public void 単語と空白パーサーを指定する場合も空白パーサーにnullは指定できません()
+    {
+        var action = () => new WordParser("public", whiteSpace: null!);
+
+        action.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("whiteSpace");
+    }
+
+    /// <summary>単語と空白パーサーを指定すると、照合時に大小文字を区別する。</summary>
+    [Fact]
+    public void 単語と空白パーサーを指定した場合は大小文字を区別します()
+    {
+        var tested = new WordParser("Public", space);
+
+        tested.Parse(new Cursol("public")).IsSuccess.Should().BeFalse();
+    }
+
+    /// <summary>コンストラクターに空白パーサーを指定しても、単語直後の空白は入力に残る。</summary>
+    [Fact]
+    public void 単語と空白パーサーを指定した場合も単語の直後に空白を残します()
+    {
+        var tested = new WordParser("public", space);
+        var start = new Cursol("public ");
+
+        var result = tested.Parse(start);
+
+        result.Cursol.Should().Be(start.GoFoward(6));
+    }
+
     /// <summary>照合に失敗したパーサーを再利用しても、次の入力の大文字表記を得られる。</summary>
     [Fact]
     public void 同じパーサーで失敗後にも別の入力を読み込めます()
     {
-        var tested = new WordParser("public", true);
+        var tested = ArrangeFor同じパーサーで失敗後にも別の入力を読み込めます();
 
         var failure = tested.Parse(new Cursol("publiX,"));
         var success = tested.Parse(new Cursol("PUBLIC,"));
@@ -137,6 +172,10 @@ public class WordParserのテスト
         success.Parsed.Should().Be("PUBLIC");
         success.Cursol.Index.Should().Be(6);
     }
+
+    /// <summary>再解析で大文字の入力も受け付ける単語パーサーを作ります。</summary>
+    static WordParser ArrangeFor同じパーサーで失敗後にも別の入力を読み込めます()
+        => new("public", ignoreCase: true);
 
     /// <summary>大小文字を区別する設定では、先頭文字の大小が違う単語は失敗する。</summary>
     [Fact]
@@ -152,7 +191,6 @@ public class WordParserのテスト
     public void 開始位置が0でなくても単語の照合に失敗したら元のカーソルを返します()
     {
         var cursol = new Cursol("xpubliX").GoFoward(1);
-        var tested = new WordParser("public");
 
         var result = tested.Parse(cursol);
 
@@ -195,27 +233,22 @@ public class WordParserのテスト
     [Fact]
     public void 大文字小文字の比較には解析時のカルチャーを使用します()
     {
-        var original = CultureInfo.CurrentCulture;
-        try
+        WithRestoredCulture(() =>
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-            var tested = new WordParser("I", true);
+            var parser = new WordParser("I", true);
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
 
-            var turkish = tested.Parse(new Cursol("ı,"));
+            var turkish = parser.Parse(new Cursol("ı,"));
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-            var english = tested.Parse(new Cursol("ı,"));
+            var english = parser.Parse(new Cursol("ı,"));
 
             turkish.IsSuccess.Should().BeTrue();
             turkish.Parsed.Should().Be("ı");
             turkish.Cursol.Index.Should().Be(1);
             english.IsSuccess.Should().BeFalse();
             english.Cursol.Index.Should().Be(0);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = original;
-        }
+        });
     }
 
     /// <summary>IgnoreCase からは、構築時に渡した真偽値を取得できる。</summary>
@@ -230,20 +263,11 @@ public class WordParserのテスト
         tested.IgnoreCase.Should().Be(ignoreCase);
     }
 
-    /// <summary>大小文字の区別を無効にして構築すると IgnoreCase は true になる。</summary>
-    [Fact]
-    public void IgnoreCaseは大文字小文字を無視する指定を返します()
-    {
-        var tested = new WordParser("public", true);
-
-        tested.IgnoreCase.Should().BeTrue();
-    }
-
     /// <summary>大小文字の設定を省略した単語では IgnoreCase は false になる。</summary>
     [Fact]
     public void IgnoreCaseは大文字小文字の指定を省略するとfalseを返します()
     {
-        new WordParser("public").IgnoreCase.Should().BeFalse();
+        tested.IgnoreCase.Should().BeFalse();
     }
 
     /// <summary>アクセント付き英字とひらがなを含む単語を読み、その三文字の直後を返す。</summary>
@@ -259,4 +283,18 @@ public class WordParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>テスト内のカルチャー変更が他のテストに残らないよう、実行前の値を復元します。</summary>
+    /// <param name="test">現在のカルチャーを切り替えて動作を確認する処理。</param>
+    static void WithRestoredCulture(Action test)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            test();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
 }

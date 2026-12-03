@@ -2,22 +2,16 @@
 
 namespace Marimo.Kotowari.Core;
 
-/// <summary>指定した単語を順に照合し、入力に現れた表記を返します。途中で不一致になれば開始位置で失敗します。</summary>
-public class WordParser : Parser<string>
+/// <summary>前後の空白を読み飛ばさずに指定した単語を照合し、入力側の表記を返します。途中で不一致になれば開始位置で失敗します。</summary>
+/// <param name="word">照合する単語。空の文字列は入力を消費せず成功します。</param>
+/// <param name="ignoreCase">解析時のカルチャーで大文字と小文字を区別せずに照合する場合は true。</param>
+public class WordParser(string word, bool ignoreCase = false) : Parser<string>
 {
     /// <summary>単語の文字順に一度だけ組み立てる照合規則。解析時は各規則が返す入力側の表記を集めます。</summary>
-    Parser<char>[] Parsers { get; }
+    Parser<char>[] Parsers { get; } = [.. word.Select(c => new CharParser(c, ignoreCase))];
 
     /// <summary>文字の照合で大文字と小文字を区別しないかどうか。</summary>
-    public bool IgnoreCase { get; }
-
-    /// <summary>前後の空白を読み飛ばさずに単語を照合します。</summary>
-    /// <param name="word">照合する単語。空の文字列は入力を消費せず成功します。</param>
-    /// <param name="ignoreCase">解析時のカルチャーで大文字と小文字を区別せずに照合する場合は true。</param>
-    public WordParser(string word, bool ignoreCase = false)
-        : this(word, ignoreCase, new CharParser(' '))
-    {
-    }
+    public bool IgnoreCase { get; } = ignoreCase;
 
     /// <summary>前後の空白を読み飛ばさず、大文字と小文字を区別して照合します。</summary>
     /// <param name="word">照合する単語。</param>
@@ -34,10 +28,8 @@ public class WordParser : Parser<string>
     /// <param name="whiteSpace">null は指定できません。後置空白を消費するには WithWhiteSpace を使用します。</param>
     /// <exception cref="ArgumentNullException"><paramref name="whiteSpace"/> が null の場合。</exception>
     public WordParser(string word, bool ignoreCase, Parser<char> whiteSpace)
+        : this(word, ignoreCase)
     {
-        Parsers = [.. word.Select(c => new CharParser(c, ignoreCase))];
-        IgnoreCase = ignoreCase;
-
         ArgumentNullException.ThrowIfNull(whiteSpace);
     }
 

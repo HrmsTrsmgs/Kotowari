@@ -10,20 +10,21 @@ public class 要素を5つ持つSequenceParserのテスト
     /// <summary>全5語が定義順に一致する半角スペース区切りの入力。</summary>
     const string SuccessInput = "ab cd ef gh ij";
 
-    /// <summary>半角スペースを親の後置空白規則に指定した5語のシーケンスを作る。</summary>
-    static Parser<(string, string, string, string, string)> Tested
-        => new SequenceParser<string, string, string, string, string>(
+    /// <summary>半角スペースを親の後置空白規則に指定した5語のシーケンスを保持します。</summary>
+    readonly Parser<(string, string, string, string, string)> tested =
+        new SequenceParser<string, string, string, string, string>(
             new WordParser("ab"),
             new WordParser("cd"),
             new WordParser("ef"),
             new WordParser("gh"),
             new WordParser("ij"))
             .WithWhiteSpace(new CharParser(' '));
+
     /// <summary>親に空白を指定した5要素の列は、各単語を定義順のタプルとして返し、入力全体を消費する。</summary>
     [Fact]
     public void 親に指定した空白規則で五つの単語を読み込み末尾まで進みます()
     {
-        var result = Tested.Parse(new Cursol(SuccessInput));
+        var result = tested.Parse(new Cursol(SuccessInput));
 
         result.IsSuccess.Should().BeTrue();
         result.Parsed.Should().Be(("ab", "cd", "ef", "gh", "ij"));
@@ -39,6 +40,6 @@ public class 要素を5つ持つSequenceParserのテスト
     [MemberData(nameof(FailedInputs))]
     public void 親に空白規則を指定してもいずれかの単語が一致しなければ失敗します(string 入力)
     {
-        Tested.Parse(new Cursol(入力)).IsSuccess.Should().BeFalse();
+        tested.Parse(new Cursol(入力)).IsSuccess.Should().BeFalse();
     }
 }

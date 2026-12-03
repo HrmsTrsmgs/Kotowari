@@ -31,10 +31,14 @@ public abstract class Parser<T> : Parser
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="whiteSpace">内部の字句境界とパーサー全体の成功後に使用する空白規則。</param>
     /// <returns>指定した空白規則を内部へ伝えて使用するパーサー。</returns>
-    /// <exception cref="InvalidOperationException">空白パーサーが入力位置を進めずに成功した場合にスローされます。</exception>
-    /// <remarks>字句内部を連続して読む場合は、対象を <see cref="Raw"/> で囲んでから空白規則を指定します。</remarks>
+    /// <remarks>
+    /// シーケンス、選択、反復では、組み合わせの内側にも規則を引き継ぎます。
+    /// 字句内部を連続して読む場合は、対象を <see cref="Raw"/> で囲んでから空白規則を指定します。
+    /// 戻り値のパーサーで解析するとき、空白パーサーが入力位置を変えずに成功すると
+    /// <see cref="InvalidOperationException"/> が発生します。
+    /// </remarks>
     public Parser<T> WithWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
-        => CreateWithWhiteSpace(whiteSpace, requireProgressBeforeWhiteSpace: false);
+        => new TrailingWhiteSpaceParser<TWhiteSpace>(WhiteSpaceSource, whiteSpace, inherited: false);
 
     /// <summary>元のパーサー内部に空白規則を継承せず、そのまま解析するパーサーを返します。</summary>
     /// <returns>外側で指定した空白規則は、このパーサー全体の成功後に適用されます。</returns>
@@ -46,21 +50,21 @@ public abstract class Parser<T> : Parser
     /// <summary>子の間にも空白を適用する文法を組み立てます。内部に適用箇所がなければ元のパーサーを返します。</summary>
     internal virtual Parser<T> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace) => this;
 
+    /// <summary>このパーサーの直後に同じ空白規則を適用する前提で、内部の文法を準備します。</summary>
+    internal virtual Parser<T> PrepareWhiteSpaceBeforeTrailing<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => PrepareWhiteSpace(whiteSpace);
+
+    /// <summary>このパーサー全体の成功後に適用する空白規則を持つかどうか。親の規則を引き継ぐときに既存の規則を保ちます。</summary>
+    internal virtual bool HasTrailingWhiteSpace => false;
+
     /// <summary>空白規則が未指定の子に親の規則を引き継ぎます。</summary>
     /// <typeparam name="TWhiteSpace">親の空白規則が返す値の型。</typeparam>
     /// <param name="whiteSpace">親から引き継ぐ空白規則。</param>
-    /// <param name="requireProgressBeforeWhiteSpace">子が入力位置を変えたときだけ継承した後置空白を読む場合は <see langword="true"/>。</param>
-    /// <returns>親の規則を使うパーサー。明示設定がある場合はその設定を保ちます。</returns>
-    internal virtual Parser<T> InheritWhiteSpace<TWhiteSpace>(
-        Parser<TWhiteSpace> whiteSpace,
-        bool requireProgressBeforeWhiteSpace = false)
-        => CreateWithWhiteSpace(whiteSpace, requireProgressBeforeWhiteSpace);
-
-    /// <summary>空白を設定する前の文法を、指定した後置空白の規則で包みます。</summary>
-    TrailingWhiteSpaceParser<TWhiteSpace> CreateWithWhiteSpace<TWhiteSpace>(
-        Parser<TWhiteSpace> whiteSpace,
-        bool requireProgressBeforeWhiteSpace)
-        => new(WhiteSpaceSource, whiteSpace, requireProgressBeforeWhiteSpace);
+    /// <returns>親の規則を使うパーサー。既存の後置空白規則がある場合はその設定を保ちます。</returns>
+    internal Parser<T> InheritWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => HasTrailingWhiteSpace
+            ? this
+            : new TrailingWhiteSpaceParser<TWhiteSpace>(WhiteSpaceSource, whiteSpace, inherited: true);
 
     /// <summary>外側の空白規則を元のパーサーの内部に引き継がせないラッパーです。</summary>
     /// <param name="source">元の空白設定のまま解析するパーサー。</param>
@@ -78,40 +82,38 @@ public abstract class Parser<T> : Parser
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="source">空白を設定する前のパーサー。</param>
     /// <param name="whiteSpace">元の文法の内部と成功後に使用する空白規則。</param>
-    /// <param name="requireProgressBeforeWhiteSpace">元の文法が入力位置を変えたときだけ後置空白を読む場合は <see langword="true"/>。</param>
+    /// <param name="inherited">親の規則として適用し、反復要素の進捗から除けるようにする場合は <see langword="true"/>。</param>
     sealed class TrailingWhiteSpaceParser<TWhiteSpace>(
         Parser<T> source,
         Parser<TWhiteSpace> whiteSpace,
-        bool requireProgressBeforeWhiteSpace)
-        : Parser<T>
+        bool inherited) : Parser<T>
     {
         /// <summary>元の文法の子の間にも空白規則を伝えた解析用の文法。再指定にはこの文法を再利用しません。</summary>
-        readonly Parser<T> parser = source.PrepareWhiteSpace(whiteSpace);
+        readonly Parser<T> parser = source.PrepareWhiteSpaceBeforeTrailing(whiteSpace);
 
         /// <summary>空白を付加する前の文法を返し、再指定が前の規則を置き換えるようにします。</summary>
         private protected override Parser<T> WhiteSpaceSource => source;
 
         /// <inheritdoc/>
-        internal override Parser<T> InheritWhiteSpace<TInheritedWhiteSpace>(
-            Parser<TInheritedWhiteSpace> whiteSpace,
-            bool requireProgressBeforeWhiteSpace)
-            => this;
+        internal override bool HasTrailingWhiteSpace => true;
 
         /// <inheritdoc/>
         protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
         {
             if (!parser.TryParseCore(start, out next, out parsed))
             {
+                if (!inherited)
+                {
+                    next = next.RestoreInheritedWhiteSpaceFrom(start);
+                }
+
                 return false;
             }
 
-            // 空白で要素の零幅成功を隠さない。
-            if (requireProgressBeforeWhiteSpace && next.Index == start.Index)
-            {
-                return true;
-            }
-
-            next = WhiteSpaceSkipper.Skip(whiteSpace, next);
+            next =
+                inherited
+                    ? WhiteSpaceSkipper.SkipInherited(whiteSpace, next)
+                    : WhiteSpaceSkipper.Skip(whiteSpace, next).RestoreInheritedWhiteSpaceFrom(start);
             return true;
         }
     }

@@ -8,17 +8,32 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
 {
     /// <summary>各回の成功値を返す子。成功するたびに入力位置が変わることを確認します。</summary>
     readonly Parser<T> parser;
+    /// <summary>要素の成功後に適用する、親から継承した空白規則。</summary>
+    readonly Func<Cursol, Cursol>? skipWhiteSpaceBetweenItems;
+    /// <summary>上限に達した位置の後置空白を、この反復を直接包むパーサーに任せるかどうか。</summary>
+    readonly bool skipTrailingAtLimit;
     /// <summary>子の失敗位置を採用して結果を返すために必要な成功回数。</summary>
     readonly int min;
     /// <summary>次の子を呼ばずに反復を終える回数。上限なしの場合は null。</summary>
     readonly int? max;
 
     /// <summary>反復する子と回数の範囲を指定します。</summary>
-    /// <param name="parser">反復するパーサー。成功した場合は入力位置を変える必要があります。</param>
+    /// <param name="parser">反復するパーサー。成功した場合は、親から継承した空白以外の入力を消費する必要があります。</param>
     /// <param name="min">成功に必要な最小回数。0以上を指定します。</param>
     /// <param name="max">成功を集める最大回数。最小回数以上、または上限なしを表す <see langword="null"/> を指定します。</param>
     /// <exception cref="ArgumentOutOfRangeException">最小回数が負、または最大回数が最小回数より小さい場合にスローされます。</exception>
     public RepeatParser(Parser<T> parser, int min, int? max)
+        : this(parser, skipWhiteSpaceBetweenItems: null, min, max)
+    {
+    }
+
+    /// <summary>親空白を子の間で読む処理を指定します。</summary>
+    RepeatParser(
+        Parser<T> parser,
+        Func<Cursol, Cursol>? skipWhiteSpaceBetweenItems,
+        int min,
+        int? max,
+        bool skipTrailingAtLimit = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(min);
         if (max < min)
@@ -27,31 +42,51 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
         }
 
         this.parser = parser;
+        this.skipWhiteSpaceBetweenItems = skipWhiteSpaceBetweenItems;
+        this.skipTrailingAtLimit = skipTrailingAtLimit;
         this.min = min;
         this.max = max;
     }
 
-    /// <summary>反復する子へ空白規則を継承した反復を返します。</summary>
+    /// <summary>子自身の後置空白を保ち、未設定なら親の規則を子の内部と要素間に適用します。</summary>
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
-    /// <param name="whiteSpace">反復する子の成功後に使用する空白規則。</param>
-    /// <returns>親の規則を子へ継承する反復パーサー。</returns>
-    internal RepeatParser<T> WithWhiteSpaceBetweenItems<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
-        => new(parser.InheritWhiteSpace(whiteSpace, requireProgressBeforeWhiteSpace: true), min, max);
+    /// <param name="whiteSpace">継承する親の空白規則。</param>
+    /// <param name="skipTrailingAtLimit">回数上限での後置空白を外側に任せる場合は <see langword="true"/>。</param>
+    /// <returns>要素の空白規則を設定した反復パーサー。</returns>
+    internal RepeatParser<T> WithWhiteSpaceBetweenItems<TWhiteSpace>(
+        Parser<TWhiteSpace> whiteSpace,
+        bool skipTrailingAtLimit = false)
+        => parser.HasTrailingWhiteSpace
+            ? new(parser, skipWhiteSpaceBetweenItems: null, min, max)
+            : new(
+                parser.PrepareWhiteSpace(whiteSpace),
+                current => WhiteSpaceSkipper.SkipInherited(whiteSpace, current),
+                min,
+                max,
+                skipTrailingAtLimit);
 
     /// <summary>基底型の場合は反復境界へ親の空白規則を渡します。</summary>
     /// <typeparam name="TWhiteSpace">空白規則が返す値の型。</typeparam>
     /// <param name="whiteSpace">反復要素の間に使用する空白規則。</param>
     /// <returns>構成し直した反復、または派生型の解析を保つこのパーサー。</returns>
     internal override Parser<IEnumerable<T>> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => PrepareWhiteSpace(whiteSpace, skipTrailingAtLimit: false);
+
+    /// <inheritdoc/>
+    internal override Parser<IEnumerable<T>> PrepareWhiteSpaceBeforeTrailing<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace)
+        => PrepareWhiteSpace(whiteSpace, skipTrailingAtLimit: true);
+
+    /// <summary>派生型の解析を保ちながら、反復の要素に親の空白規則を渡します。</summary>
+    Parser<IEnumerable<T>> PrepareWhiteSpace<TWhiteSpace>(Parser<TWhiteSpace> whiteSpace, bool skipTrailingAtLimit)
         => GetType() == typeof(RepeatParser<T>)
-            ? WithWhiteSpaceBetweenItems(whiteSpace)
+            ? WithWhiteSpaceBetweenItems(whiteSpace, skipTrailingAtLimit)
             : this;
 
     /// <summary>
     /// 上限に達すると次の子を呼ばずに成功します。子が失敗した場合は、
     /// 最小回数に達していれば子のカーソルで成功し、達していなければ開始位置で失敗します。
     /// </summary>
-    /// <exception cref="InvalidOperationException">子が入力位置を変えずに成功した場合にスローされます。</exception>
+    /// <exception cref="InvalidOperationException">親から継承した空白を除いて、子が入力を消費せずに成功した場合にスローされます。</exception>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed)
     {
         // 一つのバッファへ集める理由: Kotowari.Benchmarks/Results/2026-10-19-one-or-more-buffer.md。
@@ -75,13 +110,17 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
                     break;
                 }
 
-                if (childNext.Index == current.Index)
+                if (!childNext.HasInputProgressFrom(current))
                 {
                     throw new InvalidOperationException("反復する要素パーサーが入力を消費せず成功しました。");
                 }
 
                 current = childNext;
                 parseds.Add(childParsed);
+                if (skipWhiteSpaceBetweenItems is not null && (!skipTrailingAtLimit || parseds.Count != max))
+                {
+                    current = skipWhiteSpaceBetweenItems(current);
+                }
             }
 
             next = current;

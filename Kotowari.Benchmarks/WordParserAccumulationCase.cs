@@ -1,6 +1,6 @@
 ﻿namespace Marimo.Kotowari.Benchmarks;
 
-/// <summary>照合する語と不一致の位置を組み合わせた測定条件。各語は成功・先頭失敗・末尾失敗の順に並べる。</summary>
+/// <summary>照合する語と不一致の位置を組み合わせた測定条件。</summary>
 public enum WordParserAccumulationCase
 {
     /// <summary>5文字の「false」をすべて照合できる入力。</summary>

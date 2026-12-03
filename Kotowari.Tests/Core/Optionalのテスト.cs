@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
 
-/// <summary>値の有無、存在する null の表現、および不在同士の等価性を検証する。</summary>
+/// <summary>値の有無、存在する null の表現、および Optional の等価性を検証します。</summary>
 public class Optionalのテスト
 {
     /// <summary>値ありとして生成すると存在フラグが立ち、指定した文字列を取得できる。</summary>
@@ -48,6 +48,26 @@ public class Optionalのテスト
 
         present.IsPresent.Should().BeTrue();
         present.Value.Should().BeNull();
+    }
+
+    /// <summary>別々の文字列インスタンスでも、内容が等しければ存在値同士は等価になります。</summary>
+    [Fact]
+    public void 等しい値を持つ存在値同士は等価です()
+    {
+        var first = new Optional<string>(true, "value");
+        var second = new Optional<string>(true, new string("value".AsSpan()));
+
+        first.Should().Be(second);
+    }
+
+    /// <summary>どちらも値が存在していても、内容が異なれば等価になりません。</summary>
+    [Fact]
+    public void 異なる値を持つ存在値同士は等価ではありません()
+    {
+        var first = new Optional<string>(true, "first");
+        var second = new Optional<string>(true, "second");
+
+        first.Should().NotBe(second);
     }
 
     /// <summary>不在として作った二つの値は、生成時の文字列が違っても等しい。</summary>

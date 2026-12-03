@@ -7,17 +7,18 @@ namespace Marimo.Kotowari.Tests;
 /// <summary>解析結果が保持する成否・値・カーソルと、失敗時の値取得の制約を検証する。</summary>
 public class ParseResultのテスト
 {
+    /// <summary>成功・失敗の結果に持たせる既定の入力位置。</summary>
+    readonly Cursol cursol = new("text");
+
     /// <summary>成功結果からは、渡した解析値と同じ文書・位置のカーソルを取得できる。</summary>
     [Fact]
     public void 成功結果は値とカーソルを保持します()
     {
-        var cursol = new Cursol("text");
-
         var result = ParseResult<string>.Success(cursol, "parsed");
         string parsed = result.Parsed;
 
         result.IsSuccess.Should().BeTrue();
-        (result.Cursol == cursol).Should().BeTrue();
+        result.Cursol.Should().Be(cursol);
         parsed.Should().Be("parsed");
     }
 
@@ -25,19 +26,17 @@ public class ParseResultのテスト
     [Fact]
     public void 失敗結果はカーソルを保持します()
     {
-        var cursol = new Cursol("text");
-
         var result = ParseResult<string>.Failure(cursol);
 
         result.IsSuccess.Should().BeFalse();
-        (result.Cursol == cursol).Should().BeTrue();
+        result.Cursol.Should().Be(cursol);
     }
 
     /// <summary>失敗結果の Parsed を読むと InvalidOperationException になる。</summary>
     [Fact]
     public void 失敗結果から値は取得できません()
     {
-        var action = () => ParseResult<string>.Failure(new Cursol("text")).Parsed;
+        var action = () => ParseResult<string>.Failure(cursol).Parsed;
 
         action.Should().Throw<InvalidOperationException>();
     }
@@ -46,11 +45,10 @@ public class ParseResultのテスト
     [Fact]
     public void 成功結果はnullを値として保持します()
     {
-        var cursol = new Cursol("text");
         var result = ParseResult<string?>.Success(cursol, null);
 
         result.IsSuccess.Should().BeTrue();
-        (result.Cursol == cursol).Should().BeTrue();
+        result.Cursol.Should().Be(cursol);
         result.Parsed.Should().BeNull();
     }
 }
