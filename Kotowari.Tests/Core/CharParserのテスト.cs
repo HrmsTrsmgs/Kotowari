@@ -10,25 +10,28 @@ public class CharParserのテスト
     /// <summary>小文字の p だけに一致する既定のパーサー。</summary>
     readonly CharParser tested;
 
+    /// <summary>既定のパーサーに一致する開始カーソル。</summary>
+    readonly Cursol start;
+
     /// <summary>各テストに小文字の p を読むパーサーを用意します。</summary>
-    public CharParserのテスト() => tested = new('p');
+    public CharParserのテスト()
+    {
+        tested = new('p');
+        start = new("public");
+    }
 
     /// <summary>入力の先頭が指定文字 p なら解析に成功する。</summary>
     [Fact]
     public void 指定した文字の読み込みに成功します()
     {
-        var cursol = new Cursol("public");
-
-        tested.Parse(cursol).IsSuccess.Should().BeTrue();
+        tested.Parse(start).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>照合に成功した入力の先頭文字 p を解析値として返す。</summary>
     [Fact]
     public void 指定した文字を読み込みます()
     {
-        var cursol = new Cursol("public");
-
-        tested.Parse(cursol).Parsed.Should().Be('p');
+        tested.Parse(start).Parsed.Should().Be('p');
     }
 
     /// <summary>指定した p と入力の先頭文字が異なれば解析に失敗する。</summary>
@@ -44,9 +47,7 @@ public class CharParserのテスト
     [Fact]
     public void 読み込みに成功した場合にその分進んだカーソルを返します()
     {
-        var cursol = new Cursol("public");
-
-        tested.Parse(cursol).Cursol.Index.Should().Be(1);
+        tested.Parse(start).Cursol.Index.Should().Be(1);
     }
 
     /// <summary>大小文字の指定を省略すると、指定文字と大小が異なる入力には一致しません。</summary>
@@ -114,15 +115,23 @@ public class CharParserのテスト
     [Fact]
     public void 組み合わせから呼んでも派生文字パーサーの処理と基底実装を使います()
     {
-        var parser = new UpperCaseCharParser();
-        var tested =
-            new ZeroOrMoreParser<char>(
-                new OrParser<char>(parser, new CharParser('b')));
+        var (tested, parser) = ArrangeFor組み合わせから呼んでも派生文字パーサーの処理と基底実装を使います(alternative: 'b');
 
         var result = tested.Parse(new Cursol("ab!"));
 
         result.Parsed.Should().Equal('A', 'b');
         result.Cursol.Index.Should().Be(2);
         parser.呼び出し回数.Should().Be(3);
+    }
+
+    /// <summary>派生文字パーサーを反復内の選択に組み込みます。</summary>
+    /// <param name="alternative">派生型の子が読み取らない選択肢の文字。</param>
+    static (ZeroOrMoreParser<char> Tested, UpperCaseCharParser Parser) ArrangeFor組み合わせから呼んでも派生文字パーサーの処理と基底実装を使います(char alternative)
+    {
+        var parser = new UpperCaseCharParser();
+        var tested =
+            new ZeroOrMoreParser<char>(
+                new OrParser<char>(parser, new CharParser(alternative)));
+        return (tested, parser);
     }
 }

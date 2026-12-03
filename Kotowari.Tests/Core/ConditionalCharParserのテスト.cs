@@ -10,25 +10,28 @@ public class ConditionalCharParserのテスト
     /// <summary>条件を満たす先頭文字 p を読むパーサー。</summary>
     readonly ConditionalCharParser tested;
 
+    /// <summary>先頭が述語に一致する既定の開始カーソル。</summary>
+    readonly Cursol start;
+
     /// <summary>各テストに共通の設定でパーサーを用意します。</summary>
-    public ConditionalCharParserのテスト() => tested = new(it => it == 'p');
+    public ConditionalCharParserのテスト()
+    {
+        tested = new(it => it == 'p');
+        start = new("public");
+    }
 
     /// <summary>先頭文字が述語を満たせば一文字の解析に成功する。</summary>
     [Fact]
     public void 指定した文字の読み込みに成功します()
     {
-        var cursol = new Cursol("public");
-
-        tested.Parse(cursol).IsSuccess.Should().BeTrue();
+        tested.Parse(start).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>述語に一致した p を解析値として返す。</summary>
     [Fact]
     public void 指定した文字を読み込みます()
     {
-        var cursol = new Cursol("public");
-
-        tested.Parse(cursol).Parsed.Should().Be('p');
+        tested.Parse(start).Parsed.Should().Be('p');
     }
 
     /// <summary>先頭文字が述語を満たさなければ解析に失敗する。</summary>
@@ -44,8 +47,6 @@ public class ConditionalCharParserのテスト
     [Fact]
     public void 読み込みに成功した場合にその分進んだカーソルを返します()
     {
-        var cursol = new Cursol("public");
-
-        tested.Parse(cursol).Cursol.Index.Should().Be(1);
+        tested.Parse(start).Cursol.Index.Should().Be(1);
     }
 }

@@ -6,32 +6,37 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $checkStability = "$PSScriptRoot/../../../Kotowari.Benchmarks/Check-Stability.ps1"
 
-function Write-StabilityReport(
-    [string]$Path,
+function New-StabilityMeasurementRows([int]$Launch, [string]$Stage, [int[]]$Indices, [int]$Nanoseconds) {
+    foreach ($iteration in $Indices) {
+        @{
+            LaunchIndex = $Launch
+            IterationMode = 'Workload'
+            IterationStage = $Stage
+            IterationIndex = $iteration
+            Operations = 1
+            Nanoseconds = $Nanoseconds
+        }
+    }
+}
+
+function New-StabilityReportMeasurements([int[]]$ActualCounts, [int[][]]$ResultIndices) {
+    foreach ($launch in 1..2) {
+        $actualIndices = @(for ($iteration = 1; $iteration -le $ActualCounts[$launch - 1]; $iteration++) {
+            $iteration
+        })
+        New-StabilityMeasurementRows -Launch $launch -Stage Actual -Indices $actualIndices -Nanoseconds 2000000
+        New-StabilityMeasurementRows -Launch $launch -Stage Result -Indices $ResultIndices[$launch - 1] -Nanoseconds 1000000
+    }
+}
+
+function Arrange-StabilityReport(
+    [string]$FixturePath,
+    [string]$Name,
     [int[]]$ActualIterationsPerLaunch = @(2, 2),
     [int[][]]$ResultIterationIndicesPerLaunch = @(@(1, 2), @(1, 2))
 ) {
-    $measurements = foreach ($launch in 1..2) {
-        $actualIterationCount = $ActualIterationsPerLaunch[$launch - 1]
-        $indicesByStage = [ordered]@{
-            Actual = @(for ($iteration = 1; $iteration -le $actualIterationCount; $iteration++) {
-                $iteration
-            })
-            Result = $ResultIterationIndicesPerLaunch[$launch - 1]
-        }
-        foreach ($stage in $indicesByStage.Keys) {
-            foreach ($iteration in $indicesByStage[$stage]) {
-                @{
-                    LaunchIndex = $launch
-                    IterationMode = 'Workload'
-                    IterationStage = $stage
-                    IterationIndex = $iteration
-                    Operations = 1
-                    Nanoseconds = if ($stage -eq 'Result') { 1000000 } else { 2000000 }
-                }
-            }
-        }
-    }
+    $path = Join-Path $FixturePath $Name
+    $measurements = New-StabilityReportMeasurements $ActualIterationsPerLaunch $ResultIterationIndicesPerLaunch
     @{
         Benchmarks = @(
             @{
@@ -41,7 +46,8 @@ function Write-StabilityReport(
                 Measurements = @($measurements)
             }
         )
-    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $Path
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $path
+    $path
 }
 
 function Assert-StabilityReportIsRejected([string[]]$ReportPath, [int]$MinimumLaunches, [string]$ExpectedError) {
@@ -60,8 +66,7 @@ function Assert-StabilityReportIsRejected([string[]]$ReportPath, [int]$MinimumLa
 }
 
 function Test-StabilityUsesResultIterationsOncePerLaunch([string]$FixturePath) {
-    $report = Join-Path $FixturePath 'valid-two-launches-report-full.json'
-    Write-StabilityReport $report
+    $report = Arrange-StabilityReport $FixturePath 'valid-two-launches-report-full.json'
 
     $summary = & $checkStability -ReportPath $report -MinimumLaunches 2
     $exitCode = $LASTEXITCODE
@@ -73,26 +78,30 @@ function Test-StabilityUsesResultIterationsOncePerLaunch([string]$FixturePath) {
 }
 
 function Test-CopiedReportIsRejected([string]$FixturePath) {
-    $report = Join-Path $FixturePath 'benchmark-report-full.json'
-    $copy = Join-Path $FixturePath 'copied-report-full.json'
-    Write-StabilityReport $report
-    Copy-Item -LiteralPath $report -Destination $copy
+    $reports = ArrangeForTest-CopiedReportIsRejected $FixturePath
 
-    Assert-StabilityReportIsRejected -ReportPath @($report, $copy) -MinimumLaunches 4 `
+    Assert-StabilityReportIsRejected -ReportPath $reports -MinimumLaunches 4 `
         -ExpectedError 'A report was supplied more than once*'
 }
 
+function ArrangeForTest-CopiedReportIsRejected([string]$FixturePath) {
+    $report = Arrange-StabilityReport $FixturePath 'benchmark-report-full.json'
+    $copy = Join-Path $FixturePath 'copied-report-full.json'
+    Copy-Item -LiteralPath $report -Destination $copy
+    @($report, $copy)
+}
+
 function Test-ReportWithUnmatchedLaunchIterationsIsRejected([string]$FixturePath) {
-    $report = Join-Path $FixturePath 'unmatched-launch-iterations-report-full.json'
-    Write-StabilityReport -Path $report -ActualIterationsPerLaunch @(4, 0)
+    $report = Arrange-StabilityReport $FixturePath 'unmatched-launch-iterations-report-full.json' `
+        -ActualIterationsPerLaunch @(4, 0)
 
     Assert-StabilityReportIsRejected -ReportPath $report -MinimumLaunches 2 `
         -ExpectedError 'Missing or excluded Result iterations in *'
 }
 
 function Test-ReportWithDuplicateResultIterationIndexIsRejected([string]$FixturePath) {
-    $report = Join-Path $FixturePath 'duplicate-result-iteration-report-full.json'
-    Write-StabilityReport -Path $report -ResultIterationIndicesPerLaunch @(@(1, 1), @(1, 2))
+    $report = Arrange-StabilityReport $FixturePath 'duplicate-result-iteration-report-full.json' `
+        -ResultIterationIndicesPerLaunch @(@(1, 1), @(1, 2))
 
     Assert-StabilityReportIsRejected -ReportPath $report -MinimumLaunches 2 `
         -ExpectedError 'Duplicate iteration index*'

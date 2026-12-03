@@ -11,11 +11,7 @@ public class 要素を3つ持つSequenceParserのテスト
     [Fact]
     public void 間の子がnullで成功しても前後の値とともに保持します()
     {
-        var tested =
-            SequenceParser.Create(
-                new CharParser('a'),
-                ParserConverter.Create<string?, char>(new CharParser('b'), _ => null),
-                new CharParser('c'));
+        var tested = ArrangeFor間の子がnullで成功しても前後の値とともに保持します(middle: null);
 
         var result = tested.Parse(new Cursol("abc!"));
 
@@ -24,19 +20,28 @@ public class 要素を3つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be(3);
     }
 
-    /// <summary>半角スペースを親の後置空白規則に指定した3語のシーケンスを作る。</summary>
-    static Parser<(string, string, string)> Tested
+    /// <summary>三文字を順に照合し、中央の子だけは指定の成功値を返すようにします。</summary>
+    /// <param name="middle">中央の子が返す値。</param>
+    static SequenceParser<char, string?, char> ArrangeFor間の子がnullで成功しても前後の値とともに保持します(string? middle)
         => SequenceParser.Create(
+            new CharParser('a'),
+            ParserConverter.Create<string?, char>(new CharParser('b'), _ => middle),
+            new CharParser('c'));
+
+    /// <summary>半角スペースを親の後置空白規則に指定した3語のシーケンスを保持します。</summary>
+    readonly Parser<(string, string, string)> tested =
+        SequenceParser.Create(
             new WordParser("public"),
             new WordParser("static"),
             new WordParser("int"))
             .WithWhiteSpace(new CharParser(' '));
 
+
     /// <summary>空白区切りの public static int を三要素として返し、入力末尾を指す。</summary>
     [Fact]
     public void 親に指定した空白規則で三つの単語を読み込み末尾まで進みます()
     {
-        var result = Tested.Parse(new Cursol("public static int"));
+        var result = tested.Parse(new Cursol("public static int"));
 
         result.IsSuccess.Should().BeTrue();
         result.Parsed.Should().Be(("public", "static", "int"));
@@ -51,7 +56,7 @@ public class 要素を3つ持つSequenceParserのテスト
     [InlineData("public static innt")]
     public void 親に空白規則を指定してもいずれかの単語が一致しなければ失敗します(string 入力)
     {
-        Tested.Parse(new Cursol(入力)).IsSuccess.Should().BeFalse();
+        tested.Parse(new Cursol(入力)).IsSuccess.Should().BeFalse();
     }
 
     /// <summary>三つのうちどの子が消費後に失敗しても開始位置に戻り、その子より先を呼ばない。</summary>
@@ -62,13 +67,7 @@ public class 要素を3つ持つSequenceParserのテスト
     [InlineData(3)]
     public void 子が消費して失敗しても開始位置に戻り後続は呼びません(int 失敗箇所)
     {
-        var 呼び出し = new List<(int 順番, int 位置)>();
-        var 子パーサー = SequenceTestData.FailingChildren(失敗箇所, 呼び出し, step: 1);
-        var tested =
-            new SequenceParser<char, char, char>(
-                子パーサー(1),
-                子パーサー(2),
-                子パーサー(3));
+        var (tested, 呼び出し) = ArrangeFor子が消費して失敗しても開始位置に戻り後続は呼びません(失敗箇所);
         var start = new Cursol("_abc!").GoFoward(1);
 
         var result = tested.Parse(start);
@@ -80,6 +79,20 @@ public class 要素を3つ持つSequenceParserのテスト
             select (it, it));
     }
 
+    /// <summary>子が入力を消費した位置と呼び出し順を記録できるシーケンスを用意します。</summary>
+    /// <param name="失敗箇所">一から数えた失敗する子の位置。</param>
+    static (SequenceParser<char, char, char> Tested, List<(int 順番, int 位置)> Calls) ArrangeFor子が消費して失敗しても開始位置に戻り後続は呼びません(int 失敗箇所)
+    {
+        var 呼び出し = new List<(int 順番, int 位置)>();
+        var 子パーサー = SequenceTestData.FailingChildren(失敗箇所, 呼び出し, step: 1);
+        var tested =
+            new SequenceParser<char, char, char>(
+                子パーサー(1),
+                子パーサー(2),
+                子パーサー(3));
+        return (tested, 呼び出し);
+    }
+
     /// <summary>三つのうちどの子が例外を投げても同じ例外を伝え、それ以降の子を呼ばない。</summary>
     /// <param name="例外箇所">例外を投げる子の順番（1始まり）。</param>
     [Theory]
@@ -87,6 +100,18 @@ public class 要素を3つ持つSequenceParserのテスト
     [InlineData(2)]
     [InlineData(3)]
     public void 子の例外をそのまま伝播し後続は呼びません(int 例外箇所)
+    {
+        var (tested, exception, 呼び出し) = ArrangeFor子の例外をそのまま伝播し後続は呼びません(例外箇所);
+
+        var parse = () => tested.Parse(new Cursol("abc!"));
+
+        parse.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(exception);
+        呼び出し.Should().Equal(Enumerable.Range(1, 例外箇所));
+    }
+
+    /// <summary>指定の子が例外を投げるシーケンスと呼び出し履歴を用意します。</summary>
+    /// <param name="例外箇所">一から数えた例外を投げる子の位置。</param>
+    static (SequenceParser<char, char, char> Tested, InvalidOperationException Exception, List<int> Calls) ArrangeFor子の例外をそのまま伝播し後続は呼びません(int 例外箇所)
     {
         var exception = new InvalidOperationException();
         var 呼び出し = new List<int>();
@@ -96,21 +121,14 @@ public class 要素を3つ持つSequenceParserのテスト
                 子パーサー(1),
                 子パーサー(2),
                 子パーサー(3));
-
-        var parse = () => tested.Parse(new Cursol("abc!"));
-
-        parse.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(exception);
-        呼び出し.Should().Equal(Enumerable.Range(1, 例外箇所));
+        return (tested, exception, 呼び出し);
     }
 
     /// <summary>派生シーケンスと二つの派生文字パーサーを一度ずつ呼び、入れ子の結果と位置を保つ。</summary>
     [Fact]
     public void 子の派生シーケンスと文字パーサーの成功値をそれぞれ使います()
     {
-        var first = new UpperCaseSequenceParser();
-        var second = new UpperCaseCharParser();
-        var third = new UpperCaseCharParser();
-        var tested = new SequenceParser<(char, char), char, char>(first, second, third);
+        var (tested, first, second, third) = ArrangeFor子の派生シーケンスと文字パーサーの成功値をそれぞれ使います();
 
         var result = tested.Parse(new Cursol("_abaa!").GoFoward(1));
 
@@ -119,5 +137,15 @@ public class 要素を3つ持つSequenceParserのテスト
         first.呼び出し回数.Should().Be(1);
         second.呼び出し回数.Should().Be(1);
         third.呼び出し回数.Should().Be(1);
+    }
+
+    /// <summary>派生シーケンスと二つの派生文字パーサーを順に組み合わせます。</summary>
+    static (SequenceParser<(char, char), char, char> Tested, UpperCaseSequenceParser First, UpperCaseCharParser Second, UpperCaseCharParser Third) ArrangeFor子の派生シーケンスと文字パーサーの成功値をそれぞれ使います()
+    {
+        var first = new UpperCaseSequenceParser();
+        var second = new UpperCaseCharParser();
+        var third = new UpperCaseCharParser();
+        var tested = new SequenceParser<(char, char), char, char>(first, second, third);
+        return (tested, first, second, third);
     }
 }

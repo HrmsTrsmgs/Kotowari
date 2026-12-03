@@ -5,7 +5,7 @@ using static Marimo.Parser.Test.共有.Jsonリテラルの準備;
 namespace Marimo.Parser.Test.共有;
 
 /// <summary>JSONオブジェクトの構文と解析結果を確かめる。</summary>
-public class Json文法のテスト
+public partial class Jsonのテスト
 {
     /// <summary>最初の空オブジェクトを閉じた後の文字は解析結果に含めない。</summary>
     [Fact]
@@ -164,7 +164,7 @@ public class Json文法のテスト
                                                 new JsonLiteral("12", LiteralType.Number),
                                                 new JsonLiteral("true", LiteralType.Boolean),
                                                 new JsonLiteral("false", LiteralType.Boolean),
-                                                リテラル(null, LiteralType.Null),
+                                                ArrangeLiteral(null, LiteralType.Null),
                                                 new JsonObject
                                                 {
                                                     Pairs = { ["文字"] = new JsonLiteral("中", LiteralType.String) }
@@ -201,7 +201,7 @@ public class Json文法のテスト
     [InlineData("", "")]
     public void 数値を指定した綴りで読み込みます(string input, string spelling)
     {
-        var tested = Json.Parse(数値を含むオブジェクト(input));
+        var tested = Json.Parse(ArrangeObjectWithNumber(input));
 
         リテラルを照合する(単一メンバーを取得する(tested, "a"), LiteralType.Number, spelling);
     }
@@ -219,7 +219,7 @@ public class Json文法のテスト
     [InlineData("+e10")]
     public void 数値の構成要素を分断する空白や誤った位置の指数符号を拒否します(string input)
     {
-        var text = 数値を含むオブジェクト(input);
+        var text = ArrangeObjectWithNumber(input);
 
         Assert.Throws<ParseException>(() => Json.Parse(text));
     }
@@ -424,16 +424,7 @@ public class Json文法のテスト
     [Fact]
     public void 四種類の空白が混在しても構造と値を読み込みます()
     {
-        const string whitespace = " \t\r\n";
-        var text =
-            $$"""
-                {{whitespace}}{
-                    {{whitespace}}"a"{{whitespace}}:{{whitespace}}[
-                        {{whitespace}}"b"{{whitespace}},{{whitespace}}12{{whitespace}},
-                        {{whitespace}}true{{whitespace}},{{whitespace}}null{{whitespace}}
-                    ]{{whitespace}}
-                }
-                """;
+        var text = ArrangeFor四種類の空白が混在しても構造と値を読み込みます(whitespace: " \t\r\n");
         var expected =
             new JsonObject
             {
@@ -445,7 +436,7 @@ public class Json文法のテスト
                                 new JsonLiteral("b", LiteralType.String),
                                 new JsonLiteral("12", LiteralType.Number),
                                 new JsonLiteral("true", LiteralType.Boolean),
-                                リテラル(null, LiteralType.Null)
+                                ArrangeLiteral(null, LiteralType.Null)
                             ])
                 }
             };
@@ -455,8 +446,20 @@ public class Json文法のテスト
             it => it.PreferringRuntimeMemberTypes().WithStrictOrdering());
     }
 
+    /// <summary>オブジェクトと配列の構造記号の周囲に、指定した空白の並びを配置します。</summary>
+    /// <param name="whitespace">各境界に置く空白文字の並び。</param>
+    static string ArrangeFor四種類の空白が混在しても構造と値を読み込みます(string whitespace)
+        => $$"""
+            {{whitespace}}{
+                {{whitespace}}"a"{{whitespace}}:{{whitespace}}[
+                    {{whitespace}}"b"{{whitespace}},{{whitespace}}12{{whitespace}},
+                    {{whitespace}}true{{whitespace}},{{whitespace}}null{{whitespace}}
+                ]{{whitespace}}
+            }
+            """;
+
     /// <summary>数値を置く部分以外は固定したオブジェクト文を組み立てる。</summary>
-    static string 数値を含むオブジェクト(string input)
+    static string ArrangeObjectWithNumber(string input)
         => $$"""{"a":{{input}}}""";
 
     /// <summary>指定のキーが唯一のメンバーであることを照合し、その値を取り出す。</summary>

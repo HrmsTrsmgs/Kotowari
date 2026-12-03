@@ -1,71 +1,11 @@
 using AwesomeAssertions;
 using Xunit;
-using static Marimo.Parser.Test.共有.Jsonリテラルの準備;
 
 namespace Marimo.Parser.Test.共有;
 
-/// <summary>JSON値およびCLR値からのJSON出力を確かめる。</summary>
-public class Json出力のテスト
+/// <summary>JSON値およびCLR値のシリアライズを確かめる。</summary>
+public partial class Jsonのテスト
 {
-    /// <summary>文字列リテラルのJSON出力はエスケープした値を引用符で囲む。</summary>
-    [Theory]
-    [InlineData("/\"\\\b\f\n\r\t", "\"\\/\\\"\\\\\\b\\f\\n\\r\\t\"")]
-    [InlineData(null, "\"\"")]
-    public void 文字列リテラルは引用符とエスケープ付きで出力します(string? text, string json)
-    {
-        リテラル(text, LiteralType.String).ToJson().Should().Be(json);
-    }
-
-    /// <summary>数値と真偽値のJSON出力は元の綴りを保持し、値がなければ空文字列を返す。</summary>
-    [Theory]
-    [InlineData("12", LiteralType.Number, "12")]
-    [InlineData(null, LiteralType.Number, "")]
-    [InlineData("TRUE", LiteralType.Boolean, "TRUE")]
-    [InlineData("false", LiteralType.Boolean, "false")]
-    [InlineData(null, LiteralType.Boolean, "")]
-    public void 数値と真偽値のリテラルは保存した綴りで出力します(string? text, LiteralType type, string json)
-    {
-        リテラル(text, type).ToJson().Should().Be(json);
-    }
-
-    /// <summary>null種別のリテラルをJSONのnullキーワードとして出力する。</summary>
-    [Fact]
-    public void Nullリテラルはnullキーワードで出力します()
-    {
-        リテラル(null, LiteralType.Null).ToJson().Should().Be("null");
-    }
-
-    /// <summary>配列を含むオブジェクトの出力は要素の順序と改行・インデントを維持する。</summary>
-    [Fact]
-    public void ネストしたオブジェクトと配列をJSON文字列へ戻します()
-    {
-        var tested =
-            new JsonObject
-            {
-                Pairs =
-                {
-                    ["a"] = new JsonArray([new JsonLiteral("1", LiteralType.Number), new JsonLiteral("b", LiteralType.String)])
-                }
-            };
-
-        tested.ToJson().Should().Be(
-            "{\r\n\t\"a\": [\r\n\t\t1,\r\n\t\t\"b\"\r\n\t]\r\n}");
-    }
-
-    /// <summary>メンバーがないオブジェクトのJSON出力は範囲外例外になる。</summary>
-    [Fact]
-    public void 空オブジェクトのJSON出力は範囲外例外になります()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new JsonObject().ToJson());
-    }
-
-    /// <summary>要素がない配列のJSON出力は範囲外例外になる。</summary>
-    [Fact]
-    public void 空配列のJSON出力は範囲外例外になります()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new JsonArray().ToJson());
-    }
-
     /// <summary>CLR文字列はエスケープし引用符で囲む。</summary>
     [Fact]
     public void CLR文字列をシリアライズします()
@@ -109,16 +49,20 @@ public class Json出力のテスト
     [Fact]
     public void JSONオブジェクトをシリアライズします()
     {
-        var tested = new JsonObject { Pairs = { ["a"] = new JsonLiteral("12", LiteralType.Number) } };
+        var tested = ArrangeForJSONオブジェクトをシリアライズします();
 
         Json.Serialize(tested).Should().Be("{\r\n\t\"a\": 12\r\n}");
     }
+
+    /// <summary>数値のメンバーを一つ持つJSONオブジェクトを作ります。</summary>
+    static JsonObject ArrangeForJSONオブジェクトをシリアライズします()
+        => new() { Pairs = { ["a"] = new JsonLiteral("12", LiteralType.Number) } };
 
     /// <summary>CLRオブジェクトの文字列化で、公開プロパティに続いてフィールドの値も出力する。</summary>
     [Fact]
     public void CLRオブジェクトのプロパティとフィールドをシリアライズします()
     {
-        var sample = new MappingSample { Name = "sample", Count = 12, Marker = "field" };
+        var sample = ArrangeMappingSample();
 
         Json.Serialize(sample).Should().Be(
             "{\r\n\t\"Name\": \"sample\",\r\n\t\"Count\": 12,\r\n\t\"Marker\": \"field\"\r\n}");

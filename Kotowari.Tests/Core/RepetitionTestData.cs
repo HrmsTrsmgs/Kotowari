@@ -31,4 +31,19 @@ static class RepetitionTestData
     /// <typeparam name="T">変換後の成功値の型。</typeparam>
     static ParserConverter<char, T> ConvertLetters<T>(Func<char, T> convert)
         => ParserConverter.Create(new ConditionalCharParser(char.IsLetter), convert);
+
+    /// <summary>a を読み、指定位置では解除するまで同じ例外を投げる子を用意します。</summary>
+    /// <param name="throwAt">例外を投げる子の開始位置。</param>
+    internal static (CallbackCharParser Child, InvalidOperationException Exception, Action DisableException)
+        ArrangeThrowingA(int throwAt)
+    {
+        var exception = new InvalidOperationException();
+        var throwException = true;
+        var child =
+            CallbackCharParser.ThrowAt(
+                throwAt,
+                () => throwException ? exception : null,
+                current => (current == 'a', current, 1));
+        return (child, exception, () => throwException = false);
+    }
 }

@@ -17,9 +17,7 @@ public class OptionalParserのテスト
     [Fact]
     public void 子のnull成功値は不在と区別して保持します()
     {
-        var tested =
-            OptionalParser.Create(
-                ParserConverter.Create<string?, char>(new CharParser('a'), _ => null));
+        var tested = ArrangeFor子のnull成功値は不在と区別して保持します(childValue: null);
 
         var present = tested.Parse(new Cursol("a!"));
         var withoutValue = new Cursol("!");
@@ -33,6 +31,12 @@ public class OptionalParserのテスト
         absent.Parsed.IsPresent.Should().BeFalse();
         absent.Cursol.Should().Be(withoutValue);
     }
+
+    /// <summary>一致した子が、指定した成功値を返す任意パーサーを作ります。</summary>
+    /// <param name="childValue">子の成功時の値。</param>
+    static OptionalParser<string?> ArrangeFor子のnull成功値は不在と区別して保持します(string? childValue)
+        => OptionalParser.Create(
+            ParserConverter.Create<string?, char>(new CharParser('a'), _ => childValue));
 
     /// <summary>符号が一致したときはその符号を値ありとして返し、後続の数字を残す。</summary>
     [Fact]
@@ -67,7 +71,7 @@ public class OptionalParserのテスト
     public void 子が入力を消費して失敗したら不在の値で成功し呼び出し開始位置に戻ります()
     {
         var cursol = new Cursol("x b").GoFoward(1);
-        var tested = new OptionalParser<char>(new CallbackCharParser((_, _) => (false, '?', 1)));
+        var tested = ArrangeFor子が入力を消費して失敗したら不在の値で成功し呼び出し開始位置に戻ります();
 
         var result = tested.Parse(cursol);
 
@@ -76,15 +80,26 @@ public class OptionalParserのテスト
         result.Cursol.Should().Be(cursol);
     }
 
+    /// <summary>一文字進んで失敗する子を使う任意パーサーを作ります。</summary>
+    static OptionalParser<char> ArrangeFor子が入力を消費して失敗したら不在の値で成功し呼び出し開始位置に戻ります()
+        => new(new CallbackCharParser((_, _) => (false, '?', 1)));
+
     /// <summary>子の投げた例外は不在という結果に変換せず、同じ例外を呼び出し元へ渡す。</summary>
     [Fact]
     public void 子の例外は不在とせずそのまま伝播します()
     {
-        var exception = new InvalidOperationException();
-        var tested = new OptionalParser<char>(new CallbackCharParser((_, _) => throw exception));
+        var (tested, exception) = ArrangeFor子の例外は不在とせずそのまま伝播します();
 
         var parse = () => tested.Parse(new Cursol("-"));
 
         parse.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(exception);
+    }
+
+    /// <summary>子が毎回同じ例外を投げる任意パーサーを作ります。</summary>
+    static (OptionalParser<char> Tested, InvalidOperationException Exception) ArrangeFor子の例外は不在とせずそのまま伝播します()
+    {
+        var exception = new InvalidOperationException();
+        var tested = new OptionalParser<char>(new CallbackCharParser((_, _) => throw exception));
+        return (tested, exception);
     }
 }

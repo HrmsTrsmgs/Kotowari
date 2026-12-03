@@ -4,6 +4,6 @@ namespace Marimo.Parser.Test.共有;
 static class Jsonリテラルの準備
 {
     /// <summary>値がnullの場合も、指定の種別を持つリテラルを用意する。</summary>
-    internal static JsonLiteral リテラル(string? value, LiteralType type)
+    internal static JsonLiteral ArrangeLiteral(string? value, LiteralType type)
         => value is null ? new("", type) { Value = null } : new(value, type);
 }

@@ -18,15 +18,22 @@ internal sealed class CallbackCharParser(Func<char, int, (bool IsSuccess, char P
             return parse(current);
         });
 
+    /// <summary>指定した解析結果を返し、呼び出し回数を記録します。</summary>
+    /// <param name="parse">入力文字と一から数えた呼び出し回数ごとに、成否、値、移動量を指定する関数。</param>
+    internal static (CallbackCharParser Parser, Func<int> CountCalls) RecordCallCount(
+        Func<char, int, (bool IsSuccess, char Parsed, int Step)> parse)
+    {
+        var calls = 0;
+        return (new((current, _) => parse(current, ++calls)), () => calls);
+    }
+
     /// <summary>最初は指定値で無消費成功し、反復が停止しなければ二度目に別種の例外で打ち切ります。</summary>
     /// <param name="parsed">最初の呼び出しで返す成功値。</param>
     internal static CallbackCharParser SucceedWithoutConsumingOnce(char parsed)
-    {
-        var attempts = 0;
-        return new((_, _) => ++attempts == 1
-            ? (true, parsed, 0)
-            : throw new NotSupportedException("反復が停止しませんでした"));
-    }
+        => RecordCallCount((_, attempt) =>
+            attempt == 1
+                ? (true, parsed, 0)
+                : throw new NotSupportedException("反復が停止しませんでした")).Parser;
 
     /// <summary>指定位置で現在の設定に従って例外を投げ、それ以外では通常の解析結果を返します。</summary>
     /// <param name="throwAt">例外の設定を調べる、子の開始位置。</param>
