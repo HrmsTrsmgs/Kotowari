@@ -32,7 +32,8 @@
 
 | 内容 | 記録先 |
 | --- | --- |
-| 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
+| 合意済みの製品要件・実装予定 | GitHub Project の対応する既存Issueまたは下書き。先の作業には目的と範囲、着手が近い作業には合意した振る舞いと完了条件を記す |
+| 実装済みの振る舞い・利用例 | READMEの利用例を入口とし、対応する実装と契約テストを参照する |
 | 判断理由・不採用案 | [docs/development-context.md](docs/development-context.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
 | 通常の進捗・レビュー待ち・次の作業 | チャット。作業項目の状態はGitHub Project |
