@@ -16,3 +16,9 @@ $missingMatches = @('Pidgin', 'Sprache', 'Superpower').Where({
 if ($missingMatches.Count -ne 0) {
     throw "Expected --validate to report a match to SystemTextJson for: $($missingMatches -join ', ')."
 }
+
+$benchmark = Join-Path $BenchmarkOutput 'Marimo.Kotowari.Benchmarks.dll'
+& dotnet run --file "$PSScriptRoot/Test-MismatchedJsonTrees.cs" -c Release -- $benchmark
+if ($LASTEXITCODE -ne 0) {
+    throw "Expected the JSON tree mismatch tests to succeed; got exit code $LASTEXITCODE."
+}
