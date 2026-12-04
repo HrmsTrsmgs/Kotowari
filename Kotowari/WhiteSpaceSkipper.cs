@@ -15,21 +15,37 @@ internal static class WhiteSpaceSkipper
     /// <returns>空白がなければ開始位置、それ以外は最後に空白が成功した位置。</returns>
     /// <exception cref="InvalidOperationException">空白規則が開始時と同じ位置で成功した場合。</exception>
     public static Cursol Skip<T>(Parser<T> whiteSpace, Cursol cursol)
+        => whiteSpace.TryParseCore(cursol, out var next, out _)
+            ? SkipAfterFirst(whiteSpace, cursol, next)
+            : cursol;
+
+    /// <summary>最初の成功位置を確認し、残りの空白を読み飛ばします。</summary>
+    static Cursol SkipAfterFirst<T>(Parser<T> whiteSpace, Cursol start, Cursol current)
     {
-        var current = cursol;
-        while (true)
+        EnsureProgress(start, current);
+
+        if ((Parser)whiteSpace is ConditionalCharParser conditional
+            && conditional.GetType() == typeof(ConditionalCharParser)
+            && conditional.TrySkipMatchingCharacters(current, out current))
         {
-            if (!whiteSpace.TryParseCore(current, out var next, out _))
-            {
-                return current;
-            }
+            return current;
+        }
 
-            if (next.Index == current.Index)
-            {
-                throw new InvalidOperationException("空白パーサーが入力を消費せず成功しました。");
-            }
-
+        while (whiteSpace.TryParseCore(current, out var next, out _))
+        {
+            EnsureProgress(current, next);
             current = next;
+        }
+
+        return current;
+    }
+
+    /// <summary>空白規則の無消費成功による無限反復を防ぎます。</summary>
+    static void EnsureProgress(Cursol start, Cursol next)
+    {
+        if (next.Index == start.Index)
+        {
+            throw new InvalidOperationException("空白パーサーが入力を消費せず成功しました。");
         }
     }
 }
