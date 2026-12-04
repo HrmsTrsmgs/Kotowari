@@ -285,14 +285,24 @@ public class RepeatParserのテスト
         => ArrangeFixedRepeat(new WordParser(""), count: 1);
 
     /// <summary>複合要素内で消費した親の空白は反復の進捗として扱われません。</summary>
-    [Fact]
-    public void 複合要素が親から継承した空白だけを消費したら例外を投げます()
+    [Theory]
+    [InlineData(false, "_!")]
+    [InlineData(true, "__!")]
+    public void 複合要素が親から継承した空白だけを消費したら例外を投げます(bool useConditionalRule, string input)
     {
-        var tested = ArrangeFixedRepeat(ArrangeSequenceWithEmptyTail(), count: 1).WithWhiteSpace(underscore);
+        var tested = ArrangeFor複合要素が親から継承した空白だけを消費したら例外を投げます(useConditionalRule);
 
-        var parse = () => tested.Parse(new Cursol("_!"));
+        var parse = () => tested.Parse(new Cursol(input));
 
         parse.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>入力を消費しない複合要素に、指定された種類の空白規則を継承させます。</summary>
+    Parser<IEnumerable<(string, string)>> ArrangeFor複合要素が親から継承した空白だけを消費したら例外を投げます(
+        bool useConditionalRule)
+    {
+        Parser<char> whiteSpace = useConditionalRule ? new ConditionalCharParser(it => it == '_') : underscore;
+        return ArrangeFixedRepeat(ArrangeSequenceWithEmptyTail(), count: 1).WithWhiteSpace(whiteSpace);
     }
 
     /// <summary>要素が明示した規則による消費は、その規則を親でも指定した場合に進捗として扱われます。</summary>
