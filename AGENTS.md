@@ -16,7 +16,11 @@
 
 ## 共通版の選び方
 
-共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-02.1`。正本 `codex-workflows` の出典コミットは `b35eff436ad00ea9034ecb1f96ae0da9c9762ce6`。
+サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
+
+共通AGENTSの対応版は `2026-12-05.2`、TDDの対応版は `2026-12-04.1`。正本 `codex-workflows` の出典コミットは `8188d5497a9f0df48a5b7a339e7fb64e22d32e4d`。
+
+共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
 
 共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
@@ -30,7 +34,8 @@
 
 | 内容 | 記録先 |
 | --- | --- |
-| 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
+| 合意済みの製品要件・実装予定 | GitHub Project の対応する既存Issueまたは下書き。先の作業には目的と範囲、着手が近い作業には合意した振る舞いと完了条件を記す |
+| 実装済みの振る舞い・利用例 | READMEの利用例を入口とし、対応する実装と契約テストを参照する |
 | 判断理由・不採用案 | [docs/development-context.md](docs/development-context.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
 | 通常の進捗・レビュー待ち・次の作業 | チャット。作業項目の状態はGitHub Project |

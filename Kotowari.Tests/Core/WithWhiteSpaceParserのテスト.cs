@@ -44,4 +44,90 @@ public class WithWhiteSpaceParserのテスト
             CallbackCharParser.SucceedWithoutConsumingOnce(' '),
             new CharParser('a'));
 
+    /// <summary>空白の判定を入力順に一度ずつ実行し、最初の不一致または終端の番兵で止めます。</summary>
+    [Theory]
+    [InlineData("x", "x")]
+    [InlineData("__x!", "__x")]
+    [InlineData("__", "__\0")]
+    [InlineData("", "\0")]
+    public void 空白条件を最初の不一致まで一度ずつ呼びます(string input, string expectedCalls)
+    {
+        var (tested, calls) = ArrangeWithTrackingWhiteSpace(it => it == '_');
+
+        tested.Parse(new Cursol(input));
+
+        calls.Should().Equal(expectedCalls);
+    }
+
+    /// <summary>終端の番兵を受理する条件が進めない場合、番兵を二重に判定せずに例外を投げます。</summary>
+    [Fact]
+    public void 終端で空白条件が成功したら再判定せずに例外を投げます()
+    {
+        var (tested, calls) = ArrangeWithTrackingWhiteSpace(_ => true);
+
+        var parse = () => tested.Parse(new Cursol("__"));
+
+        parse.Should().Throw<InvalidOperationException>();
+        calls.Should().Equal('_', '_', '\0');
+    }
+
+    /// <summary>先頭より前の番兵を空白として受理し、実入力へカーソルを進められます。</summary>
+    [Fact]
+    public void 先頭より前の番兵を受理して実入力から子を読みます()
+    {
+        var tested = ArrangeWithWhiteSpaceBeforeX(new ConditionalCharParser(it => it is '\0' or '_'));
+        var start = new Cursol("__x!").GoFoward(-2);
+
+        tested.Parse(start).Cursol.Index.Should().Be(3);
+    }
+
+    /// <summary>文書を持たない既定のカーソルは、空白の条件を呼ぶ前に読み取り時の例外になります。</summary>
+    [Fact]
+    public void 既定のカーソルからは空白を読み取れません()
+    {
+        var tested = ArrangeWithWhiteSpaceBeforeX(new ConditionalCharParser(_ => throw new InvalidOperationException()));
+
+        var parse = () => tested.Parse(default);
+
+        parse.Should().Throw<NullReferenceException>();
+    }
+
+    /// <summary>派生型が上書きした空白規則で下線を読み飛ばしてから、子を読みます。</summary>
+    [Fact]
+    public void 空白パーサーの派生型が上書きした規則を使います()
+    {
+        var tested = ArrangeWithWhiteSpaceBeforeX(new UnderscoreWhiteSpaceParser());
+
+        tested.Parse(new Cursol("__x!")).Cursol.Index.Should().Be(3);
+    }
+
+    /// <summary>基底型へ渡す条件とは異なる空白規則で下線を読みます。</summary>
+    sealed class UnderscoreWhiteSpaceParser() : ConditionalCharParser(_ => false)
+    {
+        /// <summary>下線一文字を消費し、それ以外では元の位置で失敗する規則。</summary>
+        readonly CharParser underscore = new('_');
+
+        /// <inheritdoc/>
+        protected override bool TryParseCore(Cursol start, out Cursol next, out char parsed)
+            => TryParseChild(underscore, start, out next, out parsed);
+    }
+
+    /// <summary>各入力文字を記録してから、指定された条件で空白かを判定する規則を用意します。</summary>
+    static (WithWhiteSpaceParser<char> Parser, List<char> Calls) ArrangeWithTrackingWhiteSpace(Func<char, bool> condition)
+    {
+        var calls = new List<char>();
+        var parser =
+            ArrangeWithWhiteSpaceBeforeX(
+                new ConditionalCharParser(it =>
+                {
+                    calls.Add(it);
+                    return condition(it);
+                }));
+
+        return (parser, calls);
+    }
+
+    /// <summary>指定された空白規則の直後から x を読むパーサーを用意します。</summary>
+    static WithWhiteSpaceParser<char> ArrangeWithWhiteSpaceBeforeX(Parser<char> whiteSpace)
+        => new(whiteSpace, new CharParser('x'));
 }

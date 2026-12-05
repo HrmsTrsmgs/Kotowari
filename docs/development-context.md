@@ -12,6 +12,7 @@
 | 残す内容 | 置き場所 |
 |---|---|
 | 開発・設計の規則、確定した制約 | 既存の[共通指示](ai-instructions/common.md)、[C#指示](ai-instructions/csharp.md)、[Kotowari固有指示](ai-instructions/kotowari.md) |
+| 合意済みの製品要件・実装予定 | GitHub Project の対応するIssueまたは下書き。C#版の完成計画は、リポジトリの Issue #10 を参照 |
 | 振る舞いの具体例・境界条件 | 既存テスト。説明が必要な意図や理由だけを補い、ケース一覧を複製しない |
 | 設計判断・理由・不採用案 | 既存の責務コメント・設計資料・測定報告を優先。置き場所がなければ下の「判断記録」に短い項目を追加 |
 | 未確定仕様・検討事項 | [既存TDD手順](ai-instructions/tdd-context/run.md)に従う。テスト化していない事項は必要時に[開発候補一覧](../ai-notes/development-candidates.md)へ記録する |
@@ -27,9 +28,9 @@ Codexからの入口には既存の [AGENTS.md](../AGENTS.md) を使う（[公�
 
 ## 仕様と制約の参照先
 
-2026-10-19に現行資料とコードを確認した。以下は網羅的な仕様書ではない。
+[READMEの利用例](../README.md#parse-a-sequence)から、[本体の公開入口](../Kotowari/ParserOfT.cs)、[シーケンスの組み立て](../Kotowari/SequenceParser.cs)、[本体テスト](../Kotowari.Tests)をたどれる。新しい利用例も、文法の組み立てから結果の取り出しまでを通して読める形でレビューする。
 
-* **既存文書で明文化済みの方針**：dependency-freeのC#パーサーコンビネーター、公開APIの組み合わせやすさ・責務分離、対象 `net10.0`、JSONパーサーは使用例兼性能比較用。詳細と変更時の制約は [Kotowari固有指示](ai-instructions/kotowari.md)、構成と実行方法は [README](../README.md) を参照する。
+* **既存文書で明文化済みの方針**：dependency-freeのC#パーサーコンビネーター、公開APIの組み合わせやすさ・責務分離、対象 `net11.0`、JSONパーサーは使用例兼性能比較用。詳細と変更時の制約は [Kotowari固有指示](ai-instructions/kotowari.md)、構成と実行方法は [README](../README.md) を参照する。
 * **テストで表現された現状**：[ParseResultのテスト](../Kotowari.Tests/ParseResultのテスト.cs)が成功・失敗・値取得・nullableな成功値を、[各コンビネーターのテスト](../Kotowari.Tests/Core)が組み合わせと境界条件を表す。[JSONの共有テスト](../JsonParserのテスト/共有)はサンプルの振る舞いを表す。JSONサンプルにおけるnullの値表現と、ParseResultの成功値へのnull指定は別である。
 * テストは重要な仕様資産だが、既存コードとテストのすべてを開発者が意図した仕様、またはJSON規格への適合保証とは扱わない。仕様変更に必要な疑問は、その箇所の既存記録を確認してからユーザーへ尋ねる。
 

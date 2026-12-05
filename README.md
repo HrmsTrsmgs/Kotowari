@@ -82,9 +82,9 @@ The same Windows runner builds both revisions in Release. Before measuring, it c
 
 The summary shows time and allocated bytes per parse, plus the candidate-to-baseline time ratio and its approximate 95% interval. A ratio below 1 means the candidate took less time in that run. Compare results within the same run, where both revisions use the same machine. The downloadable artifact contains commit SHAs, SDK and runtime information, input and tree hashes, and raw BenchmarkDotNet reports. GitHub retains it for 14 days. Save results that support a decision in the benchmark records so they can be found later.
 
-## Development continuity
+## Implementation and development
 
-The [development context](docs/development-context.md) explains design decisions and where to find the specifications (in Japanese). The [research and handoff index](ai-notes/README.md) points to reusable investigations and development candidates. [AGENTS.md](AGENTS.md) contains instructions for AI contributors.
+The [sequence example](#parse-a-sequence) shows how to assemble and run a parser. Follow it into the [parser source](Kotowari) and [parser tests](Kotowari.Tests) to see the combinators and their contracts. See the [development context](docs/development-context.md) for design decisions and the [research and handoff index](ai-notes/README.md) for planned work and open questions. [AGENTS.md](AGENTS.md) contains instructions for AI contributors.
 
 ## License
 
