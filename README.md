@@ -2,6 +2,10 @@
 
 Kotowari is a C# library for parsing text. You build a parser by combining small rules, such as matching a word, reading a character, or reading two items in sequence. These building blocks are called parser combinators. The library has no package dependencies.
 
+## Windowsで開発を始める
+
+**`開発環境セットアップ/開発環境をセットアップ.cmd` をダブルクリックしてください。** PowerShell 7、VS Code、Git、GitHub CLI（`gh`）、ripgrepを用意します。.NET 11 SDKを用意し、ライブラリのビルド・テストを確認します。 [手動セットアップ](docs/development-environment.md)
+
 ## Requirements
 
 Use .NET 11 in the application that calls Kotowari. From a checkout of this repository, add a project reference to [`Kotowari/Marimo.Kotowari.csproj`](Kotowari/Marimo.Kotowari.csproj). To build this repository or run its tests, use the .NET SDK specified in [`global.json`](global.json).
