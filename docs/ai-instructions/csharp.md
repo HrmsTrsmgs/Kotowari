@@ -1,164 +1,110 @@
-# C#/.NET開発指示
+# C# and .NET rules
 
-## プロジェクトの補足
+## Project supplement
 
-共通Skill `csharp-conventions` を使う場合は、この節だけを追加で確認する。未導入時は後述の参照版も使う。
+Use this section with the installed `csharp-conventions` skill. If the skill is unavailable, also use the bundled rules below.
 
-* 検証対象のソリューションは `Kotowari.sln`。非増分ビルド・SARIF・formatの共通オプションは共通Skillの `references/verification.md`（未導入時は後述の「コード変更の検証」）を使う。
-* パーサーの走査ループ・Span処理に関する性能上の例外は [固有指示](kotowari.md#性能改善と記述方針) を優先する。
+- Verify `Kotowari.sln`. Take nonincremental build, SARIF and format options from the skill's `references/verification.md` or [bundled verification](#verification).
+- For parser scan loops and Span processing, follow the [project performance exceptions](kotowari.md#performance-and-style).
 
-## 未導入環境の参照版
+## Bundled reference
 
-Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の `.editorconfig`、言語バージョン、公開契約、一貫した命名を確認し、全体の書式変更は依頼された単位に限定する。
+These conventions come from Kizamu, the two AsData projects and Kotowari. Check the existing `.editorconfig`, language version, public contracts and consistent naming. Limit formatting changes to the requested scope.
 
-テストを書く・整理する場合は [テストの記述](../testing-style.md#csharp共通記法)、規約の理由を説明する場合は [選択理由](#規約の選択理由)、コード変更の検証時は [ビルドと診断](#コード変更の検証) を読む。工程別TDDでは担当工程の範囲を越えて設計しない。
+See [test style](../testing-style.md#csharp-conventions) for tests, [rationale](#rationale) for the reasoning, and [verification](#verification) for code checks. During TDD design within the assigned stage.
 
-## 記述と命名
+## Style and naming
 
-- 型推論や言語仕様で明白な情報を重ねず、明示は意図や境界の理解に役立つ場合に残す。
-- 既定が `private` のメンバーには `private` を書かない。既定と異なるアクセス範囲は明示する。
-- privateフィールドの既定方針は接頭辞なしのcamelCase。引数等と衝突する箇所はフィールド側に `this.` を付ける。既存の一貫した別規約を機械的に置換しない。
-- 生成型が代入先・戻り型・引数型から明白なら、可読性やオーバーロード解決を損なわない範囲でtarget-typed `new` を使う。
-- 不変のrecordから一部の値を変えた同じ型を生成するときは、不変条件や既存の契約を保てる場合に `with` を使い、維持する値のコンストラクター引数への転記を重ねない。
-- `record`、`record struct` やクラス・構造体のプライマリコンストラクターで、属性付きのパラメーターがある場合や、型名・パラメーター型が長く一行では読みづらい場合は、`(` の直後で改行し、一段下げて一行に一つのパラメーターを書く。属性は対応するパラメーターと同じ行に置く。継承・実装リストが続く場合は、パラメーター列の次の行に置く。短く読みやすい宣言は一行でもよい。
-- 固有の意味がないラムダ引数は `it`、未使用引数とdiscardは `_`、拡張レシーバーは `self` とする。
-- 対象バージョンで利用可能なら `extension(T self)` を使う。構文の一括移行は別の変更単位にする。
-- 値を返すだけの短いメソッド・プロパティ・インデクサーは、読みやすければ式形式を使う。
-- 配列・コレクションの生成や必要な具体化は、対象バージョンで使え、型と評価順序を保てるならコレクション式を優先する。既存列から配列を作る場合も `[.. source]` を候補にし、記法のためだけに具体化しない。
-- 三項演算子は条件と両結果が一息に読めるときだけ一行にする。それ以外は条件・真側・偽側を分けて `?` と `:` を行頭へ置く。偽側へ連鎖するときは `else if` の列としてフラットに読み、`: 次の条件` と最終の `: 結果` は最初の条件と同じ深さ、`? 結果` は一段深くする。
-- 代入式が一行で読みやすく収まる場合は、一行で書いてよい。メソッド呼び出し（`await` を含む）、生成式、クエリ構文など、右辺の式が複数行になる場合は、式の種類にかかわらず `=` の直後で改行し、右辺全体を一段下げる。
-- メソッドやコンストラクターの呼び出しが一行で読みやすく収まる場合は、一行で書いてよい。引数列を複数行に分ける場合は、`(` の直後で改行し、引数列を一段下げる。生成式、コレクション式、入れ子になった呼び出しやラムダなど、引数自体が複数行になる場合は、その引数の前で改行し、親の呼び出しより一段深く記述する。ただし、単独の初期化子や簡潔なブロックラムダで階層が明確な場合は、引数内部の改行だけを理由に機械的に改行を増やさない。オブジェクト初期化子の波括弧は生成式の開始位置にそろえる。`return` や式形式メンバー、ラムダの式でも同様に、呼び出しと引数の境界をインデントで表す。次の呼び出しへ渡すだけの中間変数へ分解しない。
-- 一時変数は評価回数、概念境界、共有、デバッグに意味がある場合に作る。添字・位置・分割結果に意味のある名前を付ける場合も含め、次の呼び出しへ渡すだけの変数は増やさない。英語名を付けること自体を可読性向上とみなさず、日本語の仕様語彙を曖昧にしない。
-- 標準ライブラリと言語機能は、短さだけでなく表す意味に合わせて選ぶ。
-- 公開APIは通常の.NET命名に合わせる。テストは日本語の仕様語彙を使える。製品コードの言語などプロジェクト固有の方針は、そのプロジェクトに従う。
+- Omit facts already clear from inference or language rules. Be explicit when it clarifies intent or a boundary.
+- Omit `private` on members private by default. Spell out other access levels.
+- Default to unprefixed camelCase for private fields. Qualify a field with `this.` when a parameter or other name collides. Respect other consistent conventions already in use.
+- Use target-typed `new` when the assignment, return or parameter type makes the constructed type clear and readability and overload resolution are preserved.
+- To change selected values of an immutable record, prefer `with` when it preserves invariants and contracts. Avoid passing unchanged values back into the constructor.
+- For `record`, `record struct`, class or struct primary constructors with attributed parameters or names/types too long for a clear line, break after `(`, indent one level, put each parameter and its attributes on one line, and place any base/interface list on the next line after the parameters. Short declarations may stay inline.
+- Use `it` for lambda parameters with no distinctive meaning, `_` for unused parameters and discards, and `self` for extension receivers. Use `extension(T self)` when supported. Migrate existing syntax separately.
+- Prefer expression bodies for short, readable value-returning methods, properties and indexers.
+- Prefer collection expressions for arrays, collections or necessary materialization when supported and type and evaluation order are preserved. Consider `[.. source]` for arrays. Materialize only for a reason.
+- Keep a ternary on one line only if its condition and both results read easily. Otherwise put `?` and `:` at line starts. Flatten a chain on the false side like `else if`: align `: nextCondition` and the final `: result` with the initial condition, and indent each `? result` one level.
+- Keep a readable assignment on one line. For any multiline right-hand side, including calls, `await`, construction and queries, break after `=` and indent the whole expression one level.
+- Keep a readable call or constructor on one line. For a multiline argument list, break after `(` and indent the arguments. Start a multiline argument (construction, collection, nested call or lambda) one level below its parent call, unless a lone initializer or short block lambda already makes nesting clear. Align object-initializer braces with the start of its construction expression. Apply the same indentation to calls in returns, expression-bodied members and lambdas. Avoid pass-through temporaries.
+- Introduce a temporary for evaluation count, a conceptual boundary, reuse or a useful debugging observation. Meaningful names may explain an index, position or split result. An English name alone need not clarify Japanese specification language.
+- Choose standard APIs and language features for their semantics as well as brevity. Use conventional .NET public API names. Tests may use Japanese specification terms. Follow local rules for the language of production code.
 
-## LINQ、型、null
+## LINQ, types and null
 
-- 絞り込み・対応付け・変換・集約は極力LINQへ寄せ、メソッド構文が明確に読みやすい場合以外はクエリ構文を使う。クエリ構文では `from`、`where`、`let`、`select` などの各句を改行して書き、処理を一行に詰め込まない。性能や互換性に関するプロジェクトの判断は維持する。
-- コレクションから `null` を除くときは `where value is not null` または `Where(value => value is not null)` を使う。`OfType<T>()` は要素を型で絞り込む場合に限る。
-- `let`、`select`、タプル、匿名型で値を準備し、`foreach` には代入・書き込みなど副作用を伴う実行を置く。副作用を `Select` に押し込めず、`Array.ForEach` と `List<T>.ForEach` は使わない。
-- 評価回数、順序、遅延実行を保つ。ループのためだけの `ToArray`・`ToList` や一時変数を作らない。列挙元を変更する等、具体化が必要なら理由を明確にする。
-- `foreach` やクエリの `in` の右辺が複数行なら、`in` の直後で改行して右辺の範囲をインデントで示す。
-- 存在判定は `Any`、空判定は `Any` または利用可能な `IsEmpty`、全件判定は `All` を使う。`Single` はちょうど1件、`SingleOrDefault` は0件を通常として複数を前提違反、`First` 系は一意性を要求しないときに選ぶ。例外を出す手段として選ばず、標準APIの例外を公開契約にするかはテストで固定する時点で判断する。
-- `dynamic` への境界は一時変数で示し、対象・アクセス用途が分かる名前にする。既知の型へ戻すときは代入先の型を明記する。式中のキャストが読みにくければ `as` や明示型代入を検討し、値型など `as` が使えない場合は必要最小限のキャストにする。
-- nullable警告を消すために `!` で事実を作らない。使うなら不変条件と理由が読み手にも追えることを確認する。
-- 参照同一性を確認する場合、その型の `==` が参照同一性を表すなら `==` を使う。`==` が値等価性を表す場合など、実際に参照同一性を区別する必要があるときは `ReferenceEquals` を使う。
+- Prefer LINQ for filtering, mapping, conversion and aggregation. Use query syntax unless method syntax reads clearly better. Put each `from`, `where`, `let`, `select` or other clause on its own line. Respect project performance and compatibility decisions.
+- Remove nulls with `where value is not null` or `Where(value => value is not null)`. Reserve `OfType<T>()` for filtering by type.
+- Prepare values with `let`, `select`, tuples and anonymous types. Put side effects such as assignment or writing in `foreach`, outside `Select`. Avoid `Array.ForEach` and `List<T>.ForEach`.
+- Preserve evaluation count, order and lazy execution. Avoid `ToArray`, `ToList` and temporary variables solely for a loop. Explain necessary materialization, such as before mutating the source.
+- For a multiline expression after `in` in a loop or query, break after `in` and indent the expression.
+- Use `Any` for existence, `Any` or an available `IsEmpty` for emptiness, and `All` for universal checks. Use `Single` for exactly one, `SingleOrDefault` when zero is normal and multiple results violate a precondition, and `First` variants when uniqueness is unnecessary. Choose for meaning, not as a means of throwing. Decide whether a standard API exception is public behavior when fixing that contract in tests.
+- Mark a `dynamic` boundary with a temporary named for the target and access. Give the destination an explicit type when returning to known types. Consider `as` or explicit typed assignments when inline casts obscure intent. For value types or other cases where `as` is unavailable, use the minimum cast required.
+- Use `!` only for an invariant whose reason readers can trace. For reference identity, use `==` when it means reference identity for that type. Use `ReferenceEquals` when identity must be distinguished from value equality.
 
-## XMLコメント
+## XML comments
 
-- プロダクトコードとテストコードの両方で、IntelliSenseがXMLドキュメントコメントを認識するすべての宣言にXMLコメントを付ける。アクセス修飾子や名前の明瞭さによる省略はしない。テストクラス・テストメソッド・テスト補助にも適用し、検証する振る舞いや補助の役割を説明する。
-- publicメンバーはAPI利用者へ、外から見た役割・引数・戻り値・例外・制約を説明する。
-- internal/privateメンバーはコードを読む人へ、実装意図・状態・不変条件・キャッシュ・遅延生成などの判断材料を書く。
-- 名前や型の言い換えだけにせず、実装以上に細かく陳腐化しやすい説明を避ける。振る舞いや制約を変更したらコメントも更新する。
+- Add XML documentation to every declaration recognized by IntelliSense in production and test code, regardless of visibility or clarity of name. Document the behavior under test or the role of test classes, methods and helpers.
+- For public members describe the caller-visible role, parameters, returns, exceptions and constraints. For internal and private members explain implementation intent, state, invariants, caching or lazy creation as relevant.
+- Add information beyond the name or type. Avoid detail likely to go stale. Update comments with behavior and constraint changes.
 
-## テストの構成
+## Test organization
 
-- 既存フレームワークを使い、テストは実際の公開型・責務に対応する既存クラスへ追加する。長さや将来の増加だけで先回りしてクラスを分けない。
-- 複数のテストプロジェクトで実際に共用する補助コードは、利用範囲と依存関係を確認し、テスト専用の共通クラスライブラリへの集約を検討する。必要なテストだけが参照し、実装固有の補助を全体共通に混ぜない。テスト実行用のプロジェクトと補助ライブラリを区別する。
-- 新しいテスト名は原則として日本語文で振る舞いと期待結果を表す。HTTP APIや画面等は利用者に読める敬語にし、内部処理には敬語を機械的に強制しない。既存の別規約や言語を変更する場合は範囲を確認する。
-- 静的型で保証される型を実行時Assertしない。型自体を示すAPI例が必要なら明示型で受ける。
-- 委譲する処理は代表経路で接続と同等性を確かめ、委譲先の全仕様を二重にテストしない。委譲元独自の対応付け等は個別に確認し、既存テストを一括削除する根拠にはしない。
-- 現在時刻・経過時間・タイマーをテストから制御するときは、Microsoft公式の `FakeTimeProvider`（`Microsoft.Extensions.TimeProvider.Testing`）を `TimeProvider` として渡す。テストの前提に合う初期時刻を設定し、経過時間は `Advance` で進める。
-- 実行順序、共有出力、個人のパス、カルチャー、時刻へ不必要に依存しない。一時ファイルはテストごとに分け、可能なら終了時に削除する。無関係な網羅のためだけにケースを増やさない。
-- AwesomeAssertionsかFluentAssertionsかはプロジェクトの採用状態に従う。このSkillの適用だけで移行・追加しない。
+- Use the existing framework and test class for the actual public type or responsibility. Length or anticipated growth alone does not warrant splitting a class.
+- For helpers genuinely shared by several test projects, consider a test-only class library after checking usage and dependencies. Reference it only where needed, keep implementation-specific helpers local, and distinguish the library from executable test projects.
+- Default to Japanese sentences naming behavior and expected result. Use polite Japanese for user-facing HTTP API or UI tests. Internal tests need no blanket honorifics. Confirm scope before changing an existing naming convention or language.
+- Skip runtime type asserts for facts guaranteed statically. Use an explicit type in examples demonstrating the type itself.
+- Test the wiring and equivalence of delegated behavior on representative paths. Test a caller's own mappings separately. Avoid repeating the delegate's full suite or using delegation to justify wholesale test deletion.
+- To control current time, elapsed time or timers, pass Microsoft's `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`) as `TimeProvider`. Set the starting time for the test and progress it with `Advance`.
+- Avoid needless dependence on run order, shared output, personal paths, culture or time. Isolate temporary files per test and remove them when feasible. Add cases for relevant behavior.
+- Follow the project's adoption of AwesomeAssertions or FluentAssertions. This skill does not authorize adding or migrating either.
 
-## テストの記述
+## Test style
 
-### 変数を作る理由
+See [CSharp conventions](../testing-style.md#csharp-conventions).
 
-ローカルと例外検証のラムダは原則 `var`。フィールド、公開シグネチャ、推論できないラムダ、具体型自体を示すAPI例など、型を明記する意味がある場合は具体型を使う。戻り値・非同期処理の違いを示す必要があれば適切なデリゲート型を選び、`var` で意図が著しく読みにくくなる場合も具体型を許容する。
+## Verification
 
-一時変数は次のいずれかに意味がある場合に作る。
+Identify the actual solution/projects, `global.json`, SDK, frameworks, restore state and existing commands. Use paths from this project.
 
-- 複数回使う値・検証対象を共有する。
-- 列挙や評価、例外アサーションの実行を一度に固定する。
-- 独立した概念を示す。
-- デバッグで途中結果を観察する価値がある。
+After code changes start with the target and related tests. At Green/Refactor completion and before committing, normally build and run all tests for each affected implementation. Narrow only when dependencies or execution paths explain why the remainder is unaffected, and report the reason. Time alone is insufficient. Run the checks if that costs less than arguing for exclusion.
 
-単に `actual`、`result`、`value`、`expected` と名付けても右辺以上の情報が増えなければ、直接検証へつなぐ。短さのために長すぎる式へインライン化することも目的にしない。
+Reuse verification from identical code, configuration and execution conditions for handoffs or diagnostic review. Documentation-only changes require only relevant checks.
 
-```csharp
-// 値を受けるだけの中間変数は不要です。
-tested.Value.Should().Be(expected);
+### Style and analysis
 
-// 一度の評価結果を複数の観点で使うときは、変数に意味があります。
-var rows = tested.ToArray();
-rows.Select(it => it.Id).Should().Equal(1, 2, 3);
-rows.Select(it => it.Name).Should().Equal("a", "b", "c");
-```
+Check even suggestion-level `.editorconfig` findings on new or changed code. Explain any exception needed for behavior, compatibility, performance or readability.
 
-これらは記述方針の模式例であり、具体的な型やAPIの存在を前提にするものではない。
-
-変数が必要なら役割の名前を優先し、テスト対象の型名や汎用的な名前を言い換えるだけなら、ローカル変数・フィールドは `tested` とする。既定の検証対象をプロパティとして保持する場合は、C#の命名規約に従い `Tested` とする。比較相手、操作前後の状態、依存オブジェクトなどの役割を表す名前は維持する。命名のための不自然な抽象化は作らない。日本語識別子の方が仕様を読みやすくできるなら使う。
-
-### 準備とデータ
-
-クラス全体の前提や多くのテストで共通する対象は、具体型のreadonlyフィールドとコンストラクターで準備する。一つのテストだけの値は原則ローカルに置き、準備の抽出は共通AGENTSの「テストの設計と準備」に従う。共通化するためだけのフィールド・定数は増やさない。
-
-見て意味が分かる短い期待値はアサーション内に置く。長いGUIDや時刻など、値だけでは何のデータか読めないサンプルには意味のある名前を付ける。期待値を分離するのは複数回利用、長さによる読みにくさ、独立概念、別々にデバッグする価値があるときとする。
-
-### Fluentなアサーション
-
-採用ライブラリとバージョンで使えるAPIを確認する。`Should()` と最終アサーションは原則同じ行に置き、英文の述語を分断しない。短いプロパティ、`Which`、`ToString()` も一続きの句として読めれば縦に切りすぎない。長い期待値は引数側で改行する。
-
-例外の複数プロパティを検証するときは例外アサーションを一度だけ実行して変数へ受け、`Which` から各検証へつなぐ。`Which` の結果を受けるだけの別変数を増やさない。
-
-```csharp
-var action = () => tested.Execute();
-var thrown = action.Should().Throw<ArgumentException>();
-thrown.Which.ParamName.Should().Be("value");
-thrown.Which.Message.Should().Contain("value");
-```
-
-nullableな値の非null性を仕様として確認する場合に `NotBeNull()` を使う。採用版のnullable解析に対応した検証後は、同じ値を続けて使うためだけの `!`、`?? throw`、`Which` を足さない。コンパイラが保証した事実まで別Assertで重ねない。
-
-整理するときは検証内容、テスト名、Skip状態と理由、列挙回数、評価タイミングを保つ。英語名や変数の数ではなく、どの振る舞いを確認するかが読めることを判断基準にする。
-
-## コード変更の検証
-
-対象ソリューション・プロジェクト、`global.json`、SDK、フレームワーク、復元状態と既存コマンドを確認する。他プロジェクトのソリューション名やパスを使い回さない。
-
-コード変更後は対象・関連テストから確認し、Green・Refactorの最終確認とコミット前には原則として影響する実装の全テストとビルドを実行する。残りに影響しないと依存関係や実行経路から説明できる場合だけ範囲を絞り、理由を報告する。所要時間だけを除外理由にせず、説明のための長い推論より実行が安価なら実行する。
-
-同じコード・設定・実行条件で済んだ検証を、担当の受け渡しや診断確認のためだけに再実行しない。文書だけの変更には無関係なコード検査を要求しない。
-
-### スタイルと解析
-
-新規・変更箇所は `.editorconfig` の提案レベルの指摘も確認する。振る舞い、互換性、性能、可読性のために適用しない場合は理由を報告する。
-
-工程完了時やコミット前のコード検証では、実在する対象を指定して、原則として次のオプションによる非増分ビルドと静的検査を行い、所要時間を確認する。下の `Kotowari.sln` は実際のパスへ置き換える説明用の表記である。
+For end-of-stage and pre-commit code checks, normally run a nonincremental build and static analysis using the following options. Use the actual project target and check duration.
 
 ```text
 dotnet build Kotowari.sln --no-restore --no-incremental -p:UseSharedCompilation=false -p:EnforceCodeStyleInBuild=true -p:RunAnalyzersDuringBuild=true -p:ErrorLog=obj/ide-diagnostics.sarif
 dotnet format Kotowari.sln --no-restore --verify-no-changes --severity info
 ```
 
-復元前なら必要な復元を先に行い、外部通信の目的を明示する。プロジェクトの対象フレームワークやビルド設定で対応できない項目は理由を報告する。
+Restore first if needed and state why network access is necessary. Explain any option unsupported by the project's framework or build. Read suggestions in the generated SARIF as well as exit codes and warning counts. Keep diagnostics out of commits. Only claim equivalence with Visual Studio after matching analyzers, extensions, targets and unsaved editor state.
 
-終了コードや警告数だけで判断せず、生成されたSARIFの提案も読む。診断ファイルはコミットしない。Visual Studioとの解析器・拡張・対象・未保存状態の一致を確認せず、VSと完全に同じ検証だと断定しない。
+Separate findings on changed lines from existing findings. Fix or explain those on changed lines. For a user-reported VS finding, compare its diagnostic ID, file, line and message without assuming it concerns recent changes. Distinguish an out-of-scope finding from one you could not reproduce.
 
-診断は今回の変更箇所と既存箇所に分け、変更箇所は対処するか残す理由を示す。ユーザーがVSの指摘を報告したら直近の変更だけと決めつけず、診断コード・ファイル・行・内容と照合する。修正対象外とした指摘と、再現できなかった指摘を混同しない。
+Preserve test intent even for analyzer fixes. If a change such as making a member static alters what is tested, consider the smallest justified suppression. Avoid meaningless operations just to silence a diagnostic.
 
-静的解析の修正でもテストの意図を保つ。static化などで検証対象が変わる場合は機械的に変更せず、必要な範囲だけ理由付きの抑制を検討する。指摘を消すためだけの無意味な処理は追加しない。
+## Rationale
 
-## 規約の選択理由
+These personal defaults originated in Kizamu. Respect other existing conventions.
 
-Kizamuで明文化した選択を、個人の既定方針として引き継ぐ。既存の別規約を一律に書き換える理由にはしない。
+### Omit default private access
 
-### 既定のprivateを省略する
+Explicit modifiers communicate access at the declaration. Where C# already defaults to private, stating only departures from that default keeps the same information more compact. This corresponds to `.editorconfig`'s `omit_if_default`. Keep public API access clear.
 
-明示する規約には宣言だけでアクセス範囲を把握できる利点がある。一方、既定がprivateの場所では同じ情報を重ねることになる。C#の既定規則に沿って差分となるアクセス範囲だけを記述し、情報密度を保つ方を選んだ。`.editorconfig` の `omit_if_default` 相当の選択であり、公開APIのアクセス範囲まで曖昧にする趣旨ではない。
+### Field names without prefixes
 
-### フィールドの接頭辞を付けない
+`_camelCase` and `s_camelCase` distinguish fields and statics at use sites and avoid collisions. Unprefixed names avoid visual noise. Prefer names, declarations and types that make their relationship clear, and qualify collisions with `this.`.
 
-`_camelCase` や `s_camelCase` には使用箇所だけでフィールドやstaticであることが分かり、名前の衝突を避けられる利点がある。一方、識別子全体に視覚的な記号を足すことになる。通常は名前・宣言・型の関係から読めることを優先し、衝突する箇所だけ `this.` で区別する方を選んだ。
+These are personal choices within the C# language, distinct from access modifiers and `_` / `s_` prefixes used in Microsoft code styles. Use conventional .NET public names such as PascalCase.
 
-これらはMicrosoftのコードスタイルで見られるアクセス修飾子の明示や `_` / `s_` 接頭辞とは異なる、個人の選択である。C#の必須構文や全コードベース共通の規則という意味の「標準」ではない。公開APIのPascalCase等は通常の.NET命名に従う。
+Comparisons include Microsoft Learn code style and IDE0040 options such as `for_non_interface_members`. Visual Studio defaults, Framework Design Guidelines and Microsoft's codebases each have their own scope. When static status matters, the declaration and access through the type name can convey it.
 
-比較対象はMicrosoft LearnのコードスタイルとIDE0040の `for_non_interface_members` 等であり、Visual Studioの既定動作、Framework Design Guidelines、Microsoftの各コードベースを単一の必須規約とは扱わない。staticであることが理解に必要なら、接頭辞だけでなく宣言や型名経由のアクセスで示す。
+### Temporaries and abstraction
 
-### 一時変数と抽象化
+An English intermediate name can add little, especially in tests read as Japanese specifications. Introduce a variable for a concept, evaluation count, reuse or a useful debugging boundary. Otherwise read the expression directly. Preserve readability when inlining.
 
-中間値へ英語名を付けただけでは、特に日本語の仕様を読むテストで情報が増えるとは限らない。概念・評価回数・共有・デバッグの境界が生まれるなら変数を作り、それ以外は式を直接読む方を選ぶ。インライン化そのものを目的化しない。
-
-抽象化も同じで、現在の責務と変更理由を局所化することに価値がある。将来機能を予測して空の仕組みを増やすことと、現在の設計を整理することを区別する。
+Favor abstractions that localize current responsibilities and reasons for change. Distinguish organizing today's design from scaffolding speculative features.

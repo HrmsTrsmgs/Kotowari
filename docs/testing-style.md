@@ -1,49 +1,40 @@
-# テストコードの記述方針
+# Test style
 
-共通の設計・可読性・準備の判断基準は、個人共通AGENTS（未導入時は [参照版](ai-instructions/common.md#テストの設計と準備)）に従う。
+For test design, readability and preparation, follow common AGENTS or the [bundled rules](ai-instructions/common.md#test-design-and-setup).
 
-## CSharp共通記法
+## CSharp conventions
 
-共通Skill `csharp-conventions` のテスト記述を使う場合は、ここから先を重ねて読まない。採用ライブラリは [C#の補足](ai-instructions/csharp.md#プロジェクトの補足) を確認する。
+Read this fallback only if you are not already using the installed C# test-style guide. Confirm the adopted libraries in the [project supplement](ai-instructions/csharp.md#project-supplement).
 
-### 変数を作る理由
+### When to name a value
 
-ローカルと例外検証のラムダは原則 `var`。フィールド、公開シグネチャ、推論できないラムダ、具体型自体を示すAPI例など、型を明記する意味がある場合は具体型を使う。戻り値・非同期処理の違いを示す必要があれば適切なデリゲート型を選び、`var` で意図が著しく読みにくくなる場合も具体型を許容する。
+Default to `var` for locals and exception-check lambdas. Use concrete types for fields, public signatures, lambdas without an inferable type, API examples demonstrating the type itself, or where inference seriously obscures intent. Select an appropriate delegate type when return or async semantics matter.
 
-一時変数は次のいずれかに意味がある場合に作る。
-
-- 複数回使う値・検証対象を共有する。
-- 列挙や評価、例外アサーションの実行を一度に固定する。
-- 独立した概念を示す。
-- デバッグで途中結果を観察する価値がある。
-
-単に `actual`、`result`、`value`、`expected` と名付けても右辺以上の情報が増えなければ、直接検証へつなぐ。短さのために長すぎる式へインライン化することも目的にしない。
+Use a temporary to share a repeated value or test subject, evaluate/enumerate or assert an exception once, name an independent concept, or inspect an intermediate result during debugging. Avoid generic `actual`, `result`, `value` or `expected` names that add nothing. Keep long expressions readable.
 
 ```csharp
-// 値を受けるだけの中間変数は不要です。
 tested.Value.Should().Be(expected);
 
-// 一度の評価結果を複数の観点で使うときは、変数に意味があります。
 var rows = tested.ToArray();
 rows.Select(it => it.Id).Should().Equal(1, 2, 3);
 rows.Select(it => it.Name).Should().Equal("a", "b", "c");
 ```
 
-これらは記述方針の模式例であり、具体的な型やAPIの存在を前提にするものではない。
+These examples illustrate style without assuming the specific types or APIs exist.
 
-変数が必要なら役割の名前を優先し、テスト対象の型名を言い換えるだけなら `tested` とする。命名のための不自然な抽象化は作らない。日本語識別子の方が仕様を読みやすくできるなら使う。
+Prefer a name for the role. For the subject, use `tested` for a local/field if a different name would just repeat the type or be generic. Use `Tested` for a default subject held in a property. Preserve names for the comparison object, before/after states or dependencies. Avoid abstractions created solely for naming. Use Japanese identifiers when they clarify the specification.
 
-### 準備とデータ
+### Setup and data
 
-クラス全体の前提や多くのテストで共通する対象は、具体型のreadonlyフィールドとコンストラクターで準備する。一つのテストだけの値は原則ローカルに置き、準備の抽出は共通AGENTSの「テストの設計と準備」に従う。共通化するためだけのフィールド・定数は増やさない。
+Prepare class-wide assumptions and subjects shared by many tests in the constructor using concretely typed readonly fields. Keep one-test values local by default. Follow the common AGENTS rules for test design and setup when extracting preparation. Avoid fields or constants introduced solely to share setup.
 
-見て意味が分かる短い期待値はアサーション内に置く。長いGUIDや時刻など、値だけでは何のデータか読めないサンプルには意味のある名前を付ける。期待値を分離するのは複数回利用、長さによる読みにくさ、独立概念、別々にデバッグする価値があるときとする。
+Inline short self-explanatory expected values. Name opaque samples such as long GUIDs or timestamps. Extract an expected value for reuse, excessive inline length, independent meaning or useful separate debugging.
 
-### Fluentなアサーション
+### Fluent assertions
 
-採用ライブラリとバージョンで使えるAPIを確認する。`Should()` と最終アサーションは原則同じ行に置き、英文の述語を分断しない。短いプロパティ、`Which`、`ToString()` も一続きの句として読めれば縦に切りすぎない。長い期待値は引数側で改行する。
+Verify the API in the adopted library and version. Normally keep `Should()` and its final assertion on one line so the English predicate reads as one phrase. Keep short properties, `Which` and `ToString()` together when clear. Wrap long expected values inside the arguments.
 
-例外の複数プロパティを検証するときは例外アサーションを一度だけ実行して変数へ受け、`Which` から各検証へつなぐ。`Which` の結果を受けるだけの別変数を増やさない。
+To check multiple exception properties, run the exception assertion once and keep the assertion result. Assert each property through `Which` directly.
 
 ```csharp
 var action = () => tested.Execute();
@@ -52,6 +43,6 @@ thrown.Which.ParamName.Should().Be("value");
 thrown.Which.Message.Should().Contain("value");
 ```
 
-nullableな値の非null性を仕様として確認する場合に `NotBeNull()` を使う。採用版のnullable解析に対応した検証後は、同じ値を続けて使うためだけの `!`、`?? throw`、`Which` を足さない。コンパイラが保証した事実まで別Assertで重ねない。
+Use `NotBeNull()` when a nullable value's non-nullness is part of the specification. After an assertion recognized by the installed version's nullability analysis, avoid `!`, `?? throw` or `Which` merely to reuse the value. Avoid extra asserts for compiler guarantees.
 
-整理するときは検証内容、テスト名、Skip状態と理由、列挙回数、評価タイミングを保つ。英語名や変数の数ではなく、どの振る舞いを確認するかが読めることを判断基準にする。
+Preserve what is verified, test names, Skip state and reason, enumeration counts and evaluation timing when reorganizing. Judge whether the behavior under test is legible, independent of naming language or variable count.

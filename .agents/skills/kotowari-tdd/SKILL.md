@@ -1,12 +1,10 @@
 ---
 name: kotowari-tdd
-description: Kotowariの既存TDD入口として指定されたときに、共通tdd-workflowへ進行を委ねる互換入口。対応する共通Skillを確認できない場合はリポジトリ内の工程別参照版を使う。運用文書の編集や性能計測だけの依頼では起動しない。
+description: Use when the existing Kotowari TDD entry point is requested. Delegate to the matching shared workflow or its bundled fallback. Excludes operational docs and performance measurement alone.
 ---
 
-# KotowariのTDD入口
+# Kotowari TDD entry
 
-[AGENTS.md](../../../AGENTS.md) の固有制約と記録先を確認する。[共通版の選び方](../../../AGENTS.md#共通版の選び方) で共通Skill `tdd-workflow` の対応版を確認できたら、その `SKILL.md` を進行役の入口にする。
+Read [project constraints and record locations](../../../AGENTS.md). Use the shared `tdd-workflow` entry when it [matches the required version](../../../AGENTS.md#active-common-guidance). Otherwise use the [bundled coordinator guide](../../../docs/ai-instructions/tdd-context/run.md) and its model policy, including coordinator fallback. Give delegated workers fresh context and only the selected shared stage rules and their own phase guide.
 
-対応版を確認できない場合、進行役は [リポジトリ内の進行手順](../../../docs/ai-instructions/tdd-context/run.md) と、そこで案内するモデル方針を読む。委任と統括による代行は、その手順に従う。委任する場合は親の履歴を渡さず、担当へは同じ参照版の `common.md` と担当工程文書を指定する。
-
-共通Skillと参照版の規則を重ねて読み込まず、既存の人間レビュー・コミット了承を維持する。このSkillの編集だけでは製品TDDを開始しない。起動済みの工程担当はこの入口を再実行しない。
+Use one set of instructions and preserve the existing human review and commit approvals. Editing this skill alone does not start product TDD. A running worker must not restart this entry.

@@ -1,46 +1,38 @@
-# Kotowari 作業指示
+# Kotowari contributor instructions
 
-## 読むべき指示
+## Active common guidance
 
-* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従う。
-* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common.md#github-projectsによる作業管理) に従って扱う。
-* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common.md#方針の検討と前提の確認) に従う。
-* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
-* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を行う。
-* 進行役は、委任の可否・統括による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
-* 共通方針は [共通版の選び方](#共通版の選び方) に従う。
-* 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
-* C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
-* 固有の仕様・制約は [Kotowariの指示](docs/ai-instructions/kotowari.md) を確認する。工程担当は担当範囲の節だけを読む。
-* Skipの形式・選択順・解除スクリプトは、固有指示の「AI用スクリプトとSkip管理」を優先する。
+Use the [shared version selection](#select-the-shared-version) below.
 
-## 共通版の選び方
+## Which instructions to use
 
-サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
+- Start with the [version selection](#active-common-guidance) and the [project rules](docs/ai-instructions/kotowari.md). Workers read only the sections needed for their assignments.
+- Use the [TDD entry point](docs/ai-instructions/tdd.md) for new or changed behavior, bug fixes and behavior-preserving refactors. Operational documentation and measurement-only tasks do not start product TDD. Use the [model policy](docs/ai-instructions/tdd-context/models.md) for delegation, coordinator fallback, RGR model and effort. It supersedes older installed assignments or prohibitions on fallback.
+- For C#/.NET use `csharp-conventions` and the [project supplement](docs/ai-instructions/csharp.md#project-supplement). Read the bundled C# fallback only when needed.
+- For TypeScript/React development, use `typescript-react-conventions`. If it is not installed, use the [bundled skill](docs/ai-instructions/typescript-react-conventions/SKILL.md).
+- The lead follows [Project tracking](docs/ai-instructions/common.md#github-projects) for registration, progress, completion and PR links. Use [public contract design](docs/ai-instructions/common.md#design-and-dependencies), the [Green reuse check](docs/ai-instructions/tdd-context/green.md#reusing-code) and the [pre-completion Refactor rules](docs/ai-instructions/tdd-context/refactor.md#before-completing-refactor) for their respective decisions.
+- For documentation-only work, follow [Git and worktrees](docs/ai-instructions/common.md#git-and-worktrees). For uncertain direction or high-cost assumptions, use [choosing a direction](docs/ai-instructions/common.md#choosing-a-direction).
+- The [project Skip rules](docs/ai-instructions/kotowari.md#skip-management-and-ai-scripts) govern format, selection order and activation script.
 
-共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-07.1`、出典はコミット `4c3f8fe9115b9b457d3a5deea96b27848d8af6f8`。
+## Select the shared version
 
-共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
+Check the installed personal AGENTS (`2026-12-04.4`) and `tdd-workflow` (`2026-12-04.2`) separately. Use each installed source when its declared version matches. For an absent, unknown or different version, complete that responsibility using the [bundled common rules](docs/ai-instructions/common.md) or [bundled TDD workflow](docs/ai-instructions/tdd-context/run.md). Public contributors need no access to the private upstream repository.
 
-共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
+The previous published baseline, common AGENTS `2026-12-04.3` and TDD `2026-12-04.1`, came from `codex-workflows` commit `fa5afdf059d2ac74f0d17b7295334ab9f32dd745`. This bilingual revision incorporates subsequent uncommitted upstream changes. The fixed-filename rule was synchronized from `2026-12-03.4` (`ebfa4f1ce4a90e863210f459b7fd599325672eb4`), and test design/setup from `2026-12-03.3` (`43b33d6d32ef1a2f02487a0cbd8176b891809608`). Apply the bundled [fixed-filename rule](docs/ai-instructions/common.md#interpreting-requests) and [test design and setup](docs/ai-instructions/common.md#test-design-and-setup) even with installed common AGENTS.
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+The coordinator takes its workflow and model policy from the same source. Give a worker only that source's shared stage rules and its own phase guide. Do not rerun its entry point on resumption. Project requirements govern model selection, technology, product constraints, IDE and work tracking.
 
-進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
+## Specifications and records
 
-## 仕様・判断と記録先
+On start/resume the lead checks the chat, GitHub Project and [record index](ai-notes/README.md) for this task's specification, decisions and handoff, then reconciles them with Git. Apply the common recording rules.
 
-主担当は開始・再開時にチャット・GitHub Projectと [記録の索引](ai-notes/README.md) から今回に関係する仕様・判断・引継ぎを確認し、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
+- Record agreed requirements and plans on the existing Issue or draft. Include purpose and scope for later work, then add agreed behavior and completion criteria as it approaches.
+- Use README examples as the entry to implemented behavior, then consult implementation and contract tests. For rationale and rejected options use [development context](docs/development-context.md).
+- Use [development candidates](ai-notes/development-candidates.md) for tentative proposals and Skip tests for concrete deferred behavior.
+- Use chat for ordinary progress, review waits and next steps, and GitHub Project for item status. Keep reusable investigation results or handoff details unavailable elsewhere in [research and handoff notes](ai-notes/current-work.md).
 
-| 内容 | 記録先 |
-| --- | --- |
-| 合意済みの製品要件・実装予定 | GitHub Project の対応する既存Issueまたは下書き。先の作業には目的と範囲、着手が近い作業には合意した振る舞いと完了条件を記す |
-| 実装済みの振る舞い・利用例 | READMEの利用例を入口とし、対応する実装と契約テストを参照する |
-| 判断理由・不採用案 | [docs/development-context.md](docs/development-context.md) |
-| 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
-| 通常の進捗・レビュー待ち・次の作業 | チャット。作業項目の状態はGitHub Project |
-| 再利用できる調査結果・他から追えない引継ぎ情報 | [調査・引継ぎ記録](ai-notes/current-work.md) |
+## Maintaining instructions
 
-## 指示の更新
+Keep policy in the corresponding `*.ja.md` source and check matching English instructions and links when it changes. Translation-only fixes may update English while preserving the Japanese policy. Use only the English set during ordinary tasks.
 
-他の開発にも共有できる規則は `codex-workflows` の共通AGENTS・技術別Skill・工程別指示を正本とし、未導入環境向け参照版も同期する。製品の仕様、採用パッケージ、検証対象、記録先はこのプロジェクトに残す。一時的な操作ログや未合意の案を共通規則へ昇格させず、他プロジェクト固有のデータ・公開手順・実装を機械的に転用しない。
+Keep cross-project policies in the common AGENTS, technology skills and TDD guides in `codex-workflows`. Synchronize the public fallbacks. Keep product specifications, adopted packages, verification targets and record locations here. Do not promote temporary logs or unagreed proposals, or copy another project’s data, release procedure or implementation indiscriminately.
