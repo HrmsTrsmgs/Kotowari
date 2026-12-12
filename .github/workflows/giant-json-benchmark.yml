@@ -4,13 +4,17 @@ name: Giant JSON benchmark
   workflow_dispatch:
     inputs:
       baseline:
-        description: '比較元のコミットSHA（40桁）'
+        description: '比較元のコミットSHA（40桁）。ライブラリ比較ではこの版だけを使用'
         type: string
         required: true
       candidate:
         description: '比較先のコミットSHA（40桁）。空欄は選択したブランチ、同じSHAならA/A比較'
         type: string
         required: false
+      libraries:
+        description: 'SpracheJsonを基準に同じ.NET 11プロセスで4方式を比較する（candidateは空欄）'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,6 +55,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out candidate
+        if: ${{ !inputs.libraries }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: candidate
@@ -59,12 +64,69 @@ jobs:
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: candidate/global.json
+          global-json-file: ${{ inputs.libraries && 'baseline' || 'candidate' }}/global.json
 
       - name: Verify the parses and measure four alternating pairs
+        if: ${{ !inputs.libraries }}
         run: |
           ./control/scripts/benchmarks/Compare-GiantJson.ps1 -Baseline baseline -Candidate candidate -OutputDirectory "$env:RUNNER_TEMP/json-results"
           Get-Content -Raw -Encoding utf8 "$env:RUNNER_TEMP/json-results/summary.md" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Compare four JSON parsers on the same runner
+        if: inputs.libraries
+        working-directory: baseline
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $out = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/json-results"
+          $bin = "$env:RUNNER_TEMP/json-bin"
+          $tools = New-Item -ItemType Directory -Path 'artifacts/library-comparison'
+          Copy-Item ../control/scripts/benchmarks/Measure-JsonLibraries.cs $tools
+          Copy-Item -Recurse ../control/scripts/benchmarks/JsonLibraries $tools
+          dotnet build "$tools/Measure-JsonLibraries.cs" -c Release -o $bin
+          $deps = Get-Content -Raw "$bin/Measure-JsonLibraries.deps.json" | ConvertFrom-Json -AsHashtable
+          $packages = $deps.libraries.Keys | Where-Object { $_ -match '^(Sprache|Pidgin|Superpower)/' }
+          $upstream = Get-Content -Raw SpracheJson.Reference/UPSTREAM.json | ConvertFrom-Json
+          if ("Sprache/$($upstream.spracheVersion)" -cnotin $packages) { throw 'Unexpected Sprache version' }
+          $hash = (Get-FileHash "$bin/Data/test.json" -Algorithm SHA256).Hash
+          if ($hash -cne 'DC87DD0FB85CB6F875AC336B70FEFC1E32BB1F284C8F6E011E0CB0256F9A354D') {
+            throw 'Unexpected JSON sample'
+          }
+          $env:DOTNET_TieredCompilation = '1'
+          $env:DOTNET_TieredPGO = '1'
+          $env:DOTNET_ReadyToRun = '0'
+          dotnet "$bin/Measure-JsonLibraries.dll" --validate | Tee-Object "$out/validation.txt"
+
+          $idleSamples = 0
+          foreach ($attempt in 1..30) {
+            Start-Sleep -Seconds 2
+            $load = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
+            if ($null -eq $load.PercentProcessorTime) { throw 'CPU load unavailable' }
+            $idleSamples = if ($load.PercentProcessorTime -lt 20) { $idleSamples + 1 } else { 0 }
+            if ($idleSamples -ge 3) { break }
+          }
+          if ($idleSamples -lt 3) { throw 'Runner still busy after one minute' }
+          @{
+            source = git rev-parse HEAD
+            tools = $env:GITHUB_SHA
+            inputHash = $hash
+            upstream = $upstream.commit
+            packages = $packages
+            sdk = dotnet --version
+            image = "$env:ImageOS $env:ImageVersion"
+            cpu = (Get-CimInstance Win32_Processor).Name
+            loadPercent = $load.PercentProcessorTime
+          } | ConvertTo-Json | Tee-Object "$out/environment.json"
+
+          foreach ($launch in 0..7) {
+            $line = dotnet "$bin/Measure-JsonLibraries.dll" $launch
+            $data = $line | ConvertFrom-Json
+            if ($data.launch -ne $launch -or $data.rows.Count -ne 16) { throw 'Incomplete launch' }
+            $settings = $data | Select-Object -ExcludeProperty launch, rows -Property * | ConvertTo-Json -Compress
+            if ($launch -eq 0) { $expected = $settings }
+            if ($settings -cne $expected) { throw 'Runtime or CPU settings changed' }
+            $line | Tee-Object "$out/launch-$launch.json"
+          }
 
       - name: Save logs and results (including failed comparisons)
         if: ${{ !cancelled() }}
