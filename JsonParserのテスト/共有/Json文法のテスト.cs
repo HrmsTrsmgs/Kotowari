@@ -95,8 +95,7 @@ public partial class Jsonのテスト
         var tested = Json.Parse(text);
 
         var array = 単一メンバーを取得する(tested, "a").Should().BeOfType<JsonArray>().Which;
-        array.Elements.Should().ContainSingle();
-        リテラルを照合する(array[0], LiteralType.Number, "");
+        リテラルを照合する(array.Elements.Should().ContainSingle().Which, LiteralType.Number, "");
     }
 
     /// <summary>配列に数値を1個指定すると、その1個を先頭の要素に持つ。</summary>
@@ -121,8 +120,8 @@ public partial class Jsonのテスト
 
         var array = 単一メンバーを取得する(tested, "a").Should().BeOfType<JsonArray>().Which;
         array.Elements.Should().HaveCount(2);
-        リテラルを照合する(array[0], LiteralType.Number, first);
-        リテラルを照合する(array[1], LiteralType.Number, second);
+        リテラルを照合する(array.Elements.First(), LiteralType.Number, first);
+        リテラルを照合する(array.Elements.Last(), LiteralType.Number, second);
     }
 
     /// <summary>キーの値に書いた波括弧を、入れ子のオブジェクトとして取得できる。</summary>

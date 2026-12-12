@@ -50,7 +50,7 @@ static class SequenceTestData
         for (var i = 0; i < words.Length; i++)
         {
             var original = words[i];
-            var alternative = original[^1] == 'x' ? "y" : "x";
+            var alternative = original.Last() == 'x' ? "y" : "x";
             words[i] = original[..^1] + (i == words.Length - 1 ? "" : alternative);
             cases.Add(string.Join(' ', words));
             words[i] = original;
