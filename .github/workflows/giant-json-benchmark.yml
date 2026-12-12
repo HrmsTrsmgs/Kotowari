@@ -12,7 +12,7 @@ name: Giant JSON benchmark
         type: string
         required: false
       libraries:
-        description: 'SpracheJsonを基準に同じ.NET 11プロセスで4方式を比較する（candidateは空欄）'
+        description: 'SpracheJsonを基準にBenchmarkDotNetで4方式・2入力を比較する（candidateは空欄）'
         type: boolean
         default: false
 
@@ -81,21 +81,17 @@ jobs:
           $out = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/json-results"
           $bin = "$env:RUNNER_TEMP/json-bin"
           $tools = New-Item -ItemType Directory -Path 'artifacts/library-comparison'
-          Copy-Item ../control/scripts/benchmarks/Measure-JsonLibraries.cs $tools
+          Copy-Item ../control/scripts/benchmarks/Measure-JsonLibraries.cs, ../control/scripts/benchmarks/Measure-JsonLibraries.csproj $tools
           Copy-Item -Recurse ../control/scripts/benchmarks/JsonLibraries $tools
-          dotnet build "$tools/Measure-JsonLibraries.cs" -c Release -o $bin
+          dotnet build "$tools/Measure-JsonLibraries.csproj" -c Release -o $bin
           $deps = Get-Content -Raw "$bin/Measure-JsonLibraries.deps.json" | ConvertFrom-Json -AsHashtable
-          $packages = $deps.libraries.Keys | Where-Object { $_ -match '^(Sprache|Pidgin|Superpower)/' }
+          $packages = $deps.libraries.Keys | Where-Object { $_ -match '^(Sprache|Pidgin|Superpower|BenchmarkDotNet|Perfolizer)/' }
           $upstream = Get-Content -Raw SpracheJson.Reference/UPSTREAM.json | ConvertFrom-Json
           if ("Sprache/$($upstream.spracheVersion)" -cnotin $packages) { throw 'Unexpected Sprache version' }
-          $hash = (Get-FileHash "$bin/Data/test.json" -Algorithm SHA256).Hash
-          if ($hash -cne 'DC87DD0FB85CB6F875AC336B70FEFC1E32BB1F284C8F6E011E0CB0256F9A354D') {
-            throw 'Unexpected JSON sample'
-          }
           $env:DOTNET_TieredCompilation = '1'
           $env:DOTNET_TieredPGO = '1'
           $env:DOTNET_ReadyToRun = '0'
-          dotnet "$bin/Measure-JsonLibraries.dll" --validate | Tee-Object "$out/validation.txt"
+          $validation = & "$bin/Measure-JsonLibraries.exe" --validate | Tee-Object "$out/validation.txt"
 
           $idleSamples = 0
           foreach ($attempt in 1..30) {
@@ -109,7 +105,7 @@ jobs:
           @{
             source = git rev-parse HEAD
             tools = $env:GITHUB_SHA
-            inputHash = $hash
+            inputHashes = $validation | Where-Object { $_ -match ' SHA-256 ' }
             upstream = $upstream.commit
             packages = $packages
             sdk = dotnet --version
@@ -118,15 +114,48 @@ jobs:
             loadPercent = $load.PercentProcessorTime
           } | ConvertTo-Json | Tee-Object "$out/environment.json"
 
-          foreach ($launch in 0..7) {
-            $line = dotnet "$bin/Measure-JsonLibraries.dll" $launch
+          $rows = foreach ($launch in 0..7) {
+            Write-Host "BenchmarkDotNet launch $launch"
+            $line = & "$bin/Measure-JsonLibraries.exe" $launch | Select-Object -Last 1
             $data = $line | ConvertFrom-Json
-            if ($data.launch -ne $launch -or $data.rows.Count -ne 16) { throw 'Incomplete launch' }
+            if ($data.launch -ne $launch -or $data.rows.Count -ne 8) { throw 'Incomplete launch' }
             $settings = $data | Select-Object -ExcludeProperty launch, rows -Property * | ConvertTo-Json -Compress
             if ($launch -eq 0) { $expected = $settings }
             if ($settings -cne $expected) { throw 'Runtime or CPU settings changed' }
-            $line | Tee-Object "$out/launch-$launch.json"
+            $line | Set-Content "$out/launch-$launch.json"
+            foreach ($row in $data.rows) {
+              [pscustomobject]@{
+                Input = $row.input
+                Parser = $row.name
+                Position = $row.position
+                Ms = ($row.ms | Measure-Object -Average).Average
+                Bytes = $row.bytes
+              }
+            }
           }
+
+          function Get-MedianOfEight($values) {
+            $sorted = $values | Sort-Object
+            ($sorted[3] + $sorted[4]) / 2
+          }
+          $groups = $rows | Group-Object Input, Parser
+          if ($groups.Count -ne 8) { throw 'Missing comparison cases' }
+          $summary = @(
+            '## BenchmarkDotNet — .NET 11, 8 launches'
+            'Median and range of launch means per parse. Allocations are medians across launches.'
+            ''
+            '| Input | Parser | Median (ms) | Min (ms) | Max (ms) | Bytes |'
+            '|---|---|---:|---:|---:|---:|'
+            foreach ($case in $groups) {
+              $runs = $case.Group
+              if (($runs.Position | Sort-Object) -join ',' -ne '0,1,2,3,4,5,6,7') { throw 'Unbalanced case order' }
+              $range = $runs.Ms | Measure-Object -Minimum -Maximum
+              '| {0} | {1} | {2:F3} | {3:F3} | {4:F3} | {5:F0} |' -f
+                $runs[0].Input, $runs[0].Parser, (Get-MedianOfEight $runs.Ms),
+                $range.Minimum, $range.Maximum, (Get-MedianOfEight $runs.Bytes)
+            }
+          )
+          $summary | Tee-Object "$out/summary.md" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Save logs and results (including failed comparisons)
         if: ${{ !cancelled() }}

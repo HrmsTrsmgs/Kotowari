@@ -40,17 +40,17 @@ internal static class PidginJson
     static readonly Parser<char, string> Key = StringCharacter.AtLeastOnceString().Between(Quote);
 
     /// <summary>値の引用符内には空文字列も許します。</summary>
-    static readonly Parser<char, JsonLiteral> StringValue =
-        StringCharacter.ManyString().Between(Quote).Select(text => new JsonLiteral(text, JsonLiteralType.String));
+    static readonly Parser<char, IJsonValue> StringValue =
+        StringCharacter.ManyString().Between(Quote).Select<IJsonValue>(text => new JsonLiteral(text, JsonLiteralType.String));
 
     /// <summary>真偽値を大文字小文字の区別なく読み、入力の綴りを保持します。</summary>
-    static readonly Parser<char, JsonLiteral> Boolean =
+    static readonly Parser<char, IJsonValue> Boolean =
         Pidgin.Parser.CIString("true").Or(Pidgin.Parser.CIString("false"))
-            .Select(word => new JsonLiteral(word, JsonLiteralType.Boolean));
+            .Select<IJsonValue>(word => new JsonLiteral(word, JsonLiteralType.Boolean));
 
     /// <summary>nullは出現ごとに値文字列を持たないノードを作ります。</summary>
-    static readonly Parser<char, JsonLiteral> Null =
-        Pidgin.Parser.CIString("null").Select(_ => new JsonLiteral(null, JsonLiteralType.Null));
+    static readonly Parser<char, IJsonValue> Null =
+        Pidgin.Parser.CIString("null").Select<IJsonValue>(_ => new JsonLiteral(null, JsonLiteralType.Null));
 
     /// <summary>整数部・小数部・指数部のいずれも0桁以上の数字を受け入れます。</summary>
     static readonly Parser<char, string> Digits = Pidgin.Parser<char>.Token(char.IsDigit).ManyString();
@@ -83,14 +83,14 @@ internal static class PidginJson
             Exponent.Optional());
 
     /// <summary>空数値の位置で真偽値、nullの順に試し、両方が失敗したら開始位置に戻します。</summary>
-    static readonly Parser<char, Maybe<JsonLiteral>> AfterEmptyNumber =
+    static readonly Parser<char, Maybe<IJsonValue>> AfterEmptyNumber =
         Pidgin.Parser.Try(Boolean).Or(Pidgin.Parser.Try(Null)).Optional();
 
     /// <summary>数値が入力を消費した場合は、次の候補を試しません。</summary>
-    static readonly Parser<char, Maybe<JsonLiteral>> KeepNumber = Pidgin.Parser<char>.Return(default(Maybe<JsonLiteral>));
+    static readonly Parser<char, Maybe<IJsonValue>> KeepNumber = Pidgin.Parser<char>.Return(default(Maybe<IJsonValue>));
 
     /// <summary>上流のXOrに合わせ、無消費で成功した空数値は後続候補がすべて失敗したときに採用します。</summary>
-    static readonly Parser<char, JsonLiteral> Literal =
+    static readonly Parser<char, IJsonValue> Literal =
         StringValue.Or(
             Number.Then(
                 number => number.Value == "" ? AfterEmptyNumber : KeepNumber,
@@ -99,38 +99,36 @@ internal static class PidginJson
     /// <summary>オブジェクトと配列を順に試し、失敗時は開始位置に戻って次の候補を読みます。</summary>
     static readonly Parser<char, IJsonValue> Value =
         Pidgin.Parser.OneOf(
-            Pidgin.Parser.Try(Pidgin.Parser.Rec(() => ObjectValue ?? throw new InvalidOperationException()))
-                .Select<IJsonValue>(it => it),
-            Pidgin.Parser.Try(Pidgin.Parser.Rec(() => ArrayValue ?? throw new InvalidOperationException()))
-                .Select<IJsonValue>(it => it),
-            Literal.Select<IJsonValue>(it => it));
+            Pidgin.Parser.Try(Pidgin.Parser.Rec(() => ObjectValue ?? throw new InvalidOperationException())),
+            Pidgin.Parser.Try(Pidgin.Parser.Rec(() => ArrayValue ?? throw new InvalidOperationException())),
+            Literal);
 
     /// <summary>空の角括弧でも先頭の値が空の数値として成功し、1要素の配列になります。</summary>
-    static readonly Parser<char, JsonArray> ArrayValue =
+    static readonly Parser<char, IJsonValue> ArrayValue =
         Value.SeparatedAtLeastOnce(Comma).Optional()
             .Between(Punctuation('['), Punctuation(']'))
-            .Select(elements => new JsonArray(elements.GetValueOrDefault()));
+            .Select<IJsonValue>(elements => new JsonArray(elements.GetValueOrDefault()));
 
     /// <summary>キーとコロンに続く値を組にします。</summary>
     static readonly Parser<char, KeyValuePair<string, IJsonValue>> Member =
         Key.Before(Punctuation(':')).Then(Value, (key, value) => new KeyValuePair<string, IJsonValue>(key, value));
 
     /// <summary>コンマで区切られたメンバー列を上流のオブジェクトに渡します。</summary>
-    static readonly Parser<char, JsonObject> ObjectValue =
+    static readonly Parser<char, IJsonValue> ObjectValue =
         Member.SeparatedAtLeastOnce(Comma).Optional()
             .Between(Punctuation('{'), Punctuation('}'))
-            .Select(pairs => new JsonObject(pairs.GetValueOrDefault()));
+            .Select<IJsonValue>(pairs => new JsonObject(pairs.GetValueOrDefault()));
 
     /// <summary>検証時だけ、計時するルートの直後に入力終端を要求します。</summary>
-    static readonly Parser<char, JsonObject> Document = ObjectValue.Before(Pidgin.Parser<char>.End);
+    static readonly Parser<char, IJsonValue> Document = ObjectValue.Before(Pidgin.Parser<char>.End);
 
     /// <summary>上流と同じく、先頭のオブジェクトを解析します。</summary>
     /// <param name="input">測定入力。</param>
     /// <returns>上流の値モデルで構築したオブジェクト。</returns>
     /// <exception cref="Pidgin.ParseException">先頭のオブジェクトを解析できない場合。</exception>
     /// <exception cref="ArgumentException">同じオブジェクトに重複するキーがある場合。</exception>
-    public static JsonObject Parse(string input) => ObjectValue.ParseOrThrow(input);
+    public static JsonObject Parse(string input) => (JsonObject)ObjectValue.ParseOrThrow(input);
 
     /// <summary>計時外の検証で、解析結果と併せて全文消費を確認します。</summary>
-    internal static JsonObject ParseComplete(string input) => Document.ParseOrThrow(input);
+    internal static JsonObject ParseComplete(string input) => (JsonObject)Document.ParseOrThrow(input);
 }

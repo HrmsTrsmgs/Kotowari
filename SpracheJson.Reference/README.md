@@ -12,12 +12,21 @@ The build wrapper targets this repository's `net11.0`. The upstream project targ
 
 ## Comparing parser combinators
 
-In [Giant JSON benchmark](../.github/workflows/giant-json-benchmark.yml), select `libraries`, set `baseline` to the source commit and leave `candidate` blank. The selected workflow branch supplies the [comparison grammars](../scripts/benchmarks/JsonLibraries). The baseline supplies the libraries, the upstream source and the JSON file.
+In [Giant JSON benchmark](../.github/workflows/giant-json-benchmark.yml), select the branch with the comparison tools, enable `libraries`, set `baseline` to a full commit SHA and leave `candidate` blank. That commit supplies Kotowari, the upstream source, the package versions for Pidgin and Superpower, and [the input](../Kotowari.Benchmarks/Data/test.json). The workflow branch supplies the [comparison project](../scripts/benchmarks/Measure-JsonLibraries.csproj) and [grammars](../scripts/benchmarks/JsonLibraries).
 
-[SpracheJson](Upstream/JsonParser.cs) defines the algorithm and the result types. The Kotowari, Pidgin and Superpower adapters use their own combinators to apply the same rules. The comparison uses a dedicated Kotowari adapter, so its times do not describe the separate `JsonParser` sample.
+The comparison project pins BenchmarkDotNet `0.16.0-preview.2` for .NET 11. It uses the same [SpracheJson](Upstream/JsonParser.cs) grammar as the reference. Kotowari, Pidgin and Superpower build the upstream result types with their own combinators. All three adapters return `IJsonValue` directly for recursive alternatives. The Kotowari adapter is separate from the existing `JsonParser` sample.
 
-- Try an object, an array, then a literal. Try literals in string, number, boolean and null order. If a number consumed no input, try the remaining choices before accepting the empty number. This preserves the upstream result for `[]`.
-- Read whitespace on both sides of structural punctuation. Preserve the spelling of numbers and booleans. Build the upstream objects, arrays and literals directly.
-- Before timing, verify complete consumption and compare the trees, including key order, element order, literal types and values. Time only the root parse on the same in-memory text. Error diagnostics and recovery on malformed documents are outside this comparison.
+- Try an object, an array, then a literal. Try literals in string, number, boolean and null order. If a number consumes no input, try the remaining choices before accepting the empty number. This preserves the upstream result for `[]`, an array containing one empty number.
+- Read whitespace on both sides of structural punctuation. Preserve the spelling of numbers and booleans. Individual character matching, backtracking and allocation strategies vary by library.
+- Use the original Windows CRLF input (4,172,062 bytes) and a copy with only whitespace outside strings removed (1,473,224 bytes). Check both SHA-256 hashes. Before timing, verify complete consumption and compare both parse entry points with the original upstream tree, including key order, element order, literal types and values.
+- Time only the root parse and construction of the tree from the in-memory string. The comparison covers these grammars and inputs. It does not test diagnostics, malformed documents or general JSON conformance.
 
-One Windows job starts eight .NET 11 processes in sequence. Each runs all four adapters on the same logical CPU with Dynamic PGO enabled. Each adapter gets 16 warmups and four batches of two parses. The order rotates across launches. Collection before each batch is outside the timer. Each result reports elapsed time, process CPU time and managed allocations on the parsing thread per parse.
+The Windows job runs eight .NET 11 processes sequentially with Dynamic PGO enabled, ReadyToRun disabled and a single logical CPU. Each process runs all eight conditions using BenchmarkDotNet's in-process toolchain. The order rotates so each condition occupies every position once and follows every other condition once across the eight processes. Before BenchmarkDotNet starts, the process runs eight untimed rounds of all eight conditions in that order. BenchmarkDotNet then runs each condition for eight warmup iterations and four measured iterations with two parses per iteration. Outliers are retained.
+
+The artifact contains the package and runtime versions, input checks, execution order, elapsed time per parse in each warmup and measured iteration, and allocated bytes per operation from MemoryDiagnoser. The summary reports the median and range of eight process means for time, and the median of eight allocation values. Iterations in the same process share runtime state. Compare inputs separately and keep results from the earlier stopwatch harness separate.
+
+To check the inputs locally on Windows, run the following from the repository root with a CRLF checkout of the sample.
+
+```powershell
+dotnet run -c Release --project scripts/benchmarks/Measure-JsonLibraries.csproj -- --validate
+```
