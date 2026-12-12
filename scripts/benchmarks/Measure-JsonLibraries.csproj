@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" VersionOverride="0.16.0-preview.2" />
+    <PackageReference Include="Pidgin" />
+    <PackageReference Include="Superpower" />
+    <ProjectReference Include="../../Kotowari/Marimo.Kotowari.csproj" />
+    <ProjectReference Include="../../SpracheJson.Reference/SpracheJson.Reference.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Measure-JsonLibraries.cs" />
+    <Compile Include="JsonLibraries/*.cs" />
+    <Compile Include="../../JsonParser/JsonStringCharacterParser.cs" />
+    <None Include="../../Kotowari.Benchmarks/Data/test.json" Link="Data/test.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
