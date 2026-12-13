@@ -1,6 +1,6 @@
 # テストコードの記述方針
 
-共通の設計・可読性・準備の判断基準は、個人共通AGENTS（未導入時は [参照版](ai-instructions/common.md#テストの設計と準備)）に従う。
+共通の設計・可読性・準備の判断基準は、個人共通AGENTS（未導入時は [参照版](ai-instructions/common-guidance.md#テストの設計と準備)）に従う。
 
 ## CSharp共通記法
 
