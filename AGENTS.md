@@ -2,16 +2,16 @@
 
 ## 今回の共通版
 
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-06.2 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-2026-12-06.2/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。
+個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-06.2 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-guidance.md) または [TDD進行手順](docs/ai-instructions/tdd-workflow/run.md) を使う。固有の制約は引き続き適用する。出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。
 
 ## 読むべき指示
 
-* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従う。
-* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common.md#github-projectsによる作業管理) に従って扱う。
-* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common.md#方針の検討と前提の確認) に従う。
-* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
-* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を行う。
-* 進行役は、委任の可否・統括による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
+* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common-guidance.md#gitと作業ツリー) に従う。
+* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common-guidance.md#github-projectsによる作業管理) に従って扱う。
+* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common-guidance.md#方針の検討と前提の確認) に従う。
+* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common-guidance.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-workflow/green.md#既存コードを再利用するときの確認) に従う。
+* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-workflow/refactor.md#変更箇所のルール確認) を行う。
+* 進行役は、委任の可否・統括による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-workflow/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
 * 共通方針は [共通版の選び方](#今回の共通版) に従う。
 * 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
@@ -34,15 +34,15 @@
 
 ## 共通版の選び方
 
-共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-02.1`。正本 `codex-workflows` の出典コミットは `b35eff436ad00ea9034ecb1f96ae0da9c9762ce6`。
+対応版と出典は[今回の共通版](#今回の共通版)に従う。
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-2026-12-06.2/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common-guidance.md) または [同梱のTDD手順](docs/ai-instructions/tdd-workflow/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
 進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 
 ## 仕様・判断と記録先
 
-主担当は開始・再開時にGitHub Projectと [記録の索引](ai-notes/README.md) を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common.md#仕様判断と再開記録)を使う。
+主担当は開始・再開時にGitHub Projectと [記録の索引](ai-notes/README.md) を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common-guidance.md#仕様判断と再開記録)を使う。
 
 | 内容 | 記録先 |
 | --- | --- |

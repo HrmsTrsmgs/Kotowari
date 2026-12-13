@@ -7,14 +7,14 @@
 ## 運用と記録の置き場所
 
 仕様を必要時に質問し、重要な合意を記録する。中断時の再開地点はGitHub Projectの対象作業に追記する。
-更新の基準と事実・推測の区別は、[共通指示の「仕様・判断と再開記録」](ai-instructions/common.md#仕様判断と再開記録)に従う。
+更新の基準と事実・推測の区別は、[共通指示の「仕様・判断と再開記録」](ai-instructions/common-guidance.md#仕様判断と再開記録)に従う。
 
 | 残す内容 | 置き場所 |
 |---|---|
-| 開発・設計の規則、確定した制約 | 既存の[共通指示](ai-instructions/common.md)、[C#指示](ai-instructions/csharp.md)、[Kotowari固有指示](ai-instructions/kotowari.md) |
+| 開発・設計の規則、確定した制約 | 既存の[共通指示](ai-instructions/common-guidance.md)、[C#指示](ai-instructions/csharp.md)、[Kotowari固有指示](ai-instructions/kotowari.md) |
 | 振る舞いの具体例・境界条件 | 既存テスト。説明が必要な意図や理由だけを補い、ケース一覧を複製しない |
 | 設計判断・理由・不採用案 | 既存の責務コメント・設計資料・測定報告を優先。置き場所がなければ下の「判断記録」に短い項目を追加 |
-| 未確定仕様・検討事項 | [既存TDD手順](ai-instructions/tdd-context/run.md)に従う。テスト化していない事項は必要時に[開発候補一覧](../ai-notes/development-candidates.md)へ記録する |
+| 未確定仕様・検討事項 | [既存TDD手順](ai-instructions/tdd-workflow/run.md)に従う。テスト化していない事項は必要時に[開発候補一覧](../ai-notes/development-candidates.md)へ記録する |
 | 進捗・レビュー待ち・次の作業 | GitHub Projectの対象作業。取り込みの経緯はPR・Git履歴 |
 | 再利用できる調査結果 | [調査記録](../ai-notes/current-work.md) |
 
