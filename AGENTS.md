@@ -2,7 +2,7 @@
 
 ## 今回の共通版
 
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-14.2 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-context/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `a590f1070f69daf6c4fead36995699f4d674b460`。
+個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-14.3 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-context/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `09fb597361b10fb0da76ba19f4461e6b99ab6002`。
 
 ## 読むべき指示
 
@@ -34,7 +34,7 @@
 
 ## 共通版の選び方
 
-共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-14.2`。共通AGENTSの正本 `codex-workflows` の出典コミットは `b35eff436ad00ea9034ecb1f96ae0da9c9762ce6`。
+共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-14.3`。共通AGENTSの正本 `codex-workflows` の出典コミットは `b35eff436ad00ea9034ecb1f96ae0da9c9762ce6`。
 
 共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
