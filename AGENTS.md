@@ -2,7 +2,7 @@
 
 ## 今回の共通版
 
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-14.1 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-guidance.md) または [TDD進行手順](docs/ai-instructions/tdd-workflow/run.md) を使う。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `f45b7db0afba2e06196f5e121b5af96edaa2173f`。
+個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-14.2 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-guidance.md) または [TDD進行手順](docs/ai-instructions/tdd-workflow/run.md) を使う。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `a590f1070f69daf6c4fead36995699f4d674b460`。
 
 ## 読むべき指示
 
