@@ -1,6 +1,12 @@
-# Coordinate the TDD cycle
+# Conversation agent and TDD coordinator
 
-The lead coordinates the cycle directly. Handle user communication, track goals and decisions, launch phase workers, pass work products one way, request human review and share progress and resumption details. When delegating, reconcile revision, diff, decision, evidence and observations before handoff. Return gaps and contradictions to the responsible worker without repeating their technical assessment. Identify the task's [token usage log](usage.md) at the start. Append a row after each phase or subphase, including reassessments and runs after handback.
+The conversation agent manages dialogue, goals, decisions, progress and human approval. Launch a separate TDD coordinator without parent history per the [model policy](models.md). Pass the goal, contracts, open questions, worktree, revision, existing changes, project guidance, stopping point and permissions. Continue with the same coordinator, supplying changes until a [switch](models.md#switch-coordinators) is requested.
+
+Whenever the conversation agent asks a TDD coordinator to do anything this turn, end the final reply with 「TDD担当　モデルID（推論レベル）」. Include initial and follow-up requests, research, checks, failures, interruptions and pending approvals. List all coordinators in order if switched. Use 「未確認」 for unverified launch details. Report failed launches and reasons, and any substitute and actual settings.
+
+The TDD coordinator chooses and launches phase workers and passes work products one way. Route user questions and reports through the conversation agent. Pause affected work for decisions or approval, returning evidence, changes and verification results. On receiving the answer and permission scope, recheck the revision before resuming. Avoid direct worker instructions by the conversation agent or duplicate coordination.
+
+When delegating, reconcile revision, diff, decision, evidence and observations before handoff. Return gaps and contradictions to the responsible worker without repeating their technical assessment. Identify the task's [token usage log](usage.md) at the start. Append a row after each phase or subphase, including reassessments and runs after handback.
 
 ## Start and establish context
 
