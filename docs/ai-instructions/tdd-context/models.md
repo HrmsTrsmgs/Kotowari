@@ -6,13 +6,13 @@ The coordinator reads this policy before starting stages. Delegate only from a c
 
 ## Launch and assignments
 
-Respect user and project settings. In Codex, initially launch a separate coordinator with the conversation agent's model and reasoning effort unless specified. In Claude Code use its environment defaults. Base stage assignments (including project references to the lead) on the TDD coordinator's effective model and effort. Preserve fixed assignments and assessment floors. Changing the conversation agent alone does not change these assignments.
+In Codex, respect the user or project's choice of coordinator model. If unspecified at first launch, use the conversation agent's model. Fix TDD coordinator effort at `medium` for launch, resumption and model switches. Never inherit conversation effort. Verify actual settings on launch. If unavailable, report why and do not proceed at another effort. In Claude Code use its environment defaults. Base stage assignments (including project references to the lead) on the TDD coordinator's effective model and effort. Preserve fixed assignments and assessment floors. Changing the conversation agent alone does not change these assignments.
 
 If coordinator launch is impossible, explain why and let the conversation agent coordinate. If the coordinator cannot launch workers, follow the fallback below. Report the isolation achieved.
 
 ## Switch coordinators
 
-For requests such as 「TDD担当をAstra中に変更」, keep the conversation agent unchanged. Apply the requested model and effort to the coordinator. Retain unspecified settings or initial defaults until changed within this conversation unless a duration is specified. For settings-only requests wait for the next delegation. Report unavailable settings and do not substitute without permission.
+For requests such as 「TDD担当をAstraに変更」, keep the conversation agent unchanged. Apply the requested coordinator model using the environment effort policy above. Retain it for this conversation until changed unless a duration is specified. For settings-only requests wait for the next delegation. Report unavailable settings and do not substitute without permission.
 
 Stop new stages and confirm the old coordinator and all workers have stopped. Pass decisions, revision and diff, phase, verification, open issues, stopping point and approval scope to the new coordinator. Verify effective settings and work state, then reselect workers relative to the new coordinator. Preserve stopping points and permissions.
 
