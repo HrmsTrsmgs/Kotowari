@@ -1,7 +1,7 @@
 ﻿using Marimo.Kotowari;
 using Marimo.Kotowari.Core;
 
-namespace Marimo.Parser;
+namespace Marimo.Kotowari.Benchmarks.JsonParser;
 
 /// <summary>実入力の終端を文字として読み続けないよう、文字列内の1文字を読む前に位置を検査する。</summary>
 /// <param name="parser">終端に達していないときだけ使う文字規則。</param>

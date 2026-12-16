@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Xunit;
-using static Marimo.Parser.Test.共有.Jsonリテラルの準備;
+using static Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有.Jsonリテラルの準備;
 
-namespace Marimo.Parser.Test.共有;
+namespace Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有;
 
 /// <summary>JSONオブジェクトのメンバーの操作とJSON出力を確かめる。</summary>
 public class JsonObjectのテスト

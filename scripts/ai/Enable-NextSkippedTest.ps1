@@ -14,7 +14,7 @@ pwsh -NoProfile -File scripts/ai/Enable-NextSkippedTest.ps1
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string] $Group = '',
-    [string[]] $Path = @('Kotowari.Tests', 'JsonParserのテスト', 'SpracheJson.Reference.Tests')
+    [string[]] $Path = @('Kotowari.Tests', 'Kotowari.Benchmarks.JsonParser.Tests', 'SpracheJson.Reference.Tests')
 )
 
 $ErrorActionPreference = 'Stop'

@@ -1,7 +1,7 @@
 ﻿using Marimo.Kotowari;
 using Marimo.Kotowari.Core;
 
-namespace Marimo.Parser;
+namespace Marimo.Kotowari.Benchmarks.JsonParser;
 
 /// <summary>SpracheJsonの比較用文法でオブジェクトを解析し、JSON値とCLR値を相互に変換する。</summary>
 public class Json

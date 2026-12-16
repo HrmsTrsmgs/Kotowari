@@ -56,7 +56,7 @@ Kotowariを、第三者がビルド、テスト、利用、レビューできる
 * 選択範囲では最小番号の一件を解除する。グループ名も番号もない従来のSkipも扱い、無グループの番号付きSkipの後で、ファイル名・ファイル内の出現順に一件ずつ選ぶ。既存Skipの一括改名や一括解除を前提としない。
 * データごとに段階的に扱う場合は、xUnit v3の `InlineData` の `Skip`、または `TheoryDataRow` の `Skip` プロパティ・`WithSkip` に記す。全体が未対応の場合だけ `Fact`・`Theory` 全体のSkipを使う。データ単位のSkipと、そのデータを妨げるTheory全体のSkipを重ねない。
 * スクリプトは通常の `Fact`・`Theory`・`InlineData`・`MemberData`・`ClassData` 属性と、型をソースから確認できる `TheoryDataRow` の初期化・`WithSkip` を対象にする。理由は文字列リテラルで記載する。定数参照などの式は実行・評価せず停止する。対象なし、番号重複、構文エラーの場合も書き込まない。
-* 標準の探索先は `Kotowari.Tests`、`JsonParserのテスト`、`SpracheJson.Reference.Tests`。`-Path` でC#ファイルまたはディレクトリを限定できる。相対パスはリポジトリ基準。`bin`・`obj` 等の生成物とリンク先を探索しない。
+* 標準の探索先は `Kotowari.Tests`、`Kotowari.Benchmarks.JsonParser.Tests`、`SpracheJson.Reference.Tests`。`-Path` でC#ファイルまたはディレクトリを限定できる。相対パスはリポジトリ基準。`bin`・`obj` 等の生成物とリンク先を探索しない。
 * `-WhatIf` で書き込まずに対象を確認できる。実行結果のファイル・行・理由とGit差分を確認し、解除した対象テストを実行する。意図したRedか、既に通る確認かを区別し、後者を失敗させるために本体を壊さない。解除だけを理由に次のSkipや本体実装へ進まない。
 
 ```powershell

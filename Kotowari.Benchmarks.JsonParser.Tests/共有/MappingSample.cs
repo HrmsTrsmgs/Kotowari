@@ -1,4 +1,4 @@
-namespace Marimo.Parser.Test.共有;
+namespace Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有;
 
 /// <summary>JSONのキーと同名の公開プロパティとフィールドで、CLR値の読み書きを検証する。</summary>
 public sealed class MappingSample

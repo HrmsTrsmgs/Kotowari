@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Attributes;
 using System.Text.Json;
-using KotowariJson = Marimo.Parser.Json;
+using KotowariJson = Marimo.Kotowari.Benchmarks.JsonParser.Json;
 
 namespace Marimo.Kotowari.Benchmarks;
 
@@ -32,7 +32,7 @@ public class JsonParserBenchmarks
 
     /// <summary>KotowariのJSONサンプルで共通入力を解析し、比較の基準とします。</summary>
     /// <returns>JSONサンプルが構築したルートオブジェクト。</returns>
-    /// <exception cref="Marimo.Parser.ParseException">先頭にルートオブジェクトを読めない場合。</exception>
+    /// <exception cref="JsonParser.ParseException">先頭にルートオブジェクトを読めない場合。</exception>
     [Benchmark(Baseline = true)]
     public object Kotowari() => KotowariJson.Parse(json);
 

@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Xunit;
-using static Marimo.Parser.Test.共有.Jsonリテラルの準備;
+using static Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有.Jsonリテラルの準備;
 
-namespace Marimo.Parser.Test.共有;
+namespace Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有;
 
 /// <summary>JSON値と文字列からCLR型へのマッピングを確かめる。</summary>
 public partial class Jsonのテスト

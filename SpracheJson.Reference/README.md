@@ -2,7 +2,7 @@
 
 This project builds an independent copy of SpracheJson so we can check whether Kotowari's JSON sample behaves like its upstream source. Both projects run the same tests, with the same inputs, expected values, and assertions. The shared test files use aliases to select the parser and model types for each project.
 
-Run the tests from the repository root with the normal solution command, `dotnet test --solution Kotowari.sln -c Release`. It includes both `SpracheJson.Reference.Tests` and `JsonParserのテスト`.
+Run the tests from the repository root with the normal solution command, `dotnet test --solution Kotowari.sln -c Release`. It includes both `SpracheJson.Reference.Tests` and `Marimo.Kotowari.Benchmarks.JsonParser.Tests`.
 
 ## Source and build settings
 
@@ -14,7 +14,7 @@ The build wrapper targets this repository's `net11.0`. The upstream project targ
 
 In [Giant JSON benchmark](../.github/workflows/giant-json-benchmark.yml), select the branch with the comparison tools, enable `libraries`, set `baseline` to a full commit SHA and leave `candidate` blank. That commit supplies Kotowari, the upstream source, the package versions for Pidgin and Superpower, and [the input](../Kotowari.Benchmarks/Data/test.json). The workflow branch supplies the [comparison project](../scripts/benchmarks/Measure-JsonLibraries.csproj) and [grammars](../scripts/benchmarks/JsonLibraries).
 
-The comparison project pins BenchmarkDotNet `0.16.0-preview.2` for .NET 11. It uses the same [SpracheJson](Upstream/JsonParser.cs) grammar as the reference. Kotowari, Pidgin and Superpower build the upstream result types with their own combinators. All three adapters return `IJsonValue` directly for recursive alternatives. The Kotowari adapter is separate from the existing `JsonParser` sample.
+The comparison project pins BenchmarkDotNet `0.16.0-preview.2` for .NET 11. It uses the same [SpracheJson](Upstream/JsonParser.cs) grammar as the reference. Kotowari, Pidgin and Superpower build the upstream result types with their own combinators. All three adapters return `IJsonValue` directly for recursive alternatives. The Kotowari adapter is separate from the existing `Marimo.Kotowari.Benchmarks.JsonParser` sample.
 
 - Try an object, an array, then a literal. Try literals in string, number, boolean and null order. If a number consumes no input, try the remaining choices before accepting the empty number. This preserves the upstream result for `[]`, an array containing one empty number.
 - Read whitespace on both sides of structural punctuation. Preserve the spelling of numbers and booleans. Individual character matching, backtracking and allocation strategies vary by library.

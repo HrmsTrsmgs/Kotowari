@@ -7,7 +7,7 @@
 using System.Collections;
 using System.Text;
 
-namespace Marimo.Parser;
+namespace Marimo.Kotowari.Benchmarks.JsonParser;
 
 /// <summary>固定した参照元と同じ型選択と書式でCLR値をJSON文字列にする。</summary>
 static class JsonSerializer

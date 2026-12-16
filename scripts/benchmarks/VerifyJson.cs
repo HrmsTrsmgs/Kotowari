@@ -1,12 +1,12 @@
 // Verifies the Kotowari JSON benchmark input and emits a comparable tree fingerprint.
 // Copy this file to the repository root as VerifyJson.cs, then run:
 // dotnet run --file <repository-root>/VerifyJson.cs -c Release -- <input> <absolute-result.json>
-#:project ./JsonParser/JsonParser.csproj
+#:project ./Kotowari.Benchmarks.JsonParser/Marimo.Kotowari.Benchmarks.JsonParser.csproj
 #:property PublishAot=false
 
 using Marimo.Kotowari;
+using Marimo.Kotowari.Benchmarks.JsonParser;
 using Marimo.Kotowari.Core;
-using Marimo.Parser;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;

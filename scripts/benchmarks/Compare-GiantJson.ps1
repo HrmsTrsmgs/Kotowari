@@ -17,6 +17,18 @@ function Invoke-LoggedDotnet([string] $Log, [string[]] $Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "dotnet exited with ${LASTEXITCODE}: see $Log" }
 }
 
+function Get-CheckoutProbeSource([string] $Root, [string] $Source) {
+    $project = './Kotowari.Benchmarks.JsonParser/Marimo.Kotowari.Benchmarks.JsonParser.csproj'
+    $legacyProject = './JsonParser/JsonParser.csproj'
+    $code = [IO.File]::ReadAllText($Source)
+    if (Test-Path -LiteralPath (Join-Path $Root $project) -PathType Leaf) { return $code }
+    if (Test-Path -LiteralPath (Join-Path $Root $legacyProject) -PathType Leaf) {
+        return $code.Replace("#:project $project", "#:project $legacyProject").
+            Replace('using Marimo.Kotowari.Benchmarks.JsonParser;', 'using Marimo.Parser;')
+    }
+    throw 'The checkout has neither the current nor the legacy JSON sample project.'
+}
+
 function Invoke-CheckoutProbe(
     [string] $Root,
     [string] $Source,
@@ -28,8 +40,14 @@ function Invoke-CheckoutProbe(
     $probe = Join-Path $Root 'VerifyJson.cs'
     Push-Location -LiteralPath $Root
     try {
-        [IO.File]::Copy($Source, $probe, $false)
+        $code = Get-CheckoutProbeSource $Root $Source
+        $stream = [IO.File]::Open($probe, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
         try {
+            try {
+                $stream.Write([Text.Encoding]::UTF8.GetBytes($code))
+            } finally {
+                $stream.Dispose()
+            }
             Invoke-LoggedDotnet $Log @('run', '--file', $probe, '-c', 'Release', '--', $InputPath, $ResultPath)
         } finally {
             Remove-Item -LiteralPath $probe

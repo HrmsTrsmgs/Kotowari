@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Xunit;
 
-namespace Marimo.Parser.Test.共有;
+namespace Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有;
 
 /// <summary>JSON値およびCLR値のシリアライズを確かめる。</summary>
 public partial class Jsonのテスト

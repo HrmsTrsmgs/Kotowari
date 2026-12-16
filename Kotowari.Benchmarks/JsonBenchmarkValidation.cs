@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
-using KotowariJson = Marimo.Parser.Json;
+using KotowariJson = Marimo.Kotowari.Benchmarks.JsonParser.Json;
 
 namespace Marimo.Kotowari.Benchmarks;
 
@@ -124,9 +124,9 @@ internal static class JsonBenchmarkValidation
     /// <exception cref="InvalidOperationException">両実装の既知のJSONノード以外を渡した場合。</exception>
     static int CountNodes(object result) => result switch
     {
-        Marimo.Parser.JsonObject value => 1 + value.Pairs.Values.Sum(CountNodes),
-        Marimo.Parser.JsonArray value => 1 + value.Elements.Sum(CountNodes),
-        Marimo.Parser.JsonLiteral => 1,
+        JsonParser.JsonObject value => 1 + value.Pairs.Values.Sum(CountNodes),
+        JsonParser.JsonArray value => 1 + value.Elements.Sum(CountNodes),
+        JsonParser.JsonLiteral => 1,
         SpracheJSON.JSONObject value => 1 + value.Pairs.Values.Sum(CountNodes),
         SpracheJSON.JSONArray value => 1 + value.Elements.Sum(CountNodes),
         SpracheJSON.JSONLiteral => 1,

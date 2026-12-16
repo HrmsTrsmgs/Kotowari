@@ -7,6 +7,15 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
 
+  <!-- The control branch can run this project against a checkout from before the sample rename. -->
+  <PropertyGroup>
+    <JsonSampleDirectory>../../Kotowari.Benchmarks.JsonParser</JsonSampleDirectory>
+  </PropertyGroup>
+  <PropertyGroup Condition="!Exists('$(JsonSampleDirectory)/Marimo.Kotowari.Benchmarks.JsonParser.csproj')">
+    <JsonSampleDirectory>../../JsonParser</JsonSampleDirectory>
+    <DefineConstants>$(DefineConstants);LEGACY_JSON_SAMPLE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" VersionOverride="0.16.0-preview.2" />
     <PackageReference Include="Pidgin" />
@@ -18,7 +27,7 @@
   <ItemGroup>
     <Compile Include="Measure-JsonLibraries.cs" />
     <Compile Include="JsonLibraries/*.cs" />
-    <Compile Include="../../JsonParser/JsonStringCharacterParser.cs" />
+    <Compile Include="$(JsonSampleDirectory)/JsonStringCharacterParser.cs" />
     <None Include="../../Kotowari.Benchmarks/Data/test.json" Link="Data/test.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
