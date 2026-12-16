@@ -4,8 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <AssemblyName>Marimo.Parser</AssemblyName>
-    <RootNamespace>Marimo.Parser</RootNamespace>
+    <AssemblyName>Marimo.Kotowari.Benchmarks.JsonParser</AssemblyName>
+    <RootNamespace>Marimo.Kotowari.Benchmarks.JsonParser</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

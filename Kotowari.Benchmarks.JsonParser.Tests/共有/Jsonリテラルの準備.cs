@@ -1,4 +1,4 @@
-namespace Marimo.Parser.Test.共有;
+namespace Marimo.Kotowari.Benchmarks.JsonParser.Tests.共有;
 
 /// <summary>両実装で同じ文字列表現と種別を持つリテラルを作る。</summary>
 static class Jsonリテラルの準備

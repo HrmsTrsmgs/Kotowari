@@ -31,7 +31,7 @@ Codexからの入口には既存の [AGENTS.md](../AGENTS.md) を使う（[公�
 [READMEの利用例](../README.md#parse-a-sequence)から、[本体の公開入口](../Kotowari/ParserOfT.cs)、[シーケンスの組み立て](../Kotowari/SequenceParser.cs)、[本体テスト](../Kotowari.Tests)をたどれる。新しい利用例も、文法の組み立てから結果の取り出しまでを通して読める形でレビューする。
 
 * **既存文書で明文化済みの方針**：dependency-freeのC#パーサーコンビネーター、公開APIの組み合わせやすさ・責務分離、対象 `net11.0`、JSONパーサーは使用例兼性能比較用。詳細と変更時の制約は [Kotowari固有指示](ai-instructions/kotowari.md)、構成と実行方法は [README](../README.md) を参照する。
-* **テストで表現された現状**：[ParseResultのテスト](../Kotowari.Tests/ParseResultのテスト.cs)が成功・失敗・値取得・nullableな成功値を、[各コンビネーターのテスト](../Kotowari.Tests/Core)が組み合わせと境界条件を表す。[JSONの共有テスト](../JsonParserのテスト/共有)はサンプルの振る舞いを表す。JSONサンプルにおけるnullの値表現と、ParseResultの成功値へのnull指定は別である。
+* **テストで表現された現状**：[ParseResultのテスト](../Kotowari.Tests/ParseResultのテスト.cs)が成功・失敗・値取得・nullableな成功値を、[各コンビネーターのテスト](../Kotowari.Tests/Core)が組み合わせと境界条件を表す。[JSONの共有テスト](../Kotowari.Benchmarks.JsonParser.Tests/共有)はサンプルの振る舞いを表す。JSONサンプルにおけるnullの値表現と、ParseResultの成功値へのnull指定は別である。
 * テストは重要な仕様資産だが、既存コードとテストのすべてを開発者が意図した仕様、またはJSON規格への適合保証とは扱わない。仕様変更に必要な疑問は、その箇所の既存記録を確認してからユーザーへ尋ねる。
 
 ## 判断記録
@@ -148,7 +148,7 @@ JSON移植では参照元の最新版を基準とし、実際に追従・検証�
 
 しかし、参照元の[上記コミットのGet](https://github.com/IanWold/SpracheJson/blob/aa8092aa4f5a7f1675200ac908d20c06e285aec4/SpracheJson/SyntaxTree/JsonLiteral.cs)も、ソース上は `Convert.ToDouble(Value)` を使っている。これは移植で新たに生じた違いを直す修正ではなく、参照元にはない仕様を片側だけに追加するものだった。ユーザー確認後、実装とその独自仕様を要求するテストを未コミットのまま取り下げた。
 
-さらに、[計時対象](../Kotowari.Benchmarks/JsonParserBenchmarks.cs)はParseによる解析結果の生成であり、Getやオブジェクトへのマッピングは呼んでいない。Getはマッピングで使う値変換の補助機能である（当時は `JsonMap`、現在は [JsonMapper](../JsonParser/JsonMapper.cs)）。「数値の字句を解析してValueに保持する処理」と「Getでdoubleへ変換する処理」は別であり、今回の変更は速度比較の処理を改善するものでもなかった。
+さらに、[計時対象](../Kotowari.Benchmarks/JsonParserBenchmarks.cs)はParseによる解析結果の生成であり、Getやオブジェクトへのマッピングは呼んでいない。Getはマッピングで使う値変換の補助機能である（当時は `JsonMap`、現在は [JsonMapper](../Kotowari.Benchmarks.JsonParser/JsonMapper.cs)）。「数値の字句を解析してValueに保持する処理」と「Getでdoubleへ変換する処理」は別であり、今回の変更は速度比較の処理を改善するものでもなかった。
 
 採用しなかったのは「JSONとして一般に正しそうだから、片側のGetだけを直す」進め方である。不足する確認を両側に追加することや、将来の参照元変更へ追従することまで否定したものではない。R04の観測事実は[候補一覧](../ai-notes/development-candidates.md#r04json数値の取得結果が実行カルチャーで変わる)に残す。
 

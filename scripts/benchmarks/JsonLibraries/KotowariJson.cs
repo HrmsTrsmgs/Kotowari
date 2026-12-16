@@ -2,6 +2,11 @@ using Marimo.Kotowari;
 using Marimo.Kotowari.Core;
 using SpracheJson;
 using System.Diagnostics.CodeAnalysis;
+#if LEGACY_JSON_SAMPLE
+using JsonStringCharacterParser = Marimo.Parser.JsonStringCharacterParser;
+#else
+using JsonStringCharacterParser = Marimo.Kotowari.Benchmarks.JsonParser.JsonStringCharacterParser;
+#endif
 
 namespace Marimo.Kotowari.Benchmarks;
 
@@ -49,7 +54,7 @@ internal static class KotowariJson
 
     /// <summary>引用符とバックスラッシュ以外はそのまま残し、対応するエスケープを復号する。</summary>
     static readonly Parser<char> StringCharacter =
-        new Marimo.Parser.JsonStringCharacterParser(
+        new JsonStringCharacterParser(
             new OrParser<char>(
                 new ConditionalCharParser(it => it is not ('"' or '\\')),
                 ParserConverter.Create(

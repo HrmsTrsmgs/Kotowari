@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\JsonParser\JsonParser.csproj" />
+    <ProjectReference Include="..\Kotowari.Benchmarks.JsonParser\Marimo.Kotowari.Benchmarks.JsonParser.csproj" />
   </ItemGroup>
 
   <ItemGroup>

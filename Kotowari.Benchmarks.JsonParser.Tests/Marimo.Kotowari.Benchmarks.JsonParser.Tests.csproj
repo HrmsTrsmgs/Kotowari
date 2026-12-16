@@ -6,15 +6,15 @@
 
     <IsPackable>false</IsPackable>
 
-    <AssemblyName>Marimo.Parser.Test</AssemblyName>
+    <AssemblyName>Marimo.Kotowari.Benchmarks.JsonParser.Tests</AssemblyName>
 
-    <RootNamespace>Marimo.Parser.Test</RootNamespace>
+    <RootNamespace>Marimo.Kotowari.Benchmarks.JsonParser.Tests</RootNamespace>
   </PropertyGroup>
 
   <Import Project="..\TestPackages.props" />
 
   <ItemGroup>
-    <ProjectReference Include="..\JsonParser\JsonParser.csproj" />
+    <ProjectReference Include="..\Kotowari.Benchmarks.JsonParser\Marimo.Kotowari.Benchmarks.JsonParser.csproj" />
     <ProjectReference Include="..\Kotowari\Marimo.Kotowari.csproj" />
   </ItemGroup>
 

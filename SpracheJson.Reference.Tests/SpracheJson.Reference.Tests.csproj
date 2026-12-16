@@ -5,14 +5,14 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <AssemblyName>SpracheJson.Reference.Tests</AssemblyName>
-    <RootNamespace>Marimo.Parser.Test</RootNamespace>
+    <RootNamespace>Marimo.Kotowari.Benchmarks.JsonParser.Tests</RootNamespace>
   </PropertyGroup>
 
   <Import Project="..\TestPackages.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\SpracheJson.Reference\SpracheJson.Reference.csproj" />
-    <Compile Include="..\JsonParserのテスト\共有\*.cs" Link="共有\%(Filename)%(Extension)" />
+    <Compile Include="..\Kotowari.Benchmarks.JsonParser.Tests\共有\*.cs" Link="共有\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

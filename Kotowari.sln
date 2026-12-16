@@ -7,9 +7,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Marimo.Kotowari", "Kotowari
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Marimo.Kotowari.Tests", "Kotowari.Tests\Marimo.Kotowari.Tests.csproj", "{BD7E1561-B12E-4897-996E-AE350FA77ECA}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JsonParser", "JsonParser\JsonParser.csproj", "{0D076D19-146D-4FC2-9FEB-598798BDB587}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Marimo.Kotowari.Benchmarks.JsonParser", "Kotowari.Benchmarks.JsonParser\Marimo.Kotowari.Benchmarks.JsonParser.csproj", "{0D076D19-146D-4FC2-9FEB-598798BDB587}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JsonParserのテスト", "JsonParserのテスト\JsonParserのテスト.csproj", "{83EF2F82-7506-4869-AE88-9A4A93DA7AF0}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Marimo.Kotowari.Benchmarks.JsonParser.Tests", "Kotowari.Benchmarks.JsonParser.Tests\Marimo.Kotowari.Benchmarks.JsonParser.Tests.csproj", "{83EF2F82-7506-4869-AE88-9A4A93DA7AF0}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SpracheJson.Reference", "SpracheJson.Reference\SpracheJson.Reference.csproj", "{E9D1CDF3-B878-44DD-A06C-A96022A58E33}"
 EndProject
