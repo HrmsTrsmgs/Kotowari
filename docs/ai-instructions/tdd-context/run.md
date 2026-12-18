@@ -1,5 +1,12 @@
 # Conversation agent and TDD coordinator
 
+## Current common policy (2026-12-19.4 / TDD 2026-12-19.2)
+
+Apply this section before older instructions on the same topics. Preserve project-specific requirements.
+
+After the human approves the reviewed diff and next task, halt coordinator edits. Assign authorized Git commit/push and routine environment or project checks to the general worker, then return the exact revision and results to the coordinator. Resume only within the approved scope. Record actual worker settings and usage at each stage, without duplicate subsidiary checks. Keep project wait settings.
+
+
 The conversation agent manages dialogue, goals, decisions, progress and human approval. Launch a separate TDD coordinator without parent history per the [model policy](models.md). Pass the goal, contracts, open questions, worktree, revision, existing changes, project guidance, stopping point and permissions. Continue with the same coordinator, supplying changes until a [switch](models.md#switch-coordinators) is requested.
 
 Whenever the conversation agent asks a TDD coordinator to do anything this turn, end the final reply with 「TDD担当　モデルID（推論レベル）」. Include initial and follow-up requests, research, checks, failures, interruptions and pending approvals. List all coordinators in order if switched. Use 「未確認」 for unverified launch details. Report failed launches and reasons, and any substitute and actual settings.
