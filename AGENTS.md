@@ -1,5 +1,7 @@
 # Kotowari 作業指示
 
+共通指示と tdd-workflow が両方とも導入済みで 2026-12-18.1 (codex-workflows 15ddfd04145e2e74d333945257fbff2109a4ed8c) なら、以下の旧版指定より優先する。固有の手順と制約は守る。未導入・版違い・版不明の場合は従来の手順に従う。
+
 Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common-guidance.md)を参照する。
 
 ## 読むべき指示
