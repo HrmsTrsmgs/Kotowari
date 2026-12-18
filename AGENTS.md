@@ -1,5 +1,7 @@
 # Kotowari contributor instructions
 
+When both installed common instructions and tdd-workflow match 2026-12-18.1 (codex-workflows 15ddfd04145e2e74d333945257fbff2109a4ed8c), prefer them over older versions below. Keep project requirements and procedures. Otherwise follow the existing guidance.
+
 For issue origins and searches including unclassified issues, apply the relevant rules from common guidance `2026-12-16.1` (`codex-workflows` commit `c0468083fb1aa416a41f91fe6d98e0233b987372`). If absent from the installed guidance, see [the bundled rules](docs/ai-instructions/common.md).
 
 ## Active common guidance
