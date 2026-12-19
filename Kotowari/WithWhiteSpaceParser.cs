@@ -17,5 +17,5 @@ public class WithWhiteSpaceParser<T>(Parser<char> whiteSpace, Parser<T> parser) 
     /// <summary>前置空白を読み飛ばして値を解析します。</summary>
     /// <exception cref="InvalidOperationException">空白パーサーが入力位置を進めずに成功した場合にスローされます。</exception>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
-        => Parser.TryParseCore(WhiteSpaceSkipper.Skip(WhiteSpace, start), out next, out parsed);
+        => Parser.TryParseCore(ZeroOrMoreParser<char>.MatchWhiteSpace(WhiteSpace, start), out next, out parsed);
 }

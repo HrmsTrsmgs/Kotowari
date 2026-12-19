@@ -4,7 +4,7 @@
 
 ## 比較した版と入力
 
-基準はコミット `585734cd116a3358edbc96d5f62d8257dfd9cbef`。ライブラリ候補は [ConditionalCharParser](../../Kotowari/Core/ConditionalCharParser.cs) 本体を空白規則として使う場合に連続する一致を走査し、[WhiteSpaceSkipper](../../Kotowari/WhiteSpaceSkipper.cs) の反復で文字ごとに進めていたカーソルをまとめて進める。述語を呼ぶ順序と回数、終端で進まない場合の例外、継承空白の計数を維持する。派生型、範囲外の文字、他の空白規則は従来の反復で扱う。JSONの文法と公開APIは基準版と同じ。
+基準はコミット `585734cd116a3358edbc96d5f62d8257dfd9cbef`。ライブラリ候補は [ConditionalCharParser](../../Kotowari/Core/ConditionalCharParser.cs) 本体を空白規則として使う場合に連続する一致を走査し、[WhiteSpaceSkipper](https://github.com/HrmsTrsmgs/Kotowari/blob/b4c3f5f82a2eeb096f619d30e4427bf5481c0fb8/Kotowari/WhiteSpaceSkipper.cs) の反復で文字ごとに進めていたカーソルをまとめて進める。述語を呼ぶ順序と回数、終端で進まない場合の例外、継承空白の計数を維持する。派生型、範囲外の文字、他の空白規則は従来の反復で扱う。JSONの文法と公開APIは基準版と同じ。
 
 | 入力 | バイト数・文字数 | SHA-256 |
 | --- | ---: | --- |
@@ -63,7 +63,7 @@
 
 ### 試案C
 
-試案Cでは、[WhiteSpaceSkipper](../../Kotowari/WhiteSpaceSkipper.cs) がまず従来の方法で1回解析する。不一致なら開始位置を返し、成功して位置が進んだ場合だけ、[ConditionalCharParser](../../Kotowari/Core/ConditionalCharParser.cs) 本体の一括走査を残りに適用する。試案Bの製品差分と生データは[保存先](#検証と保存先)から参照できる。
+試案Cでは、[WhiteSpaceSkipper](https://github.com/HrmsTrsmgs/Kotowari/blob/b4c3f5f82a2eeb096f619d30e4427bf5481c0fb8/Kotowari/WhiteSpaceSkipper.cs) がまず従来の方法で1回解析する。不一致なら開始位置を返し、成功して位置が進んだ場合だけ、[ConditionalCharParser](../../Kotowari/Core/ConditionalCharParser.cs) 本体の一括走査を残りに適用する。試案Bの製品差分と生データは[保存先](#検証と保存先)から参照できる。
 
 | 空白の位置 | 入力 | 経過時間比（95%区間） | プロセスCPU時間比（95%区間） |
 | --- | --- | ---: | ---: |

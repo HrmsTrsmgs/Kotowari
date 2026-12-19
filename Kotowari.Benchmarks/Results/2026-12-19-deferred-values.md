@@ -103,3 +103,18 @@ CPUマスク4、各版32回ずつ交互にウォームアップ後、各版2解�
 後続探索の候補差分 `baseline-to-third.patch` など、計測器 `paired-harness/`、観測値 `candidate3-exploratory.csv` などと独立確認の `candidate5-confirmation.csv` は、同じ基点の `follow-up/deferred-measure/` に保存する。切り分けの観測値は `candidate5-vs-whitespace.csv`・`candidate5-vs-predicates.csv`、補助スクリプトは `paired-harness/Invoke-Contrast.ps1`。
 
 5案目の小規模評価のハーネスと `results.csv` は同じ `follow-up/deferred-measure/` 下の `isolated-controls5/`・`warmup-controls/`・`mixed-controls/` に保存する。短い暖機版は `isolated-controls/` を共用する。集約結果は `additional-summary.json` に保存済み。
+
+## 空白反復の共通化
+
+上記の5案目の評価とは別に、基準 `d917bc31ab66ee7f772b8c23170e4efcda9d016b` に対して、前置・後置と反復要素間の空白照合を `ZeroOrMoreParser` の共通処理へ集約する変更を測った。初案はループ内で初回を判定し、2案目は初回不一致を入口で返し、一致時のみ残りを走査する。呼び出し側とJSON文法は固定し、結果木の生成を計時に含めた。
+
+Windows、.NET ランタイム11.0.1、SDK 11.0.101、Release、Tiered PGO有効、ReadyToRun無効、CPU affinity mask 4。同じ `Kotowari.Benchmarks/Data/test.json`（4,172,062バイト、SHA-256は上記の[再現資料](#再現資料)を参照）を使い、各起動で全文消費と104,120ノードの結果木の一致を確認した。各版32回の暖機後、2解析ずつの組を順序交互に8組計時し、読み込み順AB・BA各12の計24新規プロセスで比較した。各起動内の8組の対数時間比の平均を独立観測として95% t区間を求め、外れ値は除外していない。ファイル読み込みと検証は計時外。
+
+| 案 | 基準・候補の算術平均（ms/解析） | 経過時間比（候補÷基準） | 95%区間 |
+| --- | --- | --- | --- |
+| 初案 | 133.974 → 136.050 | 1.01997 | [1.00465, 1.03553] |
+| 2案目 | 114.909 → 115.485 | 1.00397 | [0.99444, 1.01359] |
+
+事前の実用上の評価基準は、区間上限が1.02未満なら、この条件で2%以上の悪化を除外することとした。初案は満たさず、2案目は満たした。2案目は読み込み順ABで0.99478、BAで1.01324と差の向きが異なり、割り当ては基準・候補とも約35.08 MB/解析だった。これは差がないことや速度改善を示すものではなく、他の入力・環境への一般化にも限界がある。今回の差は許容範囲内であり、空白と通常の反復で値を使わない照合を今後一か所で改善できるため、2案目を採用する。
+
+集計・設定・スクリプト・再現資料と観測値は開発フォルダーの `_ai-work-files/Kotowari/whitespace-repetition-d917bc31/` とその `second/` に保存する。

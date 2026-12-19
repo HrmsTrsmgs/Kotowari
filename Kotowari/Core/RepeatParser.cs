@@ -60,7 +60,7 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
             ? new(parser, skipWhiteSpaceBetweenItems: null, min, max)
             : new(
                 parser.PrepareWhiteSpace(whiteSpace),
-                current => WhiteSpaceSkipper.SkipInherited(whiteSpace, current),
+                current => ZeroOrMoreParser<TWhiteSpace>.MatchWhiteSpace(whiteSpace, current).CountInheritedWhiteSpaceFrom(current),
                 min,
                 max,
                 skipTrailingAtLimit);
