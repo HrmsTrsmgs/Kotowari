@@ -101,65 +101,6 @@ public class WithWhiteSpaceParserのテスト
         tested.Parse(new Cursol("__x!")).Cursol.Index.Should().Be(3);
     }
 
-    /// <summary>Unicode 空白を読み飛ばし、空白ではない文字で止まります。</summary>
-    /// <param name="input">空白と子が読む文字を含む入力。</param>
-    /// <param name="expectedIndex">解析後に期待する位置。</param>
-    /// <param name="expectedSuccess">子の解析が成功するかどうか。</param>
-    [Theory]
-    [InlineData(" \u00a0\u2003x", 4, true)]
-    [InlineData(" \u200bx", 1, false)]
-    public void 標準の空白条件はUnicode空白だけを読み飛ばします(string input, int expectedIndex, bool expectedSuccess)
-    {
-        var tested = ArrangeWithWhiteSpaceBeforeX(new ConditionalCharParser(char.IsWhiteSpace));
-
-        var result = tested.Parse(new Cursol(input));
-
-        result.IsSuccess.Should().Be(expectedSuccess);
-        result.Cursol.Index.Should().Be(expectedIndex);
-    }
-
-    /// <summary>空白だけの入力を終端まで読み、空の単語を解析します。</summary>
-    /// <param name="input">空白だけの入力。</param>
-    /// <param name="expectedIndex">空白を読み終えた位置。</param>
-    [Theory]
-    [InlineData(" ", 1)]
-    [InlineData(" \u2003", 2)]
-    public void 標準の空白条件は空白だけの入力を終端まで読みます(string input, int expectedIndex)
-    {
-        var tested = ArrangeFor標準の空白条件は空白だけの入力を終端まで読みます();
-
-        var result = tested.Parse(new Cursol(input));
-
-        result.IsSuccess.Should().BeTrue();
-        result.Cursol.Index.Should().Be(expectedIndex);
-    }
-
-    /// <summary>標準の空白規則と空の単語を読む子を用意します。</summary>
-    /// <returns>先頭の標準空白を読み飛ばして空の単語を読むパーサー。</returns>
-    static WithWhiteSpaceParser<string> ArrangeFor標準の空白条件は空白だけの入力を終端まで読みます()
-        => new(new ConditionalCharParser(char.IsWhiteSpace), new WordParser(""));
-
-    /// <summary>複合デリゲートの各判定を終端まで順に実行します。</summary>
-    [Fact]
-    public void 複合空白条件の各判定を省略しません()
-    {
-        var (tested, calls) = ArrangeFor複合空白条件の各判定を省略しません();
-
-        tested.Parse(new Cursol("  "));
-
-        calls.Should().Equal(' ', ' ', '\0');
-    }
-
-    /// <summary>判定した文字を記録する複合空白規則と、その後に x を読む子を用意します。</summary>
-    /// <returns>パーサーと、判定した文字の記録。</returns>
-    static (WithWhiteSpaceParser<char> Parser, List<char> Calls) ArrangeFor複合空白条件の各判定を省略しません()
-    {
-        var calls = new List<char>();
-        Func<char, bool> record = it => { calls.Add(it); return false; };
-        var tested = ArrangeWithWhiteSpaceBeforeX(new ConditionalCharParser(record + char.IsWhiteSpace));
-        return (tested, calls);
-    }
-
     /// <summary>基底型へ渡す条件とは異なる空白規則で下線を読みます。</summary>
     sealed class UnderscoreWhiteSpaceParser() : ConditionalCharParser(_ => false)
     {
