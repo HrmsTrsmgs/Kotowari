@@ -6,7 +6,7 @@ Kotowariの設計や検証の経緯を調べるための索引です。知りた
 | --- | --- |
 | 再利用できる調査結果と資料の所在 | [調査記録](current-work.md) |
 | 未確定の仕様や改善候補の根拠と検討状況 | [開発候補](development-candidates.md) |
-| 確定した仕様、設計の判断理由、不採用案 | [開発の仕様と判断](../docs/development-context.md) |
+| 確定仕様・計画・未決事項・撤回済みの案 | [仕様の採用範囲](../docs/development-context.md#仕様の採用範囲) |
 | ベンチマークの条件、結果、採用判断 | [測定記録](../Kotowari.Benchmarks/Results/README.md) |
 
 開発候補への掲載は検討段階を示します。作業を再開するときは、GitHub Projectの対象作業を手元のGitの状態と照合します。
