@@ -15,7 +15,7 @@ internal static class WhiteSpaceSkipper
     /// <returns>空白がなければ開始位置、それ以外は最後に空白が成功した位置。</returns>
     /// <exception cref="InvalidOperationException">空白規則が開始時と同じ位置で成功した場合。</exception>
     public static Cursol Skip<T>(Parser<T> whiteSpace, Cursol cursol)
-        => whiteSpace.TryParseWithoutValue(cursol, out var next)
+        => whiteSpace.TryMatch(cursol, out var next)
             ? SkipAfterFirst(whiteSpace, cursol, next)
             : cursol;
 
@@ -31,7 +31,7 @@ internal static class WhiteSpaceSkipper
             return current;
         }
 
-        while (whiteSpace.TryParseWithoutValue(current, out var next))
+        while (whiteSpace.TryMatch(current, out var next))
         {
             EnsureProgress(current, next);
             current = next;

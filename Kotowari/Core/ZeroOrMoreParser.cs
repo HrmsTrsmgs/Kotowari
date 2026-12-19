@@ -25,8 +25,8 @@ public class ZeroOrMoreParser<T>(Parser<T> parser) : Parser<IEnumerable<T>>
         => repetition.TryParseCore(start, out next, out parsed);
 
     /// <inheritdoc/>
-    internal override bool TryParseWithoutValueCore(Cursol start, out Cursol next)
+    internal override bool TryMatchCore(Cursol start, out Cursol next)
         => GetType() == typeof(ZeroOrMoreParser<T>)
-            ? repetition.TryParseWithoutValue(start, out next)
-            : base.TryParseWithoutValueCore(start, out next);
+            ? repetition.TryMatch(start, out next)
+            : base.TryMatchCore(start, out next);
 }

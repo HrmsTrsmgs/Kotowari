@@ -36,7 +36,7 @@ public class WordParser(string word, bool ignoreCase = false) : Parser<string>
     /// <summary>単語がすべて一致したときだけ、入力側の表記を文字列にします。</summary>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out string parsed)
     {
-        if (!TryMatch(start, out next))
+        if (!TryMatchWord(start, out next))
         {
             parsed = default;
             return false;
@@ -47,16 +47,16 @@ public class WordParser(string word, bool ignoreCase = false) : Parser<string>
     }
 
     /// <inheritdoc/>
-    internal override bool TryParseWithoutValueCore(Cursol start, out Cursol next)
+    internal override bool TryMatchCore(Cursol start, out Cursol next)
         => GetType() == typeof(WordParser)
-            ? TryMatch(start, out next)
-            : base.TryParseWithoutValueCore(start, out next);
+            ? TryMatchWord(start, out next)
+            : base.TryMatchCore(start, out next);
 
     /// <summary>文字列をまだ生成せず、すべての文字の一致を確かめます。</summary>
     /// <param name="start">単語の先頭。</param>
     /// <param name="next">成功時は単語の直後、失敗時は先頭。</param>
     /// <returns>単語全体が一致した場合は true。</returns>
-    bool TryMatch(Cursol start, out Cursol next)
+    bool TryMatchWord(Cursol start, out Cursol next)
     {
         var current = start;
         foreach (var parser in Parsers)
