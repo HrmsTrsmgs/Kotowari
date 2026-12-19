@@ -305,6 +305,23 @@ public class RepeatParserのテスト
         return ArrangeFixedRepeat(ArrangeSequenceWithEmptyTail(), count: 1).WithWhiteSpace(whiteSpace);
     }
 
+    /// <summary>標準の空白判定でも、継承した空白だけの消費は反復の進捗になりません。</summary>
+    [Fact]
+    public void 標準の空白条件を継承した空白だけでは反復の進捗になりません()
+    {
+        var tested = ArrangeFor標準の空白条件を継承した空白だけでは反復の進捗になりません();
+
+        var parse = () => tested.Parse(new Cursol("  !"));
+
+        parse.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>空の複合要素を一度反復し、標準の空白規則を継承させます。</summary>
+    /// <returns>標準空白を継承させた反復パーサー。</returns>
+    static Parser<IEnumerable<(string, string)>> ArrangeFor標準の空白条件を継承した空白だけでは反復の進捗になりません()
+        => ArrangeFixedRepeat(ArrangeSequenceWithEmptyTail(), count: 1)
+            .WithWhiteSpace(new ConditionalCharParser(char.IsWhiteSpace));
+
     /// <summary>要素が明示した規則による消費は、その規則を親でも指定した場合に進捗として扱われます。</summary>
     [Fact]
     public void 子が明示した空白を消費すると反復が進みます()
