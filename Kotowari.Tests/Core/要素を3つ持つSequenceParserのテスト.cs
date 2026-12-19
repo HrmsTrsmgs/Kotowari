@@ -48,6 +48,42 @@ public class 要素を3つ持つSequenceParserのテスト
         result.Cursol.Index.Should().Be("public static int".Length);
     }
 
+    /// <summary>後置空白を設定しても、派生シーケンスの解析を一度呼び、その成功値と空白を含む終了位置を返す。</summary>
+    [Fact]
+    public void 空白規則を指定しても派生シーケンスの解析を使います()
+    {
+        var (parser, whiteSpace) = ArrangeFor空白規則を指定しても派生シーケンスの解析を使います();
+        var tested = parser.WithWhiteSpace(whiteSpace);
+
+        var result = tested.Parse(new Cursol("abcd !"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be(('X', 'Y', 'Z'));
+        result.Cursol.Index.Should().Be(5);
+        parser.呼び出し回数.Should().Be(1);
+    }
+
+    /// <summary>独自の成功値と消費文字数を持つ派生シーケンスと空白規則を用意します。</summary>
+    static (FixedResultSequenceParser Parser, CharParser WhiteSpace) ArrangeFor空白規則を指定しても派生シーケンスの解析を使います()
+        => (new(), new(' '));
+
+    /// <summary>基底の三文字の照合とは異なり、四文字を消費して固定値を返す派生シーケンス。</summary>
+    sealed class FixedResultSequenceParser() : SequenceParser<char, char, char>(new CharParser('a'), new CharParser('b'), new CharParser('c'))
+    {
+        /// <summary>派生型の解析処理が呼び出された回数。</summary>
+        public int 呼び出し回数 { get; private set; }
+
+        /// <summary>入力位置を四文字進め、固定値を返す。</summary>
+        /// <inheritdoc/>
+        protected override bool TryParseCore(Cursol start, out Cursol next, out (char, char, char) parsed)
+        {
+            呼び出し回数++;
+            next = start.GoFoward(4);
+            parsed = ('X', 'Y', 'Z');
+            return true;
+        }
+    }
+
     /// <summary>三語のどこか一語だけが不一致でも、親の空白指定にかかわらず全体が失敗する。</summary>
     /// <param name="入力">一箇所の単語が一致しない入力列。</param>
     [Theory]
