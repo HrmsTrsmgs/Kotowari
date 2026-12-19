@@ -88,6 +88,22 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
     /// </summary>
     /// <exception cref="InvalidOperationException">親から継承した空白を除いて、子が入力を消費せずに成功した場合にスローされます。</exception>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed)
+        => TryRepeat(start, out next, out parsed, materialize: true);
+
+    /// <inheritdoc/>
+    internal override bool TryMatchCore(Cursol start, out Cursol next)
+        => GetType() == typeof(RepeatParser<T>)
+            ? TryRepeat(start, out next, out _, materialize: false)
+            : base.TryMatchCore(start, out next);
+
+    /// <summary>通常の反復と同じ条件で要素を集め、親へ渡す場合にだけ独立した配列にします。</summary>
+    /// <param name="start">反復の開始位置。</param>
+    /// <param name="next">成功時は反復の終了位置、最低回数に満たないときは開始位置。</param>
+    /// <param name="parsed">収集時の成功値列。読み捨て時は空の列で、失敗時は未取得です。</param>
+    /// <param name="materialize">集めた値を結果の配列にする場合は true。</param>
+    /// <returns>最低回数に到達した場合は true。</returns>
+    /// <exception cref="InvalidOperationException">子が入力を消費せず成功した場合。</exception>
+    bool TryRepeat(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed, bool materialize)
     {
         // 一つのバッファへ集める理由: Kotowari.Benchmarks/Results/2026-10-19-one-or-more-buffer.md。
         var scratch = new ParsedValueScratchBuffer<T>();
@@ -124,7 +140,7 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
             }
 
             next = current;
-            parsed = parseds.ToArray();
+            parsed = materialize ? parseds.ToArray() : [];
             return true;
         }
         finally

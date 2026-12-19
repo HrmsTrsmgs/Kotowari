@@ -25,6 +25,22 @@ public abstract class Parser<T> : Parser
     protected static bool TryParseChild<TChild>(Parser<TChild> parser, Cursol start, out Cursol next, [MaybeNullWhen(false)] out TChild parsed)
         => parser.TryParseCore(start, out next, out parsed);
 
+    /// <summary>親が成功値を使わない位置を解析します。既定では変換や派生型の処理も通常どおり実行します。</summary>
+    /// <param name="start">解析を開始する位置。</param>
+    /// <param name="next">成否にかかわらず、通常の解析と同じ終了位置。</param>
+    /// <returns>解析に成功した場合は true。</returns>
+    internal bool TryMatch(Cursol start, out Cursol next)
+        => typeof(T).IsValueType
+            ? TryParseCore(start, out next, out _)
+            : TryMatchCore(start, out next);
+
+    /// <summary>参照型の結果を使わずに照合します。値の構築を省略できるパーサーが上書きします。</summary>
+    /// <param name="start">解析を開始する位置。</param>
+    /// <param name="next">通常の解析と同じ終了位置。</param>
+    /// <returns>解析に成功した場合は true。</returns>
+    internal virtual bool TryMatchCore(Cursol start, out Cursol next)
+        => TryParseCore(start, out next, out _);
+
     /// <summary>
     /// 元のパーサーを変更せずに、成功後に使用する空白規則を指定します。規則は構造の内側へ伝わります。
     /// </summary>
@@ -127,7 +143,9 @@ public abstract class Parser<T> : Parser
     /// <returns>解析が成功した場合はtrue、それ以外はfalse。</returns>
     /// <remarks>
     /// <para>
-    /// 内部コンビネーターは子のTryParseCoreを直接呼び、公開Parseの出口でだけ結果オブジェクトを生成します。
+    /// 内部コンビネーターは子の成功値を使う場合にTryParseCoreを直接呼びます。
+    /// 空白規則や区切りパーサーの照合ではTryMatchを使います。
+    /// 公開Parseの出口でだけ結果オブジェクトを生成します。
     /// protected internalは、内部呼び出しと外部assemblyからの派生実装の両方を許すためです。
     /// 利用側の解析入口は公開のParseのままです。外部assemblyの派生クラスでは
     /// protected overrideで実装します。同一assembly内のoverrideはprotected internalにそろえます。
@@ -136,7 +154,8 @@ public abstract class Parser<T> : Parser
     /// 現在の bool/out 署名でも呼び出し位置を保っています。以下の数値は旧署名での測定であり、現在の改善率を示すものではありません。
     /// </para>
     /// <para>
-    /// この呼び分けは、Dynamic PGOが収集する型profileを実際の呼び出し位置に対応させるためです。
+    /// 内部の子解析で公開Parseを経由せずTryParseCoreを直接呼ぶのは、
+    /// Dynamic PGOが収集する型profileを実際の呼び出し位置に対応させるためです。
     /// 測定当時のParseは非virtualの共通入口で、virtualなParseCoreへ委譲するだけでしたが、
     /// 同じ閉じたジェネリック型のParseを通ると、異なる用途の子パーサーの実行時型が
     /// 同じvirtual呼び出し位置のprofileへ集まります。例えばParser&lt;char&gt;.Parseには

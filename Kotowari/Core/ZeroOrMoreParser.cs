@@ -23,4 +23,10 @@ public class ZeroOrMoreParser<T>(Parser<T> parser) : Parser<IEnumerable<T>>
     /// <exception cref="InvalidOperationException">親から継承した空白を除いて、要素が入力を消費せずに成功した場合にスローされます。</exception>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out IEnumerable<T> parsed)
         => repetition.TryParseCore(start, out next, out parsed);
+
+    /// <inheritdoc/>
+    internal override bool TryMatchCore(Cursol start, out Cursol next)
+        => GetType() == typeof(ZeroOrMoreParser<T>)
+            ? repetition.TryMatch(start, out next)
+            : base.TryMatchCore(start, out next);
 }
