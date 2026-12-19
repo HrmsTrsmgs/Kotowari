@@ -7,7 +7,7 @@ namespace Marimo.Kotowari.Core;
 /// <param name="ignoreCase">解析時のカルチャーで大文字と小文字を区別せずに照合する場合は true。</param>
 public class WordParser(string word, bool ignoreCase = false) : Parser<string>
 {
-    /// <summary>単語の文字順に一度だけ組み立てる照合規則。解析時は各規則が返す入力側の表記を集めます。</summary>
+    /// <summary>単語を構成する文字ごとの照合規則。解析時のカルチャーで比較し、元の表記は入力から取得します。</summary>
     Parser<char>[] Parsers { get; } = [.. word.Select(c => new CharParser(c, ignoreCase))];
 
     /// <summary>文字の照合で大文字と小文字を区別しないかどうか。</summary>
@@ -33,32 +33,66 @@ public class WordParser(string word, bool ignoreCase = false) : Parser<string>
         ArgumentNullException.ThrowIfNull(whiteSpace);
     }
 
-    /// <summary>すべての文字が一致したときだけ入力側の表記を返し、部分一致では開始位置に戻ります。</summary>
+    /// <summary>単語がすべて一致したときだけ、入力側の表記を文字列にします。</summary>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out string parsed)
     {
+        if (!TryMatch(start, out next))
+        {
+            parsed = default;
+            return false;
+        }
+
+        parsed = MatchedText(start);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    internal override bool TryParseWithoutValueCore(Cursol start, out Cursol next)
+        => GetType() == typeof(WordParser)
+            ? TryMatch(start, out next)
+            : base.TryParseWithoutValueCore(start, out next);
+
+    /// <summary>文字列をまだ生成せず、すべての文字の一致を確かめます。</summary>
+    /// <param name="start">単語の先頭。</param>
+    /// <param name="next">成功時は単語の直後、失敗時は先頭。</param>
+    /// <returns>単語全体が一致した場合は true。</returns>
+    bool TryMatch(Cursol start, out Cursol next)
+    {
         var current = start;
-        // 単語長が既知なので、Listの拡張と最後の配列化を避ける。
-        // 最初の成功まで確保を遅らせ、先頭失敗では割り当てない。
-        // 短語の比較ではList・ジェネレーター・stackalloc版より速かった。変更時は再比較する。
-        // 測定と採用理由: Kotowari.Benchmarks/Results/2026-10-05-word-parser-production-deferred-array.md
-        char[]? returnValue = null;
-        var index = 0;
         foreach (var parser in Parsers)
         {
-            if (!parser.TryParseCore(current, out var childNext, out var childParsed))
+            if (!parser.TryParseCore(current, out var childNext, out _))
             {
                 next = start;
-                parsed = default;
                 return false;
             }
 
             current = childNext;
-            returnValue ??= new char[Parsers.Length];
-            returnValue[index++] = childParsed;
         }
 
         next = current;
-        parsed = returnValue is null ? string.Empty : new string(returnValue);
         return true;
+    }
+
+    /// <summary>一致した入力を中間配列なしで文字列にし、範囲外のヌル文字も残します。</summary>
+    /// <param name="start">照合に成功した単語の先頭。</param>
+    /// <returns>定義語の長さに対応する、大小文字を含めた入力側の表記。</returns>
+    string MatchedText(Cursol start)
+    {
+        var text = start.Text;
+        if ((uint)start.Index <= (uint)text.Length && Parsers.Length <= text.Length - start.Index)
+        {
+            return new string(text.Slice(start.Index, Parsers.Length));
+        }
+
+        // 先頭より前や終端のヌル文字は、文書の範囲を切り出すだけでは復元できない。
+        return string.Create(Parsers.Length, start, static (characters, current) =>
+        {
+            foreach (ref var character in characters)
+            {
+                character = current.Current;
+                current = current.GoFoward(1);
+            }
+        });
     }
 }

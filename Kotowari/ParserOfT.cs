@@ -25,6 +25,22 @@ public abstract class Parser<T> : Parser
     protected static bool TryParseChild<TChild>(Parser<TChild> parser, Cursol start, out Cursol next, [MaybeNullWhen(false)] out TChild parsed)
         => parser.TryParseCore(start, out next, out parsed);
 
+    /// <summary>親が成功値を使わない位置を解析します。既定では変換や派生型の処理も通常どおり実行します。</summary>
+    /// <param name="start">解析を開始する位置。</param>
+    /// <param name="next">成否にかかわらず、通常の解析と同じ終了位置。</param>
+    /// <returns>解析に成功した場合は true。</returns>
+    internal bool TryParseWithoutValue(Cursol start, out Cursol next)
+        => typeof(T).IsValueType
+            ? TryParseCore(start, out next, out _)
+            : TryParseWithoutValueCore(start, out next);
+
+    /// <summary>参照型の結果を読み捨てるとき、値の構築だけを省略できるパーサーが上書きします。</summary>
+    /// <param name="start">解析を開始する位置。</param>
+    /// <param name="next">通常の解析と同じ終了位置。</param>
+    /// <returns>解析に成功した場合は true。</returns>
+    internal virtual bool TryParseWithoutValueCore(Cursol start, out Cursol next)
+        => TryParseCore(start, out next, out _);
+
     /// <summary>
     /// 元のパーサーを変更せずに、成功後に使用する空白規則を指定します。規則は構造の内側へ伝わります。
     /// </summary>

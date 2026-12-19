@@ -14,7 +14,7 @@ public class CharParser(char @char, bool ignoreCase = false) : Parser<char>
     protected internal override bool TryParseCore(Cursol start, out Cursol next, out char parsed)
     {
         var c = start.Current;
-        if (IgnoreCase ? char.ToLower(c) == char.ToLower(Char) : c == Char)
+        if (c == Char || IgnoreCase && char.ToLower(c) == char.ToLower(Char))
         {
             next = start.GoFoward(1);
             parsed = c;

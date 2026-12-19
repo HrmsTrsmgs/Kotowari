@@ -39,7 +39,7 @@ public class DelimitedSequenceParser<T, U>(Parser<T> sequence, Parser<U> delimit
                 current = sequenceNext;
                 parseds.Add(sequenceParsed);
                 beforeDelimiter = current;
-                if (!Delimiter.TryParseCore(current, out var delimiterNext, out _))
+                if (!Delimiter.TryParseWithoutValue(current, out var delimiterNext))
                 {
                     break;
                 }
