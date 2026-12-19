@@ -4,8 +4,8 @@
 /// <param name="condition">現在位置の文字を受理するかを判定する関数。範囲外でもヌル文字を渡すため、終端で失敗させるにはこの文字を拒否する必要があります。</param>
 public class ConditionalCharParser(Func<char, bool> condition) : Parser<char>
 {
-    /// <summary>標準の空白判定そのものに限り、連続する空白を一括で読み飛ばせます。</summary>
-    readonly bool usesStandardWhiteSpace = condition == char.IsWhiteSpace;
+    /// <summary>性能改善のため、副作用のない標準空白判定に限り、文字ごとのデリゲート呼び出しを省いて連続走査します。</summary>
+    readonly bool isWhiteSpace = condition == (Func<char, bool>)char.IsWhiteSpace;
 
     /// <summary>入力内の連続する一致を走査し、カーソルをまとめて進めます。</summary>
     /// <param name="start">走査の開始位置。</param>
@@ -15,9 +15,8 @@ public class ConditionalCharParser(Func<char, bool> condition) : Parser<char>
     {
         var text = start.Text;
         var index = start.Index;
-        if (usesStandardWhiteSpace && (uint)index < (uint)text.Length)
+        if (isWhiteSpace && (uint)index < (uint)text.Length)
         {
-            // 独自の条件には副作用があり得るため、標準の空白とみなさない。
             index = text.Length - text[index..].TrimStart().Length;
         }
         else
