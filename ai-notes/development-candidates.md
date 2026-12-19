@@ -325,7 +325,7 @@ public TheoryDataRow<Options> Row =>
 
 | 優先して見る箇所 | 同じ判断を持つ場所と、集約する境界 |
 | --- | --- |
-| 前置・後置の空白 | [前置](../Kotowari/WithWhiteSpaceParser.cs)は[既存の読み飛ばし](../Kotowari/WhiteSpaceSkipper.cs)と同じ反復・失敗カーソルの破棄・無消費成功時の例外を再実装している。前置は子の前、[後置](../Kotowari/ParserOfT.cs)は子の成功後に同じ `Skip` を呼べばよい。一般反復の失敗カーソルまで統合しない。 |
+| 前置・後置の空白 | [前置](../Kotowari/WithWhiteSpaceParser.cs)は[既存の読み飛ばし](https://github.com/HrmsTrsmgs/Kotowari/blob/ae027d92080ce2887aaa9a279bfbd66bee8c7425/Kotowari/WhiteSpaceSkipper.cs)と同じ反復・失敗カーソルの破棄・無消費成功時の例外を再実装している。前置は子の前、[後置](../Kotowari/ParserOfT.cs)は子の成功後に同じ `Skip` を呼べばよい。一般反復の失敗カーソルまで統合しない。 |
 | Sequenceの空白継承 | [2要素](../Kotowari/Core/SequenceParser2.cs)～[10要素](../Kotowari/Core/SequenceParser10.cs)で「末尾以外に親の設定を継承」を9回定義し、`InheritWhiteSpace` を計45か所手書きしている。解析本体の短絡・巻き戻しは既に2要素版に集約済み。構築時に先頭と内部で組んだ残り列を型付きで扱えば、適用方針と要素数別のタプル射影を分離できる。末尾の実子は開かず、明示設定・共有子・公開派生型のoverride・空白を呼ぶ回数を維持する。 |
 | Sequenceの失敗テスト | [4要素](../Kotowari.Tests/Core/要素を4つ持つSequenceParserのテスト.cs)～[10要素](../Kotowari.Tests/Core/要素を10持つSequenceParserのテスト.cs)は失敗位置別の入力を7ファイル49行で定義する。[R07](#r07一部テストが名前に書かれた失敗成功経路を通っていない)では狙いと別の子で失敗する入力を実際に横断修正した。失敗位置・末尾途中切れから入力を生成し、各位置のケース、型付きの生成・成功値・順序の期待は残す。期待値を製品コードから作らない。 |
 | JSONサンプルの文字列 | [Json.cs](../Kotowari.Benchmarks.JsonParser/Json.cs)の `ControlChar` は、受理するエスケープと復号先を別々に列挙する。片方だけ増やすと、追加文字が変換されずそのまま返り得る。対応を一度定義し、上流と同じ7種類と受理順を維持する。また `JString` と `JKey` の引用符・文字列化・後置空白は共通だが、空文字は値で許可しキーで拒否する。ここの差は名前のある文法として残す。 |

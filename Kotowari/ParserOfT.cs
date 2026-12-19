@@ -126,10 +126,11 @@ public abstract class Parser<T> : Parser
                 return false;
             }
 
+            var afterWhiteSpace = ZeroOrMoreParser<TWhiteSpace>.MatchWhiteSpace(whiteSpace, next);
             next =
                 inherited
-                    ? WhiteSpaceSkipper.SkipInherited(whiteSpace, next)
-                    : WhiteSpaceSkipper.Skip(whiteSpace, next).RestoreInheritedWhiteSpaceFrom(start);
+                    ? afterWhiteSpace.CountInheritedWhiteSpaceFrom(next)
+                    : afterWhiteSpace.RestoreInheritedWhiteSpaceFrom(start);
             return true;
         }
     }
