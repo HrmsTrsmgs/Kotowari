@@ -1,6 +1,7 @@
 ﻿using AwesomeAssertions;
 using Marimo.Kotowari.Core;
 using System.Globalization;
+using System.Text;
 using Xunit;
 
 namespace Marimo.Kotowari.Tests.Core;
@@ -281,6 +282,21 @@ public class WordParserのテスト
         result.IsSuccess.Should().BeTrue();
         result.Parsed.Should().Be("éあb");
         result.Cursol.Index.Should().Be(3);
+    }
+
+    /// <summary>UTF-8入力の単語を読み、UTF-16コード単位で単語の直後の文字を指す。</summary>
+    [Fact]
+    public void UTF8ストリーム入力を同じ単語パーサーで読み込めます()
+    {
+        Parser<string> tested = new WordParser("éあ😀b");
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("éあ😀b,"));
+
+        var result = tested.Parse(Cursol.FromUtf8(stream));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be("éあ😀b");
+        result.Cursol.Index.Should().Be(5);
+        result.Cursol.Current.Should().Be(',');
     }
 
     /// <summary>テスト内のカルチャー変更が他のテストに残らないよう、実行前の値を復元します。</summary>

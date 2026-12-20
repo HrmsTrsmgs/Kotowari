@@ -10,15 +10,37 @@ public class ConditionalCharParser(Func<char, bool> condition) : Parser<char>
     /// <returns>入力内の文字との不一致で走査を終えた場合は true。範囲外では既存の規則に戻り、番兵文字を一度だけ判定します。</returns>
     internal bool TrySkipMatchingCharacters(Cursol start, out Cursol next)
     {
-        var text = start.Text;
+        var text = start.StringSource;
         var index = start.Index;
-        while ((uint)index < (uint)text.Length && condition(text[index]))
+        if (!text.IsEmpty)
         {
-            index++;
+            while ((uint)index < (uint)text.Length && condition(text[index]))
+            {
+                index++;
+            }
+        }
+        else
+        {
+            var bytes = start.AsciiPrefix;
+            while ((uint)index < (uint)bytes.Length && condition((char)bytes[index]))
+            {
+                index++;
+            }
+            if (index >= bytes.Length && index < start.Length)
+            {
+                var cursor = start.GoFoward(index - start.Index);
+                while (cursor.Index < cursor.Length && condition(cursor.Current))
+                {
+                    cursor = cursor.GoFoward(1);
+                }
+
+                next = cursor;
+                return cursor.Index < cursor.Length;
+            }
         }
 
         next = index == start.Index ? start : start.GoFoward(index - start.Index);
-        return (uint)index < (uint)text.Length;
+        return (uint)index < (uint)start.Length;
     }
 
     /// <inheritdoc/>

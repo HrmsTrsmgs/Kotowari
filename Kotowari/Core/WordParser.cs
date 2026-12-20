@@ -79,7 +79,7 @@ public class WordParser(string word, bool ignoreCase = false) : Parser<string>
     /// <returns>定義語の長さに対応する、大小文字を含めた入力側の表記。</returns>
     string MatchedText(Cursol start)
     {
-        var text = start.Text;
+        var text = start.StringSource;
         if ((uint)start.Index <= (uint)text.Length && Parsers.Length <= text.Length - start.Index)
         {
             return new string(text.Slice(start.Index, Parsers.Length));

@@ -101,6 +101,20 @@ public class WithWhiteSpaceParserのテスト
         tested.Parse(new Cursol("__x!")).Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>指定した前置空白だけを読み飛ばし、その直後の半角スペースを子の成功値として返します。</summary>
+    [Fact]
+    public void 前置空白規則が受理しない半角スペースを子が読みます()
+    {
+        var tested =
+            new WithWhiteSpaceParser<char>(new ConditionalCharParser(it => it == '#'), new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("## !"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be(' ');
+        result.Cursol.Index.Should().Be(3);
+    }
+
     /// <summary>基底型へ渡す条件とは異なる空白規則で下線を読みます。</summary>
     sealed class UnderscoreWhiteSpaceParser() : ConditionalCharParser(_ => false)
     {
