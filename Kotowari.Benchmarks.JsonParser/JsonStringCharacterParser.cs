@@ -10,7 +10,7 @@ sealed class JsonStringCharacterParser(Parser<char> parser) : Parser<char>
     /// <summary>終端では開始位置で失敗し、それ以外では子の成否・文字・次の位置をそのまま返す。</summary>
     protected override bool TryParseCore(Cursol start, out Cursol next, out char parsed)
     {
-        if (start.Index < start.Text.Length)
+        if (start.Index < start.Length)
         {
             return TryParseChild(parser, start, out next, out parsed);
         }

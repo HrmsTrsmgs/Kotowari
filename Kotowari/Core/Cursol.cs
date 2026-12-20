@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using System.Text;
+
 namespace Marimo.Kotowari.Core;
 
 /// <summary>一つの入力文書とその読み取り位置を表します。同じ文書を指すカーソルは位置で区別されます。</summary>
@@ -61,37 +64,285 @@ public readonly record struct Cursol
     /// <summary>カーソルの文書と位置に対応するハッシュコードを返します。</summary>
     public override int GetHashCode() => HashCode.Combine(document, Index);
 
-    /// <summary>
-    /// 入力文字列の読み取り・位置計算と、Cursol間で共有する文書の同一性を担う。
-    /// </summary>
-    sealed class Document(string text)
+    /// <summary>入力全体のUTF-16コード単位数。全文の文字列を作らずに取得する。</summary>
+    public int Length => document?.Length ?? 0;
+
+    internal ReadOnlySpan<char> StringSource => document is null ? default : document.StringSource;
+    internal ReadOnlySpan<byte> AsciiPrefix => document is null ? default : document.AsciiPrefix;
+
+    Cursol(Document document) => this.document = document;
+
+    /// <summary>現在位置からストリームの末尾までのUTF-8バイトを所有する。ストリームの所有権は呼び出し元が保持する。</summary>
+    public static Cursol FromUtf8(Stream source)
     {
-        /// <summary>読み取り位置に関係なく保持する、文書全体の UTF-16 文字列。</summary>
-        readonly string input = text;
-
-        /// <summary>どの位置のカーソルからも同じ文書を参照できます。</summary>
-        public ReadOnlySpan<char> Text => input;
-
-        /// <summary>生成時に長さを取得し、null 入力の既存の例外発生時点を保ちます。</summary>
-        public int Length { get; } = text.Length;
-
-        /// <summary>負の位置と終端以降を、例外を経由せず同じヌル文字として扱います。</summary>
-        /// <remarks>読み取り時の例外処理を避ける判断と測定は 2026-10-18-string-tuning.md を参照してください。</remarks>
-        public char this[int index]
-            => (uint)index < (uint)input.Length
-                ? input[index]
-                : NullCharacter;
-
-        /// <summary>現在位置からの移動量を適用し、文書の終端を越えない位置を返します。</summary>
-        public int GoFoward(int index, int step)
+        ArgumentNullException.ThrowIfNull(source);
+        if (source.CanSeek)
         {
-            if (step > 0)
+            var data = new byte[checked((int)Math.Max(0, source.Length - source.Position))];
+            source.ReadExactly(data);
+            return new Cursol(new Document(data, data.Length));
+        }
+
+        using var buffer = new MemoryStream();
+        source.CopyTo(buffer);
+        return new Cursol(new Document(buffer.GetBuffer(), checked((int)buffer.Length)));
+    }
+
+    /// <summary>文字列またはストリームから一度だけ読み込んだバイト列を共有する。</summary>
+    sealed class Document
+    {
+        readonly string? text;
+        readonly byte[]? bytes;
+        readonly int byteCount;
+        readonly int prefix;
+        readonly int trailingAscii;
+        char[]? decoded;
+        readonly Utf8Blocks? blocks;
+
+        /// <summary>連続した文字参照で、区画表と読み取りスレッドごとの領域を引き直さずに使う直近の区画。</summary>
+        Utf8Blocks.Window? recent;
+
+        public Document(string text)
+        {
+            this.text = text;
+            Length = text.Length;
+        }
+
+        public Document(byte[] bytes, int count)
+        {
+            this.bytes = bytes;
+            byteCount = count;
+            ReadOnlySpan<byte> data = bytes.AsSpan(0, byteCount);
+            var first = data.IndexOfAnyInRange((byte)128, byte.MaxValue);
+            prefix = first < 0 ? byteCount : first;
+            Length = prefix;
+            if (first < 0)
             {
-                // 正方向は加算時のオーバーフローを避けてから文書末尾に収める。
-                return (int)Math.Min((long)index + step, Length);
+                return;
             }
 
-            return Math.Min(index + step, Length);
+            // 末尾のASCIIは文書全体のバイト数とUTF-16長の差だけで位置を求められる。
+            int end = data.LastIndexOfAnyInRange((byte)128, byte.MaxValue) + 1;
+            blocks = new Utf8Blocks(bytes, prefix, end);
+            trailingAscii = blocks.Length;
+            Length = trailingAscii + (count - end);
+        }
+
+        public int Length { get; }
+        // 明示的に全文を取得するときだけ文字の配列を生成し、以降の取得では同じ配列を使う。
+        public ReadOnlySpan<char> Text
+        {
+            get
+            {
+                if (text is not null)
+                {
+                    return text;
+                }
+
+                if (Volatile.Read(ref decoded) is { } existing)
+                {
+                    return existing;
+                }
+
+                var chars = Encoding.UTF8.GetChars(bytes!, 0, byteCount);
+                return Interlocked.CompareExchange(ref decoded, chars, null) ?? chars;
+            }
+        }
+        public ReadOnlySpan<char> StringSource => text;
+        public ReadOnlySpan<byte> AsciiPrefix => bytes.AsSpan(0, prefix);
+
+        public char this[int index]
+        {
+            get
+            {
+                if (text is { } s)
+                {
+                    return (uint)index < (uint)s.Length ? s[index] : NullCharacter;
+                }
+
+                if ((uint)index < (uint)prefix)
+                {
+                    ReadOnlySpan<byte> source = bytes;
+                    return (char)source[index];
+                }
+
+                return ReadSuffix(index);
+            }
+        }
+
+        /// <summary>先頭のASCII範囲を除いた位置から1文字を読む。</summary>
+        /// <param name="index">UTF-16位置。</param>
+        /// <returns>文書内なら対象文字、文書外ならヌル文字。</returns>
+        char ReadSuffix(int index)
+        {
+            if ((uint)index >= (uint)trailingAscii)
+            {
+                return (uint)index < (uint)Length ? (char)bytes![index + (byteCount - Length)] : NullCharacter;
+            }
+
+            var window = Volatile.Read(ref recent);
+            if (window is null || window.ThreadId != Environment.CurrentManagedThreadId || !window.Contains(index))
+            {
+                window = blocks!.GetWindow(index);
+                Volatile.Write(ref recent, window);
+            }
+
+            int relative = index - window.Start.Unit;
+            return window.IsAscii ? (char)bytes![window.Start.Byte + relative] : window.Characters![relative];
+        }
+
+        public int GoFoward(int index, int step)
+            => step > 0 ? (int)Math.Min((long)index + step, Length) : Math.Min(index + step, Length);
+    }
+
+    /// <summary>バイト区画の境界だけを記録し、カーソルから要求された区画の文字を読む。</summary>
+    sealed class Utf8Blocks
+    {
+        /// <summary>各区画の目標バイト数。UTF-8の継続バイトが続く場合は最大3バイトだけ延長する。</summary>
+        const int BlockBytes = 4096;
+
+        /// <summary>バイト位置とUTF-16位置が対応する区画境界。</summary>
+        /// <param name="Byte">先頭からのバイト数。</param>
+        /// <param name="Unit">先頭からのUTF-16コード単位数。</param>
+        internal readonly record struct Boundary(int Byte, int Unit);
+
+        /// <summary>直近の区画のUTF-16位置と、その区画に必要な文字を保つ。</summary>
+        internal sealed class Window
+        {
+            /// <summary>この作業領域の読み取り・更新を行うスレッドの識別子。</summary>
+            internal readonly int ThreadId = Environment.CurrentManagedThreadId;
+
+            /// <summary>区画先頭のバイト位置とUTF-16位置。</summary>
+            internal Boundary Start;
+
+            /// <summary>区画のUTF-16コード単位数。まだ未使用なら0。</summary>
+            internal int Length;
+
+            /// <summary>元のバイト列で直接参照できる区画かどうか。</summary>
+            internal bool IsAscii;
+
+            /// <summary>非ASCIIを含む区画を読み出すときだけ必要な作業領域。</summary>
+            internal char[]? Characters;
+
+            /// <summary>指定された文書内の位置をこの区画から参照できるか調べる。</summary>
+            /// <param name="index">文書先頭からのUTF-16位置。</param>
+            /// <returns>現在保持する範囲にある場合はtrue。</returns>
+            internal bool Contains(int index) => (uint)(index - Start.Unit) < (uint)Length;
+        }
+
+        /// <summary>一つの読み取りスレッドだけが使う、境界をまたぐ後戻り用の2区画。</summary>
+        sealed class Reader
+        {
+            /// <summary>最後に読み取った区画。</summary>
+            internal Window Current = new();
+
+            /// <summary>直前の異なる区画、または次の読み込みに使う領域。</summary>
+            internal Window Previous = new();
+        }
+
+        /// <summary>文書が所有するバイト列。</summary>
+        readonly byte[] bytes;
+
+        /// <summary>非ASCII開始位置から入力末尾までの区画境界。</summary>
+        readonly List<Boundary> boundaries;
+
+        /// <summary>並行して同じ文書を読んでも復号中の領域を共有しない。</summary>
+        readonly ConditionalWeakTable<Thread, Reader> readers = new();
+
+        /// <summary>全文のUTF-16コード単位数。</summary>
+        internal int Length => boundaries[^1].Unit;
+
+        /// <summary>文字を展開せず、UTF-8の区画ごとの文字数から位置対応を作る。</summary>
+        /// <param name="bytes">読み取り元。</param>
+        /// <param name="prefix">先頭に連続するASCIIの長さ。</param>
+        /// <param name="count">読み取り元の有効バイト数。prefix より大きい。</param>
+        internal Utf8Blocks(byte[] bytes, int prefix, int count)
+        {
+            this.bytes = bytes;
+            boundaries = new((count - prefix - 1) / BlockBytes + 2);
+            int unit = prefix;
+            int offset = prefix;
+            while (offset < count)
+            {
+                boundaries.Add(new Boundary(offset, unit));
+                var remaining = bytes.AsSpan(offset, count - offset);
+                int size = BlockLength(remaining);
+                unit += Encoding.UTF8.GetCharCount(remaining[..size]);
+                offset += size;
+            }
+
+            boundaries.Add(new Boundary(count, unit));
+        }
+
+        /// <summary>区画をまたぐ可能性のあるUTF-8列の途中では分割しない。</summary>
+        /// <param name="remaining">現在の区画から始まる残りの入力。</param>
+        /// <returns>区画の長さ。孤立した継続バイトが続いても上限を超えない。</returns>
+        static int BlockLength(ReadOnlySpan<byte> remaining)
+        {
+            int size = Math.Min(BlockBytes, remaining.Length);
+            // 正しいUTF-8でも、既定の置換処理がまとめて消費する不完全な列でも、継続バイトは最大3個。
+            while (size < remaining.Length && size < BlockBytes + 3 && (remaining[size] & 0xc0) == 0x80)
+            {
+                size++;
+            }
+
+            return size;
+        }
+
+        /// <summary>現在のスレッドで指定位置を参照できる区画を用意する。</summary>
+        /// <param name="index">非ASCII開始位置から末尾の連続ASCIIの直前までのUTF-16位置。</param>
+        /// <returns>現在のスレッドだけが読み書きする区画。</returns>
+        internal Window GetWindow(int index)
+        {
+            var reader = readers.GetValue(Thread.CurrentThread, static _ => new Reader());
+            if (reader.Current.Contains(index))
+            {
+                return reader.Current;
+            }
+
+            var next = reader.Previous;
+            if (!next.Contains(index))
+            {
+                LoadWindow(next, index);
+            }
+
+            reader.Previous = reader.Current;
+            reader.Current = next;
+            return next;
+        }
+
+        /// <summary>指定位置が含まれる区画を選び、必要な場合にその区画だけを復号する。</summary>
+        /// <param name="window">書き換える作業領域。</param>
+        /// <param name="index">文書内のUTF-16位置。</param>
+        void LoadWindow(Window window, int index)
+        {
+            int lower = 0;
+            int upper = boundaries.Count - 1;
+            while (upper - lower > 1)
+            {
+                int middle = lower + (upper - lower) / 2;
+                if (index < boundaries[middle].Unit)
+                {
+                    upper = middle;
+                }
+                else
+                {
+                    lower = middle;
+                }
+            }
+
+            var start = boundaries[lower];
+            var end = boundaries[upper];
+            ReadOnlySpan<byte> data = bytes.AsSpan(start.Byte, end.Byte - start.Byte);
+            window.IsAscii = Ascii.IsValid(data);
+            if (!window.IsAscii)
+            {
+                window.Characters ??= new char[Math.Min(BlockBytes + 3, Length - boundaries[0].Unit)];
+                Encoding.UTF8.GetChars(data, window.Characters);
+            }
+
+            window.Start = start;
+            window.Length = end.Unit - start.Unit;
         }
     }
 }
