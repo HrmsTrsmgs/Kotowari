@@ -1,0 +1,40 @@
+diff --git a/Kotowari/Core/WordParser.cs b/Kotowari/Core/WordParser.cs
+index 24e239d..59d228d 100644
+--- a/Kotowari/Core/WordParser.cs
++++ b/Kotowari/Core/WordParser.cs
+@@ -1,4 +1,5 @@
+ ﻿using System.Diagnostics.CodeAnalysis;
++using System.Text;
+
+ namespace Marimo.Kotowari.Core;
+
+@@ -80,11 +81,18 @@ public class WordParser(string word, bool ignoreCase = false) : Parser<string>
+     string MatchedText(Cursol start)
+     {
+         var text = start.StringSource;
+-        if ((uint)start.Index <= (uint)text.Length && Parsers.Length <= text.Length - start.Index)
++        if (ContainsWord(text.Length))
+         {
+             return new string(text.Slice(start.Index, Parsers.Length));
+         }
+
++        // 性能改善のため、ASCII と確認済みの範囲ならカーソルで各文字を読み直さず、元の表記を一括で取得する。
++        var prefix = start.AsciiPrefix;
++        if (ContainsWord(prefix.Length))
++        {
++            return Encoding.ASCII.GetString(prefix.Slice(start.Index, Parsers.Length));
++        }
++
+         // 先頭より前や終端のヌル文字は、文書の範囲を切り出すだけでは復元できない。
+         return string.Create(Parsers.Length, start, static (characters, current) =>
+         {
+@@ -94,5 +102,9 @@ public class WordParser(string word, bool ignoreCase = false) : Parser<string>
+                 current = current.GoFoward(1);
+             }
+         });
++
++        // 一致した単語が先頭から length 文字までの範囲に収まるかを判定する。
++        bool ContainsWord(int length)
++            => (uint)start.Index <= (uint)length && Parsers.Length <= length - start.Index;
+     }
+ }

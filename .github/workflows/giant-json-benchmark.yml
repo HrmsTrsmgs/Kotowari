@@ -15,12 +15,30 @@ name: Giant JSON benchmark
         description: 'SpracheJsonを基準にBenchmarkDotNetで4方式・2入力を比較する（candidateは空欄）'
         type: boolean
         default: false
+      stream:
+        description: 'ストリーム比較。PR #39 統合版を baseline に指定。候補名は独立確認用'
+        type: choice
+        default: disabled
+        options:
+          - disabled
+          - validate
+          - baseline
+          - explore
+          - Byte
+          - Word
+          - First
+          - Plain
+          - Slot
+          - InlinePair
+          - Run
+          - Relative
 
 permissions:
   contents: read
 
 jobs:
   compare:
+    if: inputs.stream == '' || inputs.stream == 'disabled'
     runs-on: windows-2025
     timeout-minutes: 45
     defaults:
@@ -164,4 +182,61 @@ jobs:
           name: giant-json-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/json-results
           retention-days: 14
+          if-no-files-found: warn
+
+  stream-comparison:
+    if: inputs.stream && inputs.stream != 'disabled'
+    runs-on: windows-2025
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      STREAM_BASELINE: ${{ inputs.baseline }}
+      STREAM_PLAN: ${{ inputs.stream }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - name: Require the reviewed baseline and Windows sample line endings
+        env:
+          OTHER_MODE: ${{ inputs.libraries || inputs.candidate != '' }}
+        run: |
+          if ($env:OTHER_MODE -ne 'false' -or $env:STREAM_BASELINE -cne 'e4c0b1e111cf8031e363057693555be216ed0cf8') {
+            throw 'Use the PR #39 merge as baseline, leave candidate blank and disable libraries.'
+          }
+          git config --global core.autocrlf true
+
+      - name: Check out the measurement tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: control
+          sparse-checkout: scripts/benchmarks
+          persist-credentials: false
+
+      - name: Check out the unchanged library and grammar
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: baseline
+          ref: ${{ env.STREAM_BASELINE }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.101'
+
+      - name: Check statistics and run the selected stream comparison
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          pwsh -NoProfile -File ./control/scripts/benchmarks/tests/Test-StreamSummary.ps1
+          ./control/scripts/benchmarks/Compare-JsonStreams.ps1 -Baseline ./baseline -Plan $env:STREAM_PLAN
+          Get-Content -Raw -Encoding utf8 "$env:RUNNER_TEMP/stream-results/summary.md" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Keep validated measurements and any partial runs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stream-${{ inputs.stream }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stream-results
+          retention-days: 7
           if-no-files-found: warn

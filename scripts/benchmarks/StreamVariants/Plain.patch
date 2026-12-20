@@ -1,0 +1,78 @@
+diff --git a/Kotowari/Core/RepeatParser.cs b/Kotowari/Core/RepeatParser.cs
+index ce579e8..f4228e1 100644
+--- a/Kotowari/Core/RepeatParser.cs
++++ b/Kotowari/Core/RepeatParser.cs
+@@ -111,32 +111,27 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
+         try
+         {
+             var current = start;
+-            while (parseds.Count != max)
++            // 性能改善のため、上限も要素間の空白規則もなければ、各要素で両設定を調べずに済ませる。
++            if (max is null && skipWhiteSpaceBetweenItems is null)
+             {
+-                if (!parser.TryParseCore(current, out var childNext, out var childParsed))
++                while (TryCollect(current, out current, ref parseds)) { }
++            }
++            else
++            {
++                while (parseds.Count != max && TryCollect(current, out current, ref parseds))
+                 {
+-                    if (parseds.Count < min)
++                    if (skipWhiteSpaceBetweenItems is not null && (!skipTrailingAtLimit || parseds.Count != max))
+                     {
+-                        next = start;
+-                        parsed = default;
+-                        return false;
++                        current = skipWhiteSpaceBetweenItems(current);
+                     }
+-
+-                    current = childNext;
+-                    break;
+-                }
+-
+-                if (!childNext.HasInputProgressFrom(current))
+-                {
+-                    throw new InvalidOperationException("反復する要素パーサーが入力を消費せず成功しました。");
+                 }
++            }
+
+-                current = childNext;
+-                parseds.Add(childParsed);
+-                if (skipWhiteSpaceBetweenItems is not null && (!skipTrailingAtLimit || parseds.Count != max))
+-                {
+-                    current = skipWhiteSpaceBetweenItems(current);
+-                }
++            if (parseds.Count < min)
++            {
++                next = start;
++                parsed = default;
++                return false;
+             }
+
+             next = current;
+@@ -148,4 +143,25 @@ public class RepeatParser<T> : Parser<IEnumerable<T>>
+             parseds.Dispose();
+         }
+     }
++
++    /// <summary>子を一度試し、入力を消費した成功値だけを反復結果に追加します。</summary>
++    /// <param name="current">子を試す位置。</param>
++    /// <param name="next">成否にかかわらず子が返した位置。</param>
++    /// <param name="parseds">これまでの成功値を保持するバッファ。</param>
++    /// <returns>子が成功して値を追加した場合は true。</returns>
++    /// <exception cref="InvalidOperationException">継承した空白以外に入力を消費せずに子が成功した場合。</exception>
++    bool TryCollect(Cursol current, out Cursol next, ref ParsedValueBuffer<T> parseds)
++    {
++        if (!parser.TryParseCore(current, out next, out var parsed))
++        {
++            return false;
++        }
++        if (!next.HasInputProgressFrom(current))
++        {
++            throw new InvalidOperationException("反復する要素パーサーが入力を消費せず成功しました。");
++        }
++
++        parseds.Add(parsed);
++        return true;
++    }
+ }

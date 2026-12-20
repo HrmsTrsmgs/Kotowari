@@ -1,0 +1,21 @@
+diff --git a/Kotowari/Core/SequenceParser2.cs b/Kotowari/Core/SequenceParser2.cs
+index 5ea29c9..e615a49 100644
+--- a/Kotowari/Core/SequenceParser2.cs
++++ b/Kotowari/Core/SequenceParser2.cs
+@@ -1,4 +1,6 @@
+-﻿namespace Marimo.Kotowari.Core;
++﻿using System.Runtime.CompilerServices;
++
++namespace Marimo.Kotowari.Core;
+
+ /// <summary>二つの子を順に解析し、両方が成功したときだけそれぞれの値を返します。</summary>
+ /// <remarks>どちらかが失敗したら残りの子は呼ばず、シーケンスの開始位置に戻って失敗します。</remarks>
+@@ -25,6 +27,8 @@ public class SequenceParser<T1, T2>(Parser<T1> parser1, Parser<T2> parser2) : Pa
+     }
+
+     /// <inheritdoc/>
++    // 性能改善のため、連続する子の解析でカーソルと中間タプルの受け渡しを省けるようにする。
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     protected internal override bool TryParseCore(Cursol start, out Cursol next, out (T1, T2) parsed)
+     {
+         if (Parsers.Item1.TryParseCore(start, out var next1, out var parsed1)

@@ -1,0 +1,43 @@
+diff --git a/Kotowari/Core/OrParser.cs b/Kotowari/Core/OrParser.cs
+index 761044d..ae000f6 100644
+--- a/Kotowari/Core/OrParser.cs
++++ b/Kotowari/Core/OrParser.cs
+@@ -27,12 +27,34 @@ public class OrParser<T>(params Parser<T>[] parsers) : Parser<T>
+     /// <inheritdoc/>
+     protected internal override bool TryParseCore(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
+     {
+-        foreach (var parser in Parsers)
++        // 性能改善のため、先頭で成功する場合は後続候補の走査ループに入らない。
++        if (Parsers.Length > 0 && CandidateAt(0).TryParseCore(start, out next, out parsed))
+         {
+-            // 試す直前の準備なら候補配列の差し替えを反映でき、準備も最初の成功で打ち切れる。
+-            var candidate = prepareWhiteSpace is { } prepare ? prepare(parser) : parser;
++            return true;
++        }
++
++        return TryRemaining(start, out next, out parsed);
++    }
++
++    /// <summary>試行直前に候補を取得し、配列の差し替えと指定された空白規則を反映します。</summary>
++    /// <param name="index">これから試す候補の添字。</param>
++    /// <returns>現在の空白規則で試行する候補。</returns>
++    Parser<T> CandidateAt(int index)
++    {
++        var parser = Parsers[index];
++        return prepareWhiteSpace is { } prepare ? prepare(parser) : parser;
++    }
+
+-            if (candidate.TryParseCore(start, out next, out parsed))
++    /// <summary>2番目以降の候補を同じ位置から順に試し、最初の成功で打ち切ります。</summary>
++    /// <param name="start">すべての候補に共通の開始位置。</param>
++    /// <param name="next">最初の成功位置。すべて失敗した場合は開始位置。</param>
++    /// <param name="parsed">成功した候補の値。失敗時は既定値。</param>
++    /// <returns>いずれかの候補が成功した場合は true。</returns>
++    bool TryRemaining(Cursol start, out Cursol next, [MaybeNullWhen(false)] out T parsed)
++    {
++        for (var index = 1; index < Parsers.Length; index++)
++        {
++            if (CandidateAt(index).TryParseCore(start, out next, out parsed))
+             {
+                 return true;
+             }

@@ -1,0 +1,15 @@
+diff --git a/Kotowari/Core/Cursol.cs b/Kotowari/Core/Cursol.cs
+index d1e68b6..f25ded6 100644
+--- a/Kotowari/Core/Cursol.cs
++++ b/Kotowari/Core/Cursol.cs
+@@ -162,8 +162,8 @@ public readonly record struct Cursol
+
+                 if ((uint)index < (uint)prefix)
+                 {
+-                    ReadOnlySpan<byte> source = bytes;
+-                    return (char)source[index];
++                    // 性能改善のため、UTF-8 入力でしか正にならない prefix を確認した後は配列を直接読む。
++                    return (char)bytes![index];
+                 }
+
+                 return ReadSuffix(index);

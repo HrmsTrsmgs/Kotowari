@@ -1,0 +1,40 @@
+diff --git a/Kotowari/Core/ParsedValueBuffer.cs b/Kotowari/Core/ParsedValueBuffer.cs
+index 4ff97de..db7fd9f 100644
+--- a/Kotowari/Core/ParsedValueBuffer.cs
++++ b/Kotowari/Core/ParsedValueBuffer.cs
+@@ -34,12 +34,10 @@ ref struct ParsedValueBuffer<T>
+     /// <summary>末尾に成功値を追加します。空きがなくなるまでは配列を借りません。</summary>
+     internal void Add(T value)
+     {
+-        if (count == buffer.Length)
+-        {
+-            Grow();
+-        }
+-
+-        buffer[count++] = value;
++        // 性能改善のため、空きがある場合は範囲検査済みの添字でそのまま追加先を取得する。
++        ref var slot = ref ((uint)count < (uint)buffer.Length ? ref buffer[count] : ref Grow());
++        slot = value;
++        count++;
+     }
+
+     /// <summary>確定した値だけを独立した配列にコピーし、借用領域を返却した後も利用できるようにします。</summary>
+@@ -56,7 +54,9 @@ ref struct ParsedValueBuffer<T>
+     }
+
+     /// <summary>格納済みの値をより大きな借用配列へ移します。元の領域も借用配列ならここで返します。</summary>
+-    void Grow()
++    /// <returns>拡張した配列で最初の空き要素への参照。</returns>
++    /// <exception cref="OutOfMemoryException">新しい要素を格納できる配列を確保できない場合。</exception>
++    ref T Grow()
+     {
+         var capacity = (int)Math.Min(Math.Max(16L, buffer.Length * 2L), Array.MaxLength);
+         if (capacity <= count)
+@@ -69,6 +69,7 @@ ref struct ParsedValueBuffer<T>
+         ReturnRentedArray();
+         rented = next;
+         buffer = next;
++        return ref next[count];
+     }
+
+     /// <summary>現在の借用配列をプールへ返し、参照を含む場合は配列全体をクリアします。</summary>

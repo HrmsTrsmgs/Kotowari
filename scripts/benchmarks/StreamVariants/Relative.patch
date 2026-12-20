@@ -1,0 +1,63 @@
+diff --git a/Kotowari/Core/Cursol.cs b/Kotowari/Core/Cursol.cs
+index d1e68b6..4c3c0d9 100644
+--- a/Kotowari/Core/Cursol.cs
++++ b/Kotowari/Core/Cursol.cs
+@@ -181,13 +181,15 @@ public readonly record struct Cursol
+             }
+
+             var window = Volatile.Read(ref recent);
+-            if (window is null || window.ThreadId != Environment.CurrentManagedThreadId || !window.Contains(index))
++            // 性能改善のため、直近の区画にあれば範囲の確認で求めた位置をそのまま読み取りにも使う。
++            if (window is null || window.ThreadId != Environment.CurrentManagedThreadId
++                || !window.TryGetOffset(index, out var relative))
+             {
+                 window = blocks!.GetWindow(index);
+                 Volatile.Write(ref recent, window);
++                relative = window.OffsetOf(index);
+             }
+
+-            int relative = index - window.Start.Unit;
+             return window.IsAscii ? (char)bytes![window.Start.Byte + relative] : window.Characters![relative];
+         }
+
+@@ -224,10 +226,20 @@ public readonly record struct Cursol
+             /// <summary>非ASCIIを含む区画を読み出すときだけ必要な作業領域。</summary>
+             internal char[]? Characters;
+
+-            /// <summary>指定された文書内の位置をこの区画から参照できるか調べる。</summary>
+-            /// <param name="index">文書先頭からのUTF-16位置。</param>
+-            /// <returns>現在保持する範囲にある場合はtrue。</returns>
+-            internal bool Contains(int index) => (uint)(index - Start.Unit) < (uint)Length;
++            /// <summary>文書の位置をこの区画の先頭からの相対位置に変換します。</summary>
++            /// <param name="index">文書先頭からの UTF-16 位置。</param>
++            /// <returns>区画の範囲外も含む符号付きの相対位置。</returns>
++            internal int OffsetOf(int index) => index - Start.Unit;
++
++            /// <summary>文書の位置がこの区画内にあるかを調べ、相対位置を返します。</summary>
++            /// <param name="index">文書先頭からの UTF-16 位置。</param>
++            /// <param name="offset">この区画の先頭からの相対位置。成功時のみ読み取りに使えます。</param>
++            /// <returns>この区画から参照できる場合は true。</returns>
++            internal bool TryGetOffset(int index, out int offset)
++            {
++                offset = OffsetOf(index);
++                return (uint)offset < (uint)Length;
++            }
+         }
+
+         /// <summary>一つの読み取りスレッドだけが使う、境界をまたぐ後戻り用の2区画。</summary>
+@@ -295,13 +307,13 @@ public readonly record struct Cursol
+         internal Window GetWindow(int index)
+         {
+             var reader = readers.GetValue(Thread.CurrentThread, static _ => new Reader());
+-            if (reader.Current.Contains(index))
++            if (reader.Current.TryGetOffset(index, out _))
+             {
+                 return reader.Current;
+             }
+
+             var next = reader.Previous;
+-            if (!next.Contains(index))
++            if (!next.TryGetOffset(index, out _))
+             {
+                 LoadWindow(next, index);
+             }
