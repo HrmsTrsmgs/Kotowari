@@ -35,7 +35,7 @@ Check `IsSuccess` before reading `Parsed`. On success, `Parsed` contains the mat
 
 A sequence applies its whitespace rule between its elements, including inside nested sequences. Calling `WithWhiteSpace` on an `OrParser` also applies the rule between elements of a sequence tried as an alternative. The rule also applies between elements of a `ZeroOrMoreParser`, `OneOrMoreParser`, or `RepeatParser`. For a quoted string, `quoted.Raw().WithWhiteSpace(space)` preserves the characters between the quotes and consumes matching whitespace after the closing quote.
 
-For a larger example, see the [JSON parser](JsonParser/JsonParser.csproj) built with Kotowari. It is a separate sample project used in the tests and benchmarks.
+For a larger example, see the [JSON parser](Kotowari.Benchmarks.JsonParser/Marimo.Kotowari.Benchmarks.JsonParser.csproj) built with Kotowari. It is a separate sample project used in the tests and benchmarks.
 
 ## Build and test
 
