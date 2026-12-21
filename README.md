@@ -2,6 +2,10 @@
 
 Kotowari is a C# library for parsing text. You build a parser by combining small rules, such as matching a word, reading a character, or reading two items in sequence. These building blocks are called parser combinators. The library has no package dependencies.
 
+## Windowsで開発を始める
+
+**`開発環境セットアップ/開発環境をセットアップ.cmd` をダブルクリックしてください。** PowerShell 7、VS Code、Git、GitHub CLI（`gh`）、ripgrepを用意します。.NET 11 SDKを用意し、ライブラリのビルド・テストを確認します。 [手動セットアップ](docs/development-environment.md)
+
 ## Requirements
 
 Use .NET 11 in the application that calls Kotowari. From a checkout of this repository, add a project reference to [`Kotowari/Marimo.Kotowari.csproj`](Kotowari/Marimo.Kotowari.csproj). To build this repository or run its tests, use the .NET SDK specified in [`global.json`](global.json).
@@ -31,7 +35,7 @@ Check `IsSuccess` before reading `Parsed`. On success, `Parsed` contains the mat
 
 A sequence applies its whitespace rule between its elements, including inside nested sequences. Calling `WithWhiteSpace` on an `OrParser` also applies the rule between elements of a sequence tried as an alternative. The rule also applies between elements of a `ZeroOrMoreParser`, `OneOrMoreParser`, or `RepeatParser`. For a quoted string, `quoted.Raw().WithWhiteSpace(space)` preserves the characters between the quotes and consumes matching whitespace after the closing quote.
 
-For a larger example, see the [JSON parser](JsonParser/JsonParser.csproj) built with Kotowari. It is a separate sample project used in the tests and benchmarks.
+For a larger example, see the [JSON parser](Kotowari.Benchmarks.JsonParser/Marimo.Kotowari.Benchmarks.JsonParser.csproj) built with Kotowari. It is a separate sample project used in the tests and benchmarks.
 
 ## Build and test
 
@@ -82,9 +86,9 @@ The same Windows runner builds both revisions in Release. Before measuring, it c
 
 The summary shows time and allocated bytes per parse, plus the candidate-to-baseline time ratio and its approximate 95% interval. A ratio below 1 means the candidate took less time in that run. Compare results within the same run, where both revisions use the same machine. The downloadable artifact contains commit SHAs, SDK and runtime information, input and tree hashes, and raw BenchmarkDotNet reports. GitHub retains it for 14 days. Save results that support a decision in the benchmark records so they can be found later.
 
-## Development continuity
+## Implementation and development
 
-The [development context](docs/development-context.md) explains design decisions and where to find the specifications (in Japanese). The [research and handoff index](ai-notes/README.md) points to reusable investigations and development candidates. [AGENTS.md](AGENTS.md) contains instructions for AI contributors.
+The [sequence example](#parse-a-sequence) shows how to assemble and run a parser. Follow it into the [parser source](Kotowari) and [parser tests](Kotowari.Tests) to see the combinators and their contracts. See the [development context](docs/development-context.md) for design decisions and the [research and handoff index](ai-notes/README.md) for planned work and open questions. [AGENTS.md](AGENTS.md) contains instructions for AI contributors.
 
 ## License
 

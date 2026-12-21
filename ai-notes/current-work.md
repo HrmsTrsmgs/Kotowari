@@ -18,6 +18,8 @@ JSONサンプルのCA1854は、上流実装と比較器の呼び出し回数を�
 
 ## 以前の空白処理の調査記録
 
+連続空白の一括走査の比較条件と再開用の測定資料は、[2026-12-03の計測記録](../Kotowari.Benchmarks/Results/2026-12-03-whitespace-runs.md)を参照。
+
 空白処理の機能確認後の[巨大JSONによる旧版との性能比較](../Kotowari.Benchmarks/Results/2026-11-20-whitespace-redesign.md)に、再現用コミットと生ログの保存先を記録した。同一SHAでのクラウドA/A比較は未実施。
 * **結果型移行の検証資料：** 誤った非nullable成功とnullable成功値の無検査使用はコンパイラが拒否。対象は `d4d1acd` に結果型移行の差分を加えた版。変更一覧・ローカル診断・変更前差分は `artifacts/nullable-parse-protocol-2026-11-10/{red,green}/HANDOFF.md` と同Rootの退避パッチ。
 * **巨大JSONの機能確認：** 正規の4MB入力は現行と正確な変更前版の両方でParseException。空白のない最小入力とメモリ内でminifyした入力は両版とも成功し、既存の空白仕様の途中状態による失敗と切り分けた。入力ファイル・JSON文法は変更していない。`--validate`自体の終了0をKotowariの成功とは扱わず、元入力での速度比較は未成立。
