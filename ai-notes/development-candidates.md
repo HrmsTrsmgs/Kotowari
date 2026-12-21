@@ -66,7 +66,7 @@ public TheoryDataRow<Options> Row =>
 
 ### JSON の共通テスト
 
-2026-12-03に計画08・35〜38・41を `cd587eb` で実施した。現行の [共有テスト](../JsonParserのテスト/共有) は公開操作ごとに分かれ、移植版と固定上流で同じ130件を実行している。この節の行リンクはレビュー時点のソースを示す。
+2026-12-03に計画08・35〜38・41を `cd587eb` で実施した。現行の [共有テスト](../Kotowari.Benchmarks.JsonParser.Tests/共有) は公開操作ごとに分かれ、移植版と固定上流で同じ130件を実行している。この節の行リンクはレビュー時点のソースを示す。
 
 **J01　1クラスにある5種類の公開操作。** 文法の受理・拒否、リテラルの値取得、コンテナの操作、CLRマッピング、シリアライズで、必要な前提も期待結果も異なる。対応する公開型・操作でテストクラスを分ける。例えば文法には JSON 文字列、インデクサーには構築済みの公開モデルを渡せる。参照版のプロジェクトは現在2ファイルを明示的にリンクしている。分割した全テスト・補助・型別名を両プロジェクトでコンパイルし、両ランナーの検出したケースと期待値を照合する。上流専用の別名は複数ファイルから見える場所へ移す。[テストクラス](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L4-L20)・[両版の共有設定](../SpracheJson.Reference.Tests/SpracheJson.Reference.Tests.csproj#L9-L24)
 
@@ -94,13 +94,13 @@ public TheoryDataRow<Options> Row =>
 
 **P05　選択候補に空白を適用する時点。** 空白付き `OrParser` は試行ごとに `prepare(parser)` を呼ぶ。2要素のシーケンスならここで子を包み直し、同じ候補の再解析でも文法を再構築する。一方、候補配列は呼び出し側が差し替えられ、最初の成功以降の候補には触れない。まず遅延準備の理由と再構築箇所をこのコードから読めるようにする。構築済み文法の再利用まで検討する場合は、試行時に現在の要素を見て選ぶ契約、差し替え、派生型、共有時の安全性を保ち、同じ入力で構築回数と割り当てを測ってから採否を決める。今回の確認は呼び出し経路まで。[候補の準備と試行](../Kotowari/Core/OrParser.cs#L21-L36)・[文法の再構築](../Kotowari/Core/SequenceParser2.cs#L18-L24)・[差し替え・派生・試行回数](../Kotowari.Tests/Core/OrParserのテスト.cs#L125-L170)
 
-**P06　JSON の引用符付き字句。** `JString` と `JKey` に「引用符、本文、引用符」「中央の文字列化」「`Raw().WithWhiteSpace(WhiteSpace)`」が二重にある。文字列本体のパーサーと結果への射影を渡せる、文法内の小さな生成メソッドへ集約する。値側は0文字以上で `JsonLiteral`、キー側は1文字以上で `string` を作る違いを各定義に残す。キー内の空白、空値と空キー、エスケープ、閉じ引用符不足を共通テストで照合する。11月に一元化済みのエスケープ文字の対応表はこの修正の対象と重ならない。[JString](../JsonParser/Json.cs#L160-L167)・[JKey](../JsonParser/Json.cs#L206-L213)・[空キーと未閉鎖](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L529-L546)
+**P06　JSON の引用符付き字句。** `JString` と `JKey` に「引用符、本文、引用符」「中央の文字列化」「`Raw().WithWhiteSpace(WhiteSpace)`」が二重にある。文字列本体のパーサーと結果への射影を渡せる、文法内の小さな生成メソッドへ集約する。値側は0文字以上で `JsonLiteral`、キー側は1文字以上で `string` を作る違いを各定義に残す。キー内の空白、空値と空キー、エスケープ、閉じ引用符不足を共通テストで照合する。11月に一元化済みのエスケープ文字の対応表はこの修正の対象と重ならない。[JString](../Kotowari.Benchmarks.JsonParser/Json.cs#L160-L167)・[JKey](../Kotowari.Benchmarks.JsonParser/Json.cs#L206-L213)・[空キーと未閉鎖](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L529-L546)
 
-**P07　JSON 文法の型引数と位置指定。** `JExp`・`JInt`・`JNumber`、配列・キー値組で、子の並びと同じ型列をコンストラクターと変換に繰り返し、`Item1` 等から符号や指数の意味を復元する必要がある。既存の2・3要素 `SequenceParser.Create` と `ParserConverter.Create` で型を推論できる箇所から置き換え、複数要素を参照する変換では役割名で分解する。`JInt` の負号には既に初期化済みの `Minus` を使える。空の数値、符号・指数の綴り、候補の試行順、再帰先の遅延初期化を保つ。[符号と数値](../JsonParser/Json.cs#L44-L48)・[指数から数値](../JsonParser/Json.cs#L93-L131)・[再帰とコンテナ](../JsonParser/Json.cs#L177-L229)・[既存のSequenceファクトリー](../Kotowari/SequenceParser.cs)・[変換ファクトリー](../Kotowari/ParserConverter.cs)
+**P07　JSON 文法の型引数と位置指定。** `JExp`・`JInt`・`JNumber`、配列・キー値組で、子の並びと同じ型列をコンストラクターと変換に繰り返し、`Item1` 等から符号や指数の意味を復元する必要がある。既存の2・3要素 `SequenceParser.Create` と `ParserConverter.Create` で型を推論できる箇所から置き換え、複数要素を参照する変換では役割名で分解する。`JInt` の負号には既に初期化済みの `Minus` を使える。空の数値、符号・指数の綴り、候補の試行順、再帰先の遅延初期化を保つ。[符号と数値](../Kotowari.Benchmarks.JsonParser/Json.cs#L44-L48)・[指数から数値](../Kotowari.Benchmarks.JsonParser/Json.cs#L93-L131)・[再帰とコンテナ](../Kotowari.Benchmarks.JsonParser/Json.cs#L177-L229)・[既存のSequenceファクトリー](../Kotowari/SequenceParser.cs)・[変換ファクトリー](../Kotowari/ParserConverter.cs)
 
-**P08　JSON コンテナの文字列化。** モデル側2か所とCLRシリアライザー側2か所が「各項目にコンマ＋CRLFを付け、末尾3文字を落とし、タブで字下げして括る」を別々に持つ。項目の生成とコンテナの整形を分け、後者を1か所にする。配列の順序、辞書・公開プロパティ・フィールドの列挙順、厳密なCRLFとタブ、空での例外を両版で照合する。`string.Join` の単純置換は空の結果を返せるため、既存の失敗を見落とす。[配列](../JsonParser/JsonArray.cs#L56-L59)・[オブジェクト](../JsonParser/JsonObject.cs#L63-L66)・[CLRシリアライザー](../JsonParser/JsonSerializer.cs#L16-L44)
+**P08　JSON コンテナの文字列化。** モデル側2か所とCLRシリアライザー側2か所が「各項目にコンマ＋CRLFを付け、末尾3文字を落とし、タブで字下げして括る」を別々に持つ。項目の生成とコンテナの整形を分け、後者を1か所にする。配列の順序、辞書・公開プロパティ・フィールドの列挙順、厳密なCRLFとタブ、空での例外を両版で照合する。`string.Join` の単純置換は空の結果を返せるため、既存の失敗を見落とす。[配列](../Kotowari.Benchmarks.JsonParser/JsonArray.cs#L56-L59)・[オブジェクト](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L63-L66)・[CLRシリアライザー](../Kotowari.Benchmarks.JsonParser/JsonSerializer.cs#L16-L44)
 
-**P09　モデルの構築とインデクサー。** 配列・オブジェクトのコンストラクターは `if`、`foreach`、追加を1行に詰めている。null入力なら空にすることと順次追加することが読める形に展開する。配列の位置検査は読み書きで同じなので、例外も含めて共有できる。辞書の文字列キーは任意の比較器を受けるため、`ContainsKey` とインデクサーの照合回数を保つ合意がある。整数キーの setter も左辺の `ElementAt(i)` が右辺の条件より先に評価される。整理時に例外型と順番が変わる箇所を別々に扱う。[配列](../JsonParser/JsonArray.cs#L24-L53)・[オブジェクト](../JsonParser/JsonObject.cs#L25-L60)・[CA1854の既存判断](current-work.md#全体リファクタリングで維持した比較条件2026-11-25)
+**P09　モデルの構築とインデクサー。** 配列・オブジェクトのコンストラクターは `if`、`foreach`、追加を1行に詰めている。null入力なら空にすることと順次追加することが読める形に展開する。配列の位置検査は読み書きで同じなので、例外も含めて共有できる。辞書の文字列キーは任意の比較器を受けるため、`ContainsKey` とインデクサーの照合回数を保つ合意がある。整数キーの setter も左辺の `ElementAt(i)` が右辺の条件より先に評価される。整理時に例外型と順番が変わる箇所を別々に扱う。[配列](../Kotowari.Benchmarks.JsonParser/JsonArray.cs#L24-L53)・[オブジェクト](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L25-L60)・[CA1854の既存判断](current-work.md#全体リファクタリングで維持した比較条件2026-11-25)
 
 ### ベンチマーク・補助スクリプト・設定
 
@@ -118,13 +118,13 @@ public TheoryDataRow<Options> Row =>
 
 **S04　測定結果の検査・集計・表示。** `Write-GiantJsonSummary` は Markdown の配列を作りながらペアを検証し、比率の配列を更新する。各ペアの2起動を照合して値を取り出し、その値から比率・区間と表示行を作る形に分ける。現在は全ペアの検証前に `launches.json` を書き出すため、失敗時にも残る証拠の扱いに注意する。`Check-Stability` では同じ Workload 列から Actual・Result を選ぶ処理、起動ごとの統計、閾値判定を分ける。件数不一致・重複起動は拒否し、ペアを観測単位とする統計と反復単位を混ぜない。[ペアの検査と集計](../scripts/benchmarks/GiantJsonResults.ps1#L37-L81)・[起動ごとの統計](../Kotowari.Benchmarks/Check-Stability.ps1#L29-L74)
 
-**C01　3テストプロジェクトが参照する6パッケージ。** `AwesomeAssertions`、`Microsoft.NET.Test.Sdk`、`xunit.v3.mtp-v2`、`xunit.runner.visualstudio`、`coverlet.collector`、`coverlet.MTP` の参照と後者3件の `PrivateAssets` を3回記述している。既存の中央管理はバージョンを扱う。テスト専用の props を3プロジェクトから明示的に読み込む形なら、参照するパッケージの集合と公開範囲を一元化できる。`SPRACHE_JSON_REFERENCE`・リンク元・各製品への参照はそれぞれのプロジェクトに属する。取り込み後は3アセンブリのテスト検出とCoverlet出力を確認する。[本体テスト](../Kotowari.Tests/Marimo.Kotowari.Tests.csproj)・[JSON移植版テスト](../JsonParserのテスト/JsonParserのテスト.csproj)・[参照版テスト](../SpracheJson.Reference.Tests/SpracheJson.Reference.Tests.csproj#L12-L24)・[中央バージョン管理](../Directory.Packages.props)
+**C01　3テストプロジェクトが参照する6パッケージ。** `AwesomeAssertions`、`Microsoft.NET.Test.Sdk`、`xunit.v3.mtp-v2`、`xunit.runner.visualstudio`、`coverlet.collector`、`coverlet.MTP` の参照と後者3件の `PrivateAssets` を3回記述している。既存の中央管理はバージョンを扱う。テスト専用の props を3プロジェクトから明示的に読み込む形なら、参照するパッケージの集合と公開範囲を一元化できる。`SPRACHE_JSON_REFERENCE`・リンク元・各製品への参照はそれぞれのプロジェクトに属する。取り込み後は3アセンブリのテスト検出とCoverlet出力を確認する。[本体テスト](../Kotowari.Tests/Marimo.Kotowari.Tests.csproj)・[JSON移植版テスト](../Kotowari.Benchmarks.JsonParser.Tests/Marimo.Kotowari.Benchmarks.JsonParser.Tests.csproj)・[参照版テスト](../SpracheJson.Reference.Tests/SpracheJson.Reference.Tests.csproj#L12-L24)・[中央バージョン管理](../Directory.Packages.props)
 
 ### XML コメントと C# の記述規約
 
 **D01　テストのXMLコメントが別のメソッドを説明する。** 84行の「空白の試行が失敗時にも進む」は214行の仕様で、直下86行の引用符内 `Raw` の説明になっていない。現在コメントがない214行へその説明を移す。86行には「引用符内を保持し閉じ引用符の後で空白を消費」、同じくコメントがない106行には「数字の連続を空白の直前で止める」を記す。属性より前に置いて IntelliSense が該当の宣言に関連付けられるようにする。[84・86・106行](../Kotowari.Tests/Parserのテスト.cs#L84-L111)・[214行](../Kotowari.Tests/Parserのテスト.cs#L213-L229)
 
-**D02　APIの説明と実際に起きる操作。** `WithWhiteSpace` の34行は無消費時の例外を設定操作の例外として示すが、実際には返されたパーサーを `Parse` し、空白が無消費で成功した時点で発生する。構築・解析の区別と、継承する構造の境界を remarks に明記する。`JsonMapper.MapLiteral` の「参照型」は `Type.IsClass` と一致せず、インターフェース型を含まないため、実装が許す「クラス型または Nullable 値型」を記す。`MappingSample` の「同名の公開プロパティとフィールド」は「JSONキーと同名のメンバー」へ直す。[設定と解析](../Kotowari/ParserOfT.cs#L28-L47)・[読み飛ばし](../Kotowari/ParserOfT.cs#L101-L115)・[型の条件](../JsonParser/JsonMapper.cs#L56-L62)・[テスト用CLR型](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/MappingSample.cs#L3-L11)
+**D02　APIの説明と実際に起きる操作。** `WithWhiteSpace` の34行は無消費時の例外を設定操作の例外として示すが、実際には返されたパーサーを `Parse` し、空白が無消費で成功した時点で発生する。構築・解析の区別と、継承する構造の境界を remarks に明記する。`JsonMapper.MapLiteral` の「参照型」は `Type.IsClass` と一致せず、インターフェース型を含まないため、実装が許す「クラス型または Nullable 値型」を記す。`MappingSample` の「同名の公開プロパティとフィールド」は「JSONキーと同名のメンバー」へ直す。[設定と解析](../Kotowari/ParserOfT.cs#L28-L47)・[読み飛ばし](../Kotowari/ParserOfT.cs#L101-L115)・[型の条件](../Kotowari.Benchmarks.JsonParser/JsonMapper.cs#L56-L62)・[テスト用CLR型](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/MappingSample.cs#L3-L11)
 
 **D03　複数行の右辺を代入の直後から始めている箇所。** 固定上流を除くC#を Roslyn の初期化式・代入式で調べ、右辺の開始と `=` が同じ行で、右辺の終わりが別の行の箇所を抽出した。以下の26ファイル114か所では、複数行のままなら `=` の直後で改行し、右辺全体を1段下げる。短く読みやすい1行へ戻せる場合はその形でもよい。準備の抽出でコード自体が消える箇所は抽出後の最終形で確認する。生文字列はインデントと実際の文字列の両方を照合する。
 
@@ -133,7 +133,7 @@ public TheoryDataRow<Options> Row =>
 
 | ファイル | `=` の行 |
 | --- | --- |
-| [JsonParser/JsonObject.cs](../JsonParser/JsonObject.cs#L58) | 58 |
+| [Kotowari.Benchmarks.JsonParser/JsonObject.cs](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L58) | 58 |
 | [JsonParserのテスト/Jsonのテスト.cs](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L128) | 128・144・160・308・312・564・749 |
 | [Kotowari.Benchmarks/JsonBenchmarkValidation.cs](../Kotowari.Benchmarks/JsonBenchmarkValidation.cs#L96) | 96 |
 | [Kotowari.Benchmarks/JsonParserBenchmarks.cs](../Kotowari.Benchmarks/JsonParserBenchmarks.cs#L19) | 19 |
@@ -162,7 +162,7 @@ public TheoryDataRow<Options> Row =>
 
 </details>
 
-**D04　クエリ句と入れ子の引数。** `from … select …` が同じ行に12か所ある。特に JSON コンテナの1行には、クエリ・出力の補間・末尾切り取り・字下げが同居する。P08で整形責務を分けた上でクエリは句ごとに改行する。テストでもT06・T08の抽出後、本文に残るクエリと期待列の関係が読める位置に置く。異なる行から始まる複数引数のうち第1引数が `(` と同じ行の箇所は、JSONテスト302行と計測用検証29・33・36・41行の5か所。`(` の次の行から各引数をそろえる。[配列59行](../JsonParser/JsonArray.cs#L59)・[オブジェクト66行](../JsonParser/JsonObject.cs#L66)・[タブ付与33行](../JsonParser/JsonTextExtensions.cs#L33)・[区切り列83行](../Kotowari.Tests/Core/DelimitedSequenceParserのテスト.cs#L83)・[1回以上50・56・60行](../Kotowari.Tests/Core/OneOrMoreParserのテスト.cs#L50)・[0回以上53・79・80行](../Kotowari.Tests/Core/ZeroOrMoreParserのテスト.cs#L53)・[2要素95行](../Kotowari.Tests/Core/要素を2つ持つSequenceParserのテスト.cs#L95)・[3要素79行](../Kotowari.Tests/Core/要素を3つ持つSequenceParserのテスト.cs#L79)・[JSONの期待モデルを渡す引数](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L302-L329)・[入れ子の比較処理](../Kotowari.Benchmarks/JsonBenchmarkValidation.cs#L29-L56)
+**D04　クエリ句と入れ子の引数。** `from … select …` が同じ行に12か所ある。特に JSON コンテナの1行には、クエリ・出力の補間・末尾切り取り・字下げが同居する。P08で整形責務を分けた上でクエリは句ごとに改行する。テストでもT06・T08の抽出後、本文に残るクエリと期待列の関係が読める位置に置く。異なる行から始まる複数引数のうち第1引数が `(` と同じ行の箇所は、JSONテスト302行と計測用検証29・33・36・41行の5か所。`(` の次の行から各引数をそろえる。[配列59行](../Kotowari.Benchmarks.JsonParser/JsonArray.cs#L59)・[オブジェクト66行](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L66)・[タブ付与33行](../Kotowari.Benchmarks.JsonParser/JsonTextExtensions.cs#L33)・[区切り列83行](../Kotowari.Tests/Core/DelimitedSequenceParserのテスト.cs#L83)・[1回以上50・56・60行](../Kotowari.Tests/Core/OneOrMoreParserのテスト.cs#L50)・[0回以上53・79・80行](../Kotowari.Tests/Core/ZeroOrMoreParserのテスト.cs#L53)・[2要素95行](../Kotowari.Tests/Core/要素を2つ持つSequenceParserのテスト.cs#L95)・[3要素79行](../Kotowari.Tests/Core/要素を3つ持つSequenceParserのテスト.cs#L79)・[JSONの期待モデルを渡す引数](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L302-L329)・[入れ子の比較処理](../Kotowari.Benchmarks/JsonBenchmarkValidation.cs#L29-L56)
 
 ### 検証結果と修正時の比較基準
 
@@ -183,11 +183,11 @@ public TheoryDataRow<Options> Row =>
 
 **13　値をそのまま返す変換を挟むと、明示した空白規則の効く範囲が変わる。** 先頭の `CharParser('a')` に `'-'`、後続が `'b'` のシーケンス全体に `'_'` を空白として指定した。`"a-b"` は先頭を直接渡す場合、恒等変換を挟む場合、候補1個の `OrParser` を挟む場合のいずれも位置3で成功した。`"a_b"` と `"a-_b"` は直接渡すと位置0で失敗し、変換・選択を挟むとそれぞれ位置3・4で成功した。明示設定済みの子は継承を断るが、変換・選択の外側には親の後置空白が付く。既存テストが定めるのは子を直接渡す場合の優先順位。値だけの変換や単一候補でも同じ字句境界とみなすかは仕様判断として残す。[子への継承](../Kotowari/Core/SequenceParser2.cs#L23)・[明示設定の優先と外側の読み飛ばし](../Kotowari/ParserOfT.cs#L95-L115)・[変換の契約](../Kotowari/Core/ParserConverter.cs#L5)・[直接の子を使うテスト](../Kotowari.Tests/Parserのテスト.cs#L414-L426)・[設計判断](../docs/development-context.md#L84)
 
-**14　`JsonObject` の文字列インデクサーが、存在確認に使っていない辞書へキーを追加する。** 元の辞書に `a`、交換先に `b` だけを置き、元の辞書の比較器が `GetHashCode` の中で一度だけ `Pairs` を交換するようにした。`obj["a"] = value` を実行すると、移植版では元の `a` は古い値のままで、交換先に `a` が増えた。同じ操作で固定上流版は元の `a` を更新し、交換先は `b` だけだった。単一スレッドで再現した。公開説明は「代入ではキーを追加しない」。代入先の辞書を検索前に一度取得すれば、比較器の呼び出し順と更新対象を両立できる。[公開契約とsetter](../JsonParser/JsonObject.cs#L31-L45)・[上流の代入先の評価順](../SpracheJson.Reference/Upstream/SyntaxTree/JsonObject.cs#L31-L35)
+**14　`JsonObject` の文字列インデクサーが、存在確認に使っていない辞書へキーを追加する。** 元の辞書に `a`、交換先に `b` だけを置き、元の辞書の比較器が `GetHashCode` の中で一度だけ `Pairs` を交換するようにした。`obj["a"] = value` を実行すると、移植版では元の `a` は古い値のままで、交換先に `a` が増えた。同じ操作で固定上流版は元の `a` を更新し、交換先は `b` だけだった。単一スレッドで再現した。公開説明は「代入ではキーを追加しない」。代入先の辞書を検索前に一度取得すれば、比較器の呼び出し順と更新対象を両立できる。[公開契約とsetter](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L31-L45)・[上流の代入先の評価順](../SpracheJson.Reference/Upstream/SyntaxTree/JsonObject.cs#L31-L35)
 
-**15　JSONの3つの公開コンストラクターで、受け付ける `null` が型注釈に現れない。** `new JsonArray(null)` と `new JsonObject(null)` は実行すると空になり、`new JsonLiteral(null, LiteralType.Null).ToJson()` は文字列 `"null"` を返した。一方、nullable を有効にして警告をエラー扱いにした同じ利用コードは、移植版で3か所とも `CS8625`、固定上流版でコンパイル成功だった。共有テストでも `JsonLiteral` にいったん空文字を渡してから `Value` を `null` にしている。各コンストラクターでこの引数が `null` を受け付けることを、利用側からも型で読み取れるようにする。[配列](../JsonParser/JsonArray.cs#L24)・[オブジェクト](../JsonParser/JsonObject.cs#L25)・[リテラル](../JsonParser/JsonLiteral.cs#L30)・[共有テストの準備](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L128)
+**15　JSONの3つの公開コンストラクターで、受け付ける `null` が型注釈に現れない。** `new JsonArray(null)` と `new JsonObject(null)` は実行すると空になり、`new JsonLiteral(null, LiteralType.Null).ToJson()` は文字列 `"null"` を返した。一方、nullable を有効にして警告をエラー扱いにした同じ利用コードは、移植版で3か所とも `CS8625`、固定上流版でコンパイル成功だった。共有テストでも `JsonLiteral` にいったん空文字を渡してから `Value` を `null` にしている。各コンストラクターでこの引数が `null` を受け付けることを、利用側からも型で読み取れるようにする。[配列](../Kotowari.Benchmarks.JsonParser/JsonArray.cs#L24)・[オブジェクト](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L25)・[リテラル](../Kotowari.Benchmarks.JsonParser/JsonLiteral.cs#L30)・[共有テストの準備](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L128)
 
-**16　外部の `IJsonValue` 実装に必要なメンバーが固定上流版と異なる。** `ToJson()` だけで `"1"` を返す型を作り、その値を `Json.Serialize` に渡す利用コードを両方でコンパイルした。上流版は成功し、移植版は文字列と整数のインデクサーの未実装で `CS0535` が2件出た。上流のインターフェイスは未対応の添字操作に既定の例外実装を提供している。外部の実装型までソース互換の対象とするかを決める際に使用できる差分。[移植版のインターフェイス](../JsonParser/IJsonValue.cs#L20-L28)・[上流版の既定実装](../SpracheJson.Reference/Upstream/SyntaxTree/IJsonValue.cs#L13-L28)
+**16　外部の `IJsonValue` 実装に必要なメンバーが固定上流版と異なる。** `ToJson()` だけで `"1"` を返す型を作り、その値を `Json.Serialize` に渡す利用コードを両方でコンパイルした。上流版は成功し、移植版は文字列と整数のインデクサーの未実装で `CS0535` が2件出た。上流のインターフェイスは未対応の添字操作に既定の例外実装を提供している。外部の実装型までソース互換の対象とするかを決める際に使用できる差分。[移植版のインターフェイス](../Kotowari.Benchmarks.JsonParser/IJsonValue.cs#L20-L28)・[上流版の既定実装](../SpracheJson.Reference/Upstream/SyntaxTree/IJsonValue.cs#L13-L28)
 
 **17　Skip解除がxUnitと名前の末尾が同じ別の属性を選ぶ。** 独自属性 `[Domain.Fact(Skip = "[Work 001] record")]` と xUnit の `[Xunit.Fact(Skip = "[Work 002] test")]` を置き、`-Group Work -WhatIf` を実行した。選択されたのは独自属性の `001` だった。属性名から名前空間を捨てた段階でどちらも `Fact` になり、通常実行では独自属性の引数が削除対象になる。既存のS01は `new()` の型判定で通常データを選ぶ例。こちらは属性の解決経路にもxUnitと独自属性を併置した負例が必要。[属性名の判定](../scripts/ai/Enable-NextSkippedTest.ps1#L121-L130)
 
@@ -212,7 +212,7 @@ public TheoryDataRow<Options> Row =>
 | 1 | シーケンスを空のコールバックの `DebugParser` で包むと、外で指定した空白が内部の字句境界に届かない。`OptionalParser`、`RecursiveParser`、前置空白、区切り列にも、子へ後置空白の準備を中継しない経路がある。 | [Debugの子呼び出し](../Kotowari/Core/DebugParser.cs#L15)・[区切り列](../Kotowari/Core/DelimitedSequenceParser.cs#L34) |
 | 2 | 上限1回の反復に後置空白を指定すると、最後の要素と反復全体の双方が同じ終了位置で空白パーサーを呼ぶ。状態を持つ空白規則では呼び出し回数も観測できる。 | [要素の準備](../Kotowari/Core/RepeatParser.cs#L39)・[外側の後置空白](../Kotowari/ParserOfT.cs#L114) |
 | 3 | 空の単語同士のシーケンスを反復すると、子の間で継承した空白だけが進み、反復が無消費成功を検出できない。T13の単独の空単語とは、進捗が発生する場所が異なる。 | [先頭の子への継承](../Kotowari/Core/SequenceParser2.cs#L23)・[反復の進捗条件](../Kotowari/ParserOfT.cs#L109) |
-| 4 | 配列の1要素目のマッピング中に対象のsetterが `Elements` を空のリストに交換すると、移植版は返却配列の2要素目に `null` を残す。固定上流版は最初のリストの2要素目を変換する。型付き配列への代入と後続要素の変換の順序も異なる。 | [移植版](../JsonParser/JsonMapper.cs#L47-L50)・[固定上流版](../SpracheJson.Reference/Upstream/JsonMapper.cs#L76-L93) |
+| 4 | 配列の1要素目のマッピング中に対象のsetterが `Elements` を空のリストに交換すると、移植版は返却配列の2要素目に `null` を残す。固定上流版は最初のリストの2要素目を変換する。型付き配列への代入と後続要素の変換の順序も異なる。 | [移植版](../Kotowari.Benchmarks.JsonParser/JsonMapper.cs#L47-L50)・[固定上流版](../SpracheJson.Reference/Upstream/JsonMapper.cs#L76-L93) |
 | 6 | 行データの初期化子が `Skip = "…",` の1件だけだと、解除後にカンマが残り再解析で拒否される。元のC#は有効。 | [削除範囲](../scripts/ai/Enable-NextSkippedTest.ps1#L79-L85)・[再解析](../scripts/ai/Enable-NextSkippedTest.ps1#L183-L185) |
 | 7 | Windowsの同一レポートをパスの大文字・小文字だけ変えて2回渡すと、重複判定を通り、同じ起動を再集計できる。 | [パスの重複判定](../Kotowari.Benchmarks/Check-Stability.ps1#L29-L31) |
 | 8 | 固定中のBenchmarkDotNet 0.15.8では.NET 11のSDK検証が `GetRuntimeVersion not implemented for NotRecognized` で停止する。実計時に進めない条件は既存の比較記録にも残っている。 | [固定バージョン](../Directory.Packages.props#L7)・[比較の実行記録](current-work.md#L7) |
@@ -252,19 +252,19 @@ public TheoryDataRow<Options> Row =>
 
 #### 共有JSONテストで識別できる結果
 
-**33　後続にもオブジェクトがある入力で、どちらを返したか見分けられない。** `"{} {}"` は先頭と末尾が同じ空オブジェクトなので、末尾を選ぶ実装でも `Pairs.Should().BeEmpty()` が通る。`{"first":1} {"second":2}` にすると、先頭のキーだけがあることを公開結果で観測できる。移植版・固定上流の両方でキーが `first` だけになることを実行確認した。元の `"{}suffix"` はオブジェクトに続く任意の文字列を許す別の例として残す。[現在の2入力](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L64-L70)・[公開入口の契約](../JsonParser/Json.cs#L238-L246)
+**33　後続にもオブジェクトがある入力で、どちらを返したか見分けられない。** `"{} {}"` は先頭と末尾が同じ空オブジェクトなので、末尾を選ぶ実装でも `Pairs.Should().BeEmpty()` が通る。`{"first":1} {"second":2}` にすると、先頭のキーだけがあることを公開結果で観測できる。移植版・固定上流の両方でキーが `first` だけになることを実行確認した。元の `"{}suffix"` はオブジェクトに続く任意の文字列を許す別の例として残す。[現在の2入力](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L64-L70)・[公開入口の契約](../Kotowari.Benchmarks.JsonParser/Json.cs#L238-L246)
 
 **34　複数メンバー・複数要素の例が、同じ型の値を取り違えても通る。** `{"a":1,"b":2}` は両キーの値がリテラル、`{"a":[1,2]}` は両位置の値がリテラルという検証まで。対応付けの逆転や、先頭の値を両方に返す誤りをその入力で判定できない。対象の2件という観測を維持し、前者は `a → Number("1"), b → Number("2")`、後者は `0 → Number("1"), 1 → Number("2")` が読めるようにする。これは期待値の表記例。件数・型・値の対応を確認するために独自の文字列比較やDSLを作る必要はない。[オブジェクトの2件](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L362-L372)・[配列の2件](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L701-L711)
 
-**35　JsonArray の列コンストラクターが保証する、リストと要素の共有範囲を直接確認していない。** 公開説明では元の列を新しいリストへ格納し、要素は複製しない。JSONを解析して配列の値を調べても、渡したリストとの関係は観測できない。1リテラルを入れたリストをコンストラクターへ渡し、元リストを空にした後の件数と、位置0が元と同じリテラルであることを検証する。両実装で件数1、参照同一を実行確認した。リストを空にする操作は仕様を識別するため本文に残す。[移植版の契約](../JsonParser/JsonArray.cs#L22-L28)・[固定上流の構築](../SpracheJson.Reference/Upstream/SyntaxTree/JsonArray.cs#L9-L13)・[現在の配列確認](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L677-L711)
+**35　JsonArray の列コンストラクターが保証する、リストと要素の共有範囲を直接確認していない。** 公開説明では元の列を新しいリストへ格納し、要素は複製しない。JSONを解析して配列の値を調べても、渡したリストとの関係は観測できない。1リテラルを入れたリストをコンストラクターへ渡し、元リストを空にした後の件数と、位置0が元と同じリテラルであることを検証する。両実装で件数1、参照同一を実行確認した。リストを空にする操作は仕様を識別するため本文に残す。[移植版の契約](../Kotowari.Benchmarks.JsonParser/JsonArray.cs#L22-L28)・[固定上流の構築](../SpracheJson.Reference/Upstream/SyntaxTree/JsonArray.cs#L9-L13)・[現在の配列確認](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L677-L711)
 
-**36　JsonObject の文字列インデクサーを、差し替えた辞書と存在しないキーで直接検証していない。** 共有テストの置換は既存の配列位置・オブジェクト位置で行う。通常の公開利用でも、大小文字を区別しない辞書の `"Name"` を `"name"` で引けることと、未知のキーでの読み書きに別の意味がある。1件の辞書を直接準備し、比較器による検索、未知キーの読み取り例外、未知キーの代入例外と件数維持をそれぞれのケースにする。両実装で同じリテラルを取得し、未知キーは読み書きとも `ArgumentException`、件数1を確認した。14の比較器から辞書を交換する特殊例と独立に、通常の契約を検証できる。[辞書とインデクサーの説明](../JsonParser/JsonObject.cs#L16-L45)・[既存の置換テスト](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L201-L219)
+**36　JsonObject の文字列インデクサーを、差し替えた辞書と存在しないキーで直接検証していない。** 共有テストの置換は既存の配列位置・オブジェクト位置で行う。通常の公開利用でも、大小文字を区別しない辞書の `"Name"` を `"name"` で引けることと、未知のキーでの読み書きに別の意味がある。1件の辞書を直接準備し、比較器による検索、未知キーの読み取り例外、未知キーの代入例外と件数維持をそれぞれのケースにする。両実装で同じリテラルを取得し、未知キーは読み書きとも `ArgumentException`、件数1を確認した。14の比較器から辞書を交換する特殊例と独立に、通常の契約を検証できる。[辞書とインデクサーの説明](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L16-L45)・[既存の置換テスト](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs#L201-L219)
 
 #### 本体・JSON実装の重複と読みやすさ
 
-**37　JSON文法で再帰先を参照するたび、同じ型変換のパーサーを作り直す。** `JValue` の配列・オブジェクト候補は、再帰getterの内側で毎回 `new ParserConverter` している。配列・オブジェクト自身は固定のフィールドで、変換も値を `IJsonValue` として返すだけ。候補を試すたびに変わるものと、初期化順のため参照だけを遅らせるものが混在する。両文法が確定した後で変換済み候補を一度構築し、JSON側のgetterから参照できる。一般の `RecursiveParser` は試行ごとに異なるパーサーを返せる契約を保つ。ネストした配列／オブジェクト・リテラル・失敗入力で候補順と結果を照合し、採用時には計測条件をそろえて割り当ても比較する。今回確認したのは生成式の実行箇所。[2つの生成式](../JsonParser/Json.cs#L177-L188)・[文法の初期化順](../JsonParser/Json.cs#L190-L236)・[getterの契約テスト](../Kotowari.Tests/Core/RecursiveParserのテスト.cs#L45-L57)
+**37　JSON文法で再帰先を参照するたび、同じ型変換のパーサーを作り直す。** `JValue` の配列・オブジェクト候補は、再帰getterの内側で毎回 `new ParserConverter` している。配列・オブジェクト自身は固定のフィールドで、変換も値を `IJsonValue` として返すだけ。候補を試すたびに変わるものと、初期化順のため参照だけを遅らせるものが混在する。両文法が確定した後で変換済み候補を一度構築し、JSON側のgetterから参照できる。一般の `RecursiveParser` は試行ごとに異なるパーサーを返せる契約を保つ。ネストした配列／オブジェクト・リテラル・失敗入力で候補順と結果を照合し、採用時には計測条件をそろえて割り当ても比較する。今回確認したのは生成式の実行箇所。[2つの生成式](../Kotowari.Benchmarks.JsonParser/Json.cs#L177-L188)・[文法の初期化順](../Kotowari.Benchmarks.JsonParser/Json.cs#L190-L236)・[getterの契約テスト](../Kotowari.Tests/Core/RecursiveParserのテスト.cs#L45-L57)
 
-**38　解析したキーと値を JsonObject にする方法が、文法とモデルの二か所にある。** 文法の233行は引数なしコンストラクターで空の辞書を作った直後に、`ToDictionary` が作った辞書で `Pairs` を置き換える。公開コンストラクターが既に、同じキー値列を順に格納し重複キーを拒否する。文法から `new JsonObject(tuple.Item2)` を使えば、どこでオブジェクトを作り、どこで辞書の制約を守るかが読み取れる。空、2キーの列挙順、同じキーでの `ArgumentException`、値の参照を比較する。辞書の初期容量や割り当てが変わるため、計測への影響は採用時に確かめる。[文法の終端](../JsonParser/Json.cs#L224-L233)・[2つのコンストラクター](../JsonParser/JsonObject.cs#L19-L29)
+**38　解析したキーと値を JsonObject にする方法が、文法とモデルの二か所にある。** 文法の233行は引数なしコンストラクターで空の辞書を作った直後に、`ToDictionary` が作った辞書で `Pairs` を置き換える。公開コンストラクターが既に、同じキー値列を順に格納し重複キーを拒否する。文法から `new JsonObject(tuple.Item2)` を使えば、どこでオブジェクトを作り、どこで辞書の制約を守るかが読み取れる。空、2キーの列挙順、同じキーでの `ArgumentException`、値の参照を比較する。辞書の初期容量や割り当てが変わるため、計測への影響は採用時に確かめる。[文法の終端](../Kotowari.Benchmarks.JsonParser/Json.cs#L224-L233)・[2つのコンストラクター](../Kotowari.Benchmarks.JsonParser/JsonObject.cs#L19-L29)
 
 **39　Cursol の非公開コンストラクターが、実際には使わない開始位置を受け取る。** 引数 `index` を取る入口の呼び出し元は公開コンストラクター1か所で、渡す値は常に0。読む側は移動でもこの入口が使われるか追う必要がある。公開コンストラクターで文書を生成して位置0を設定し、移動・コピーは現在の同一文書を共有する操作に任せる。既存の開始位置、コピー、同じ文字列から別々に生成したカーソルの非等価性で確認できる。内部Documentが生成時に長さを取得する時点も保つ。[初期化と移動](../Kotowari/Core/Cursol.cs#L23-L42)・[長さの取得](../Kotowari/Core/Cursol.cs#L49-L56)・[開始位置](../Kotowari.Tests/Core/Cursolのテスト.cs#L27-L32)・[文書の区別](../Kotowari.Tests/Core/Cursolのテスト.cs#L105-L134)
 
@@ -304,7 +304,18 @@ public TheoryDataRow<Options> Row =>
 
 **見送りに対応する計画番号**は05・09・13・14・39・40・42。02は通番17の独自属性への対応、32はP04の保持方法・命名変更をそれぞれ見送る。08・41の共有テスト部分は上表の範囲で残す。元の指摘と再現結果はこの一覧に保持する。
 
-まとめる単位は着手時に決める。最初の候補は **18〜22の本体テスト準備**。18・19の準備を代表例で確認してから、同じ準備を使うRawと成否別のテストへ広げられる。機能修正から始める場合は、**01〜04のSkip解除**を同じ作業ツリーと検証手順で進め、実際に修正した契約ごとにコミットする。どちらも複数項目を一度に進められる。Projectでは項目ごとの完了条件を確認し、一つの変更で複数項目を完了させる場合は同じコミットまたはPRを関連付ける。
+この表はレビュー時の計画と検証観点の記録です。実施順、着手状況、取り込み先は、対応するProject項目を参照してください。
+
+## 候補と判断の区別
+
+| 項目 | 採用・対応した範囲 | 残る提案や制約 |
+| --- | --- | --- |
+| R02・R09 | 無進捗の反復と Optional の不在成功は[判断記録](../docs/development-context.md#仕様の採用範囲)を参照 | すべての子の失敗時に巻き戻す案まで採用したわけではない |
+| R04～R06・R17 | 参照元への同期と、その後の対応は各項の履歴に残す | フォーク由来の実装を独自に変更する提案は見送り。2026-12-02 の判断（`36956c5` の本書「フォーク由来のJSON実装の採否」）は本体・独自の計測コード・共有テストまで除外しない |
+| R10・R18・R20 | Issue #10 には再帰制約の文書化、診断、別プロジェクトからの利用確認が含まれる | 診断の詳細と公開判断は未決。ここに挙げた具体案を採用済みとしない |
+| R15・R23・R24 | 各項に対応済みの記録がある | 過去の指摘を未着手の作業として再登録しない |
+
+ほかの項目も、観測した事象、修正提案、後日の採否を分けて読む。P1～P3 はレビュー当時の優先度案。
 
 ## DRY監査（2026-11-26）
 
@@ -314,10 +325,10 @@ public TheoryDataRow<Options> Row =>
 
 | 優先して見る箇所 | 同じ判断を持つ場所と、集約する境界 |
 | --- | --- |
-| 前置・後置の空白 | [前置](../Kotowari/WithWhiteSpaceParser.cs)は[既存の読み飛ばし](../Kotowari/WhiteSpaceSkipper.cs)と同じ反復・失敗カーソルの破棄・無消費成功時の例外を再実装している。前置は子の前、[後置](../Kotowari/ParserOfT.cs)は子の成功後に同じ `Skip` を呼べばよい。一般反復の失敗カーソルまで統合しない。 |
+| 前置・後置の空白 | [前置](../Kotowari/WithWhiteSpaceParser.cs)は[既存の読み飛ばし](https://github.com/HrmsTrsmgs/Kotowari/blob/ae027d92080ce2887aaa9a279bfbd66bee8c7425/Kotowari/WhiteSpaceSkipper.cs)と同じ反復・失敗カーソルの破棄・無消費成功時の例外を再実装している。前置は子の前、[後置](../Kotowari/ParserOfT.cs)は子の成功後に同じ `Skip` を呼べばよい。一般反復の失敗カーソルまで統合しない。 |
 | Sequenceの空白継承 | [2要素](../Kotowari/Core/SequenceParser2.cs)～[10要素](../Kotowari/Core/SequenceParser10.cs)で「末尾以外に親の設定を継承」を9回定義し、`InheritWhiteSpace` を計45か所手書きしている。解析本体の短絡・巻き戻しは既に2要素版に集約済み。構築時に先頭と内部で組んだ残り列を型付きで扱えば、適用方針と要素数別のタプル射影を分離できる。末尾の実子は開かず、明示設定・共有子・公開派生型のoverride・空白を呼ぶ回数を維持する。 |
 | Sequenceの失敗テスト | [4要素](../Kotowari.Tests/Core/要素を4つ持つSequenceParserのテスト.cs)～[10要素](../Kotowari.Tests/Core/要素を10持つSequenceParserのテスト.cs)は失敗位置別の入力を7ファイル49行で定義する。[R07](#r07一部テストが名前に書かれた失敗成功経路を通っていない)では狙いと別の子で失敗する入力を実際に横断修正した。失敗位置・末尾途中切れから入力を生成し、各位置のケース、型付きの生成・成功値・順序の期待は残す。期待値を製品コードから作らない。 |
-| JSONサンプルの文字列 | [Json.cs](../JsonParser/Json.cs)の `ControlChar` は、受理するエスケープと復号先を別々に列挙する。片方だけ増やすと、追加文字が変換されずそのまま返り得る。対応を一度定義し、上流と同じ7種類と受理順を維持する。また `JString` と `JKey` の引用符・文字列化・後置空白は共通だが、空文字は値で許可しキーで拒否する。ここの差は名前のある文法として残す。 |
+| JSONサンプルの文字列 | [Json.cs](../Kotowari.Benchmarks.JsonParser/Json.cs)の `ControlChar` は、受理するエスケープと復号先を別々に列挙する。片方だけ増やすと、追加文字が変換されずそのまま返り得る。対応を一度定義し、上流と同じ7種類と受理順を維持する。また `JString` と `JKey` の引用符・文字列化・後置空白は共通だが、空文字は値で許可しキーで拒否する。ここの差は名前のある文法として残す。 |
 | クラウド計時の有効条件 | [実行](../scripts/benchmarks/Compare-GiantJson.ps1)の4組×2起動・5反復を、[結果の検査と集計](../scripts/benchmarks/GiantJsonResults.ps1)でも8起動・反復番号の文字列・4組・自由度3・区間の表示文として手書きする。検査を緩めず、事前に決めた計画から件数・番号・表示を導く。tの臨界値は自由度と対にし、対応していない組数では拒否する。実際に得た件数をそのまま期待値にしない。移行モードのside→期待runtimeの対応も両スクリプトで重複している。 |
 
 ほかに確認したもの：
@@ -326,7 +337,7 @@ public TheoryDataRow<Options> Row =>
 * **本体のホットパス：** [ZeroOrMore](../Kotowari/Core/ZeroOrMoreParser.cs)・区切り列・空白は無進捗時の停止判断が共通。位置を比較するタイミングは、単一の子と「要素＋区切り」一巡で異なる。[CharParser](../Kotowari/Core/CharParser.cs)と[ConditionalCharParser](../Kotowari/Core/ConditionalCharParser.cs)も、判定後に成功なら入力側の文字と1文字移動した位置、失敗なら元位置を返す処理が同じ。子の仮想呼び出しを共通入口に移さず、判定済みの結果処理だけを候補にする。どちらも速度への影響は未測定。
 * **テスト：** [CallbackCharParser](../Kotowari.Tests/Core/CallbackCharParser.cs)を使う5か所で「一度だけ無消費成功し、二度目は別の例外で止める」という安全装置を再定義している（前置・後置空白、0回以上・1回以上の反復、区切り列）。安全装置だけを共有し呼出し回数は各試験で独立させる。[WordParser](../Kotowari.Tests/Core/WordParserのテスト.cs)の明示的な `ignoreCase: true` のプロパティ検証はTheoryとFactで完全に重複する。引数省略時のFactは別契約。[OneOrMore](../Kotowari.Tests/Core/OneOrMoreParserのテスト.cs)と[ZeroOrMore](../Kotowari.Tests/Core/ZeroOrMoreParserのテスト.cs)の同じ成功例も共有できるが、先頭失敗の契約は分ける。
 * **比較コード：** [Pidgin](../Kotowari.Benchmarks/PidginJsonParser.cs)・[Sprache](../Kotowari.Benchmarks/SpracheJsonParser.cs)・[Superpower](../Kotowari.Benchmarks/SuperpowerJsonParser.cs)は「通常の文字列文字」「数値を構成できる文字」の述語が同じ。コンビネーターや生成コストは各ライブラリのまま、述語だけを共有できる。[計時外のノード数](../Kotowari.Benchmarks/JsonBenchmarkValidation.cs)では、4種類の木に対する「1＋子孫の合計」が重複する。子の列挙を型別に残せば、再帰は型付きで共有可能。内容比較・未知ノードの拒否・版をまたぐ指紋の生成は別責務。
-* **JSONの整形：** [JsonSerializer](../JsonParser/JsonSerializer.cs)の配列／オブジェクトと、[JsonArray](../JsonParser/JsonArray.cs)・[JsonObject](../JsonParser/JsonObject.cs)の計4か所に、末尾のカンマ＋CRLFを3文字落として字下げし括弧で囲む規則がある。各要素の取得方法は別のまま、整形だけを共有できる。空コンテナの例外・改行・列挙順を勝手に変えない。
+* **JSONの整形：** [JsonSerializer](../Kotowari.Benchmarks.JsonParser/JsonSerializer.cs)の配列／オブジェクトと、[JsonArray](../Kotowari.Benchmarks.JsonParser/JsonArray.cs)・[JsonObject](../Kotowari.Benchmarks.JsonParser/JsonObject.cs)の計4か所に、末尾のカンマ＋CRLFを3文字落として字下げし括弧で囲む規則がある。各要素の取得方法は別のまま、整形だけを共有できる。空コンテナの例外・改行・列挙順を勝手に変えない。
 * **ビルド設定：** 3つのテストプロジェクトで5件の `PackageReference` とランナー・カバレッジの `PrivateAssets` を手で同期している。[既存の中央管理](../Directory.Packages.props)は**版**の正本であって、各テストが何を参照するかは共通化していない。テスト側だけが明示的に同じ設定を取り込める。7プロジェクトのTFMとnullable既定も同値だが、参照用プロジェクトの個別設定やファイルベースの計測プローブにまで自動適用する変更は別途影響を確認する。
 
 **残す境界：** 公開されている異種・固定長のタプルとその型付き射影を `object[]`・`dynamic`・リフレクションで置き換えない。上流SpracheJSONと移植版は比較対象同士なので実装を共有しない。両者の契約テストは[既に同一ソースへのリンク](../SpracheJson.Reference.Tests/SpracheJson.Reference.Tests.csproj)になっている。Wordの7方式は蓄積ループ自体が計測対象、実行時の子の呼び出し位置も[PGOに関わる](../Kotowari/ParserOfT.cs)ので、行を減らすための共通化は比較条件を変える。履歴版の非公開ルートの検証やCLRオブジェクトのマッピング等、機能自体に理由のある既存のリフレクションを、この監査を理由に禁止しない。
@@ -370,14 +381,14 @@ Git管理下のC#は全102ファイル・6,318行を分担して全文確認し�
 未終端キー・値がParseExceptionで終了する回帰テスト2ケースと、空キー・空値の正常テストを追加。JCharをJSON内の非公開パーサーで包み、Indexが入力長に達したときFailureを返す。
 本体のEOF/NUL・一般反復の契約や、実入力NULの受理は維持した。したがって本項の本体側のEOF仕様検討まで完了したわけではない。
 
-続くRefactorでは、同じ終端判定・委譲を行う補助型をJSON専用の内部型 [JsonStringCharacterParser](../JsonParser/JsonStringCharacterParser.cs) として別ファイルへ分離した。全326テスト・非増分Releaseビルドとアナライザー成功。今回のformatは既存指摘とworkspace読み込み警告でexit 2。2026-10-25にユーザーがコミットを了承し、`b17bbcd` に保存済み。
+続くRefactorでは、同じ終端判定・委譲を行う補助型をJSON専用の内部型 [JsonStringCharacterParser](../Kotowari.Benchmarks.JsonParser/JsonStringCharacterParser.cs) として別ファイルへ分離した。全326テスト・非増分Releaseビルドとアナライザー成功。今回のformatは既存指摘とworkspace読み込み警告でexit 2。2026-10-25にユーザーがコミットを了承し、`b17bbcd` に保存済み。
 
 以下はレビュー時に確認した問題と、未解決の契約に関する根拠。
 
 **実行確認＋静的確認。EOF契約自体は仕様確認が必要。**
 
 [Cursol](../Kotowari/Core/Cursol.cs) の48～54行は範囲外をNULとし、末尾で移動を止める。
-[ConditionalCharParser](../Kotowari/Core/ConditionalCharParser.cs) の9～14行と [JSONのJChar/JString](../JsonParser/Json.cs) の153～165行を通ると、EOFも通常文字として成功する。
+[ConditionalCharParser](../Kotowari/Core/ConditionalCharParser.cs) の9～14行と [JSONのJChar/JString](../Kotowari.Benchmarks.JsonParser/Json.cs) の153～165行を通ると、EOFも通常文字として成功する。
 `Json.Parse("{\"a\":\"x")` は閉じ引用符を待つ反復から戻らず、NULを蓄積し続ける。
 
 診断では子プロセスに2秒・観測working set 128 MiBの停止条件を置いた。最終確認では戻り値・例外の出力がないまま約303 msで観測値135,098,368 bytesとなり、監視側が強制終了した。
@@ -426,20 +437,20 @@ Refactorでは位置計算の三項演算子をifとreturnに展開し、long加
 
 その後のユーザー指示により、[固定最新版への同期](../docs/development-context.md#最新版同期2026-11-05)を実施し、共通テストと実装を `cd1d294` にコミットした。Getのnull時などの移植差は上流へ合わせたが、カルチャー非依存の独自仕様は追加していない。
 
-**実行確認。** [JsonLiteral.Get](../JsonParser/JsonLiteral.cs) 55～56行は `Convert.ToDouble(string)` を使う。
+**実行確認。** [JsonLiteral.Get](../Kotowari.Benchmarks.JsonParser/JsonLiteral.cs) 55～56行は `Convert.ToDouble(string)` を使う。
 同じ `{"a":1.2}` のGet結果がen-USでは1.2、de-DEでは12、fr-FRではFormatExceptionになった。
 JSON用のカルチャー非依存の変換へ改める候補。現在のテストは主に数値の字句を確認し、Getの値を確認していない。
 doubleの精度・範囲をどこまで扱うかは、この誤変換の修正と分けて判断する。
 
 ### R05：Json.Parseが未解析の末尾を捨てる
 
-**実行確認。全文解析を入口の契約にするかは要確認。** [Json.Parse](../JsonParser/Json.cs) 221～228行は最初のobjectの成功だけを返す。
+**実行確認。全文解析を入口の契約にするかは要確認。** [Json.Parse](../Kotowari.Benchmarks.JsonParser/Json.cs) 221～228行は最初のobjectの成功だけを返す。
 `{}garbage` と `{}{}` を受理し、返却値には残り入力がない。部分解析用コンビネーターと、文書全体を読む入口を区別する必要がある。
 全文解析なら末尾の許可された空白とEOFを確認する。単なるテストのために公開APIを増やす案ではない。
 
 ### R06：JSONの対応文法を整理し、実際の規格差を補う
 
-**実行確認。対応範囲・互換性は仕様確認。** [Json.cs](../JsonParser/Json.cs) 72～156行、219～228行が対象。
+**実行確認。対応範囲・互換性は仕様確認。** [Json.cs](../Kotowari.Benchmarks.JsonParser/Json.cs) 72～156行、219～228行が対象。
 
 | 入力例・条件 | 現状 |
 |---|---|
@@ -529,7 +540,7 @@ Sequence/Orは開始位置へ戻し、ZeroOrMoreは最後の失敗位置を使�
 | WordParser・Parser・旧WithWhiteSpaceParserのテスト | 素の照合と空白設定の責務へ振り分ける。後置空白等の新APIの契約は追加した [Parserのテスト](../Kotowari.Tests/Parserのテスト.cs) を正本とし、旧型のガードは元のクラスに残す。Wordの空白引数付きコンストラクターのnull検査は保全する。単に失敗した期待値を消さない。 |
 | Sequence 2〜10のテスト9ファイル | 各Wordを個別の空白ラッパーで包む最初の準備から、親へ一度 `.WithWhiteSpace(...)` を指定する新APIへ移行した。入力・値・失敗させる子の位置を維持し、Sequence自身のテストへ空白の全仕様を複製しない。未実装APIを使うケースをSkipとし、それに依存しないコールバック・派生処理等はactiveのまま残す。 |
 | Or・ParserConverter・OptionalParserのテスト3ファイル | 直接利用あり。前二者は既存入力に空白依存が見当たらず不変更。Optionalの消費後失敗の準備は既存CallbackCharParserへ変更済みで、入力・期待値と「子が消費後に失敗する」前提を維持した。 |
-| [JsonParser/Json.cs](../JsonParser/Json.cs) | Word生成3箇所と前置空白ラッパー生成9箇所を確認。記号6個、JString/JKey/JNumber、真偽値/nullの字句境界をそろえ、入口に先頭空白を置く。JChar・ControlChar・JInt/JFrac/JExpの内部にはラッパーを入れない。これは構造の変更候補であり同等性は未検証。数値0桁、値省略、空配列のノード数、Unicode空白、末尾を無視する入口など参照元の振る舞いを勝手に変更しない。 |
+| [Kotowari.Benchmarks.JsonParser/Json.cs](../Kotowari.Benchmarks.JsonParser/Json.cs) | Word生成3箇所と前置空白ラッパー生成9箇所を確認。記号6個、JString/JKey/JNumber、真偽値/nullの字句境界をそろえ、入口に先頭空白を置く。JChar・ControlChar・JInt/JFrac/JExpの内部にはラッパーを入れない。これは構造の変更候補であり同等性は未検証。数値0桁、値省略、空配列のノード数、Unicode空白、末尾を無視する入口など参照元の振る舞いを勝手に変更しない。 |
 | [共有JSONテスト](https://github.com/HrmsTrsmgs/Kotowari/blob/7c3b09e0767d4f07c2f15186f5088a291a32c4e1/JsonParser%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88/Json%E3%81%AE%E3%83%86%E3%82%B9%E3%83%88.cs) | 原本と同じ98ケースを保持する。既存の空白・引用符内・数値内部の空白拒否・値省略等で確認し、足りない境界のみ両実装へ追加する。原本ソースやSprache側のTokenを後置方式へ変更しない。 |
 | [WordParserBenchmarks.cs](../Kotowari.Benchmarks/WordParserBenchmarks.cs) | 製品の素の照合と空白付き字句で何を測るかを分け、過去のWord計時と同じ仕事だと扱わない。現行入力自体は空白を含まないが、旧処理には空白判定が含まれる。 |
 | 独立した旧Word比較 | `WordParserAccumulationParser.cs`、`WordParserAccumulationCandidates.cs` と7方式（Array/DeferredArray/List/CapacityList/StringBuilder/CapacityStringBuilder/StackBuffer）に旧前後空白処理がある。本体の直接利用ではないので自動で現行へ追従させず、既存の累積方式比較として残す範囲と、新設計比較の範囲を区別する。過去のResultsを上書きしない。 |
@@ -582,7 +593,7 @@ var parser =
 
 ### R10：左再帰・深い再帰の制約を示す
 
-**静的確認＋仕様確認。枯渇する深さは未測定。** [RecursiveParser](../Kotowari/Core/RecursiveParser.cs) 12～13行と [JSONの再帰文法](../JsonParser/Json.cs) 175～198行には深さ制限がない。
+**静的確認＋仕様確認。枯渇する深さは未測定。** [RecursiveParser](../Kotowari/Core/RecursiveParser.cs) 12～13行と [JSONの再帰文法](../Kotowari.Benchmarks.JsonParser/Json.cs) 175～198行には深さ制限がない。
 同位置で自分を呼ぶ文法は終了せず、正常な右再帰でも入力のネストに比例してスタックを使う。
 少なくとも左再帰非対応・深い入力の制約を説明する。外部入力へ使う範囲に応じ、深さ上限などが必要か判断する。
 毎回のgetter評価をやめるキャッシュ案ではない。危険なスタック枯渇の再現実行はしていない。
@@ -657,11 +668,11 @@ Sprache、Superpower、KotowariのJSONサンプルは出現ごとに生成する
 
 **参照元への同期でToJsonは実装済み（`cd1d294`）。** [同期の判断記録](../docs/development-context.md#最新版同期2026-11-05)のとおり、参照元の制約も維持する。
 
-**2026-11-25：旧 `JsonMap` は削除済み。** 現在の公開Mapは [JsonMapper](../JsonParser/JsonMapper.cs) を使用し、旧型は内部・呼び出し元なし。当時指摘した旧マッパーの型判定や反射処理は、現行Parse・Mapの障害ではない。旧コードは `git show cd1d294:JsonParser/JsonMap.cs` で確認できる。
+**2026-11-25：旧 `JsonMap` は削除済み。** 現在の公開Mapは [JsonMapper](../Kotowari.Benchmarks.JsonParser/JsonMapper.cs) を使用し、旧型は内部・呼び出し元なし。当時指摘した旧マッパーの型判定や反射処理は、現行Parse・Mapの障害ではない。旧コードは `git show cd1d294:JsonParser/JsonMap.cs` で確認できる。
 
 ### R18（P3）：解析失敗の診断情報を用途に応じて補う
 
-**静的確認＋提案。** [ParseException](../JsonParser/ParseException.cs) 5～7行とJson.Parseのthrowは位置・期待要素などを持たない。
+**静的確認＋提案。** [ParseException](../Kotowari.Benchmarks.JsonParser/ParseException.cs) 5～7行とJson.Parseのthrowは位置・期待要素などを持たない。
 入力誤りを直す利用場面では診断が難しい。現在の結果・カーソル設計と合わせて、最小限どの情報を返すか考える。
 大きなエラー回復機構やテスト専用APIを先に作る案ではない。
 
@@ -672,7 +683,7 @@ XML生成・同梱と公開APIの不足コメントを確認する候補。内�
 
 ### R20（P3）：配布対象と公開前検証を明確にする
 
-**設定確認＋提案。** [JSONサンプルcsproj](../JsonParser/JsonParser.csproj) は `IsPackable=true`、Versionは1.0.0と評価された。
+**設定確認＋提案。** [JSONサンプルcsproj](../Kotowari.Benchmarks.JsonParser/Marimo.Kotowari.Benchmarks.JsonParser.csproj) は `IsPackable=true`、Versionは1.0.0と評価された。
 本体だけを配布するならサンプルを明示除外し、本体のpack手順を示す。
 trackedのCI/release workflowとパッケージ消費側のsmoke testは見当たらない。本体の `EnablePackageValidation` は有効だが基準版は未設定。
 初回公開前にbuild/test/packと別プロジェクトからの参照を小さく自動検証する候補。自動公開の追加は別判断であり、今回の作業ではpack・publishしていない。
