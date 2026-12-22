@@ -2,6 +2,10 @@
 
 チャット・GitHub Project・Git履歴から追えない再開条件や、再利用できる調査の根拠と資料の所在を残します。確定仕様・設計判断は[判断記録](../docs/development-context.md)、未確定事項は[開発候補](development-candidates.md)を参照してください。
 
+## 公開DSLの作業項目
+
+[Issue #10](https://github.com/HrmsTrsmgs/Kotowari/issues/10) の「C#版の記法と出力・診断の利用例を設計する」に対応するProject項目は、GitHub CLIの認証が回復した時点で照合する。作業ブランチは codex/parser-api-design。
+
 ## .NET 10→11のクラウド計時の再開条件
 
 固定ペアは `6fc08f9` → `2c7bd11`、計測設定は `codex/dotnet-migration-benchmark` の `4127a7b`。初回の[実行](https://github.com/HrmsTrsmgs/Kotowari/actions/runs/45614610555)では .NET 10 側を1起動だけ計時した後、.NET 11 側で BenchmarkDotNet 0.15.8 が `GetRuntimeVersion not implemented for NotRecognized` を出して停止し、比較不成立。この計時は [C#版の完成計画（Issue #10）](https://github.com/HrmsTrsmgs/Kotowari/issues/10) の着手条件には含まれない。
