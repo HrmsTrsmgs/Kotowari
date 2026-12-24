@@ -101,12 +101,28 @@ public class WithWhiteSpaceParserのテスト
         tested.Parse(new Cursol("__x!")).Cursol.Index.Should().Be(3);
     }
 
+    /// <summary>指定した前置空白だけを読み飛ばし、その直後の半角スペースを子の成功値として返します。</summary>
+    [Fact]
+    public void 前置空白規則が受理しない半角スペースを子が読みます()
+    {
+        var tested =
+            new WithWhiteSpaceParser<char>(new ConditionalCharParser(it => it == '#'), new CharParser(' '));
+
+        var result = tested.Parse(new Cursol("## !"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Parsed.Should().Be(' ');
+        result.Cursol.Index.Should().Be(3);
+    }
+
     /// <summary>Unicode 空白を読み飛ばし、空白ではない文字で止まります。</summary>
     /// <param name="input">空白と子が読む文字を含む入力。</param>
     /// <param name="expectedIndex">解析後に期待する位置。</param>
     /// <param name="expectedSuccess">子の解析が成功するかどうか。</param>
     [Theory]
+    [InlineData(" x", 2, true)]
     [InlineData(" \u00a0\u2003x", 4, true)]
+    [InlineData(" \t\u2003 x", 5, true)]
     [InlineData(" \u200bx", 1, false)]
     public void 標準の空白条件はUnicode空白だけを読み飛ばします(string input, int expectedIndex, bool expectedSuccess)
     {
@@ -123,6 +139,7 @@ public class WithWhiteSpaceParserのテスト
     /// <param name="expectedIndex">空白を読み終えた位置。</param>
     [Theory]
     [InlineData(" ", 1)]
+    [InlineData(" \t\r\n\v\f", 6)]
     [InlineData(" \u2003", 2)]
     public void 標準の空白条件は空白だけの入力を終端まで読みます(string input, int expectedIndex)
     {
